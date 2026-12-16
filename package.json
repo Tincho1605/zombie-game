@@ -1,0 +1,28 @@
+{
+  "name": "zona-muerta",
+  "version": "1.0.0",
+  "description": "Zona Muerta: RTS táctico de supervivencia zombie (Three.js)",
+  "scripts": {
+    "build": "node build.mjs",
+    "serve": "node serve.mjs",
+    "start": "node build.mjs && node serve.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Tincho1605/zombie-game.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/Tincho1605/zombie-game/issues"
+  },
+  "homepage": "https://github.com/Tincho1605/zombie-game#readme",
+  "dependencies": {
+    "three": "^0.170.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  },
+  "type": "module"
+}
