@@ -1,7 +1,7 @@
 // Efectos: secuencias renderizadas en Blender, trazadoras, cascotes, humo y sombra de las columnas.
 import * as THREE from 'three';
 import { A, Pool } from './assets.js';
-import { CAM, SUN } from './scene.js';
+import { AMB, CAM, SUN } from './scene.js';
 
 const RIGHT = new THREE.Vector3(1, 0, -1).normalize(), UP = new THREE.Vector3().crossVectors(CAM, RIGHT).normalize();
 const V3 = (v) => `vec3(${v.x.toFixed(5)},${v.y.toFixed(5)},${v.z.toFixed(5)})`;
@@ -11,14 +11,14 @@ class Layer {
   constructor(scene, map, cols, rows, max, order, additive = false) {
     this.max = max; this.items = []; const g = this.g = new THREE.InstancedBufferGeometry(), q = new THREE.PlaneGeometry(1, 1); g.index = q.index; g.attributes.position = q.attributes.position; g.attributes.uv = q.attributes.uv;
     const at = (k) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); return a; }; this.a = at('iA'); this.b = at('iB'); this.c = at('iC');
-    this.mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending, uniforms: { t: { value: map } },
+    this.mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending, uniforms: { t: { value: map }, amb: AMB },
       vertexShader: `attribute vec4 iA,iB,iC; varying vec2 u0,u1,q; varying float m; varying vec4 c;
         vec2 fr(float f){ return vec2((mod(f,${cols}.)+uv.x)/${cols}., 1.-(floor(f/${cols}.)+1.-uv.y)/${rows}.); }
         void main(){ float f = floor(iB.z); u0 = fr(f); u1 = fr(f+1.); m = iB.z-f; q = uv; c = iC; float a = iB.w; vec2 p = vec2(position.x*cos(a)-position.y*sin(a), position.x*sin(a)+position.y*cos(a))*iB.xy;
           vec3 w = iA.xyz+${V3(RIGHT)}*p.x+${V3(UP)}*p.y+${V3(CAM)}*iA.w; gl_Position = projectionMatrix*viewMatrix*vec4(w,1.); }`,
-      fragmentShader: `uniform sampler2D t; varying vec2 u0,u1,q; varying float m; varying vec4 c;
+      fragmentShader: `uniform sampler2D t; uniform vec3 amb; varying vec2 u0,u1,q; varying float m; varying vec4 c;
         void main(){ vec4 s = mix(texture2D(t,u0),texture2D(t,u1),m); float a = s.a; s.rgb /= max(1., .0001+1.); vec3 k = s.rgb*c.rgb*vec3(1.16,1.05,.92);
-          float hot = smoothstep(.72,1.,max(s.r,s.g))*step(s.b+.12,s.r); k *= 1.15+hot*2.6; float al = a*smoothstep(0.,1.,c.a*1.9-(1.-a)*.9)*min(1.,c.a*1.6); al *= smoothstep(0.,.05,q.y)*smoothstep(0.,.03,q.x)*smoothstep(1.,.97,q.x); if(al<.004) discard; gl_FragColor = vec4(k,al); }` });
+          float hot = smoothstep(.72,1.,max(s.r,s.g))*step(s.b+.12,s.r); k *= mix(amb, vec3(1.), max(hot, smoothstep(1.3,1.5,c.r)))*(1.15+hot*2.6); float al = a*smoothstep(0.,1.,c.a*1.9-(1.-a)*.9)*min(1.,c.a*1.6); al *= smoothstep(0.,.05,q.y)*smoothstep(0.,.03,q.x)*smoothstep(1.,.97,q.x); if(al<.004) discard; gl_FragColor = vec4(k,al); }` });
     const me = this.m = new THREE.Mesh(g, this.mat); me.frustumCulled = false; me.renderOrder = order; scene.add(me);
   }
   add(o) { if (this.items.length >= this.max) this.items.shift(); this.items.push(o); return o; }

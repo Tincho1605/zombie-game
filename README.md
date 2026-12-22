@@ -20,6 +20,8 @@ El **Proyecto Aurora**, un cohete que dispersará un antígeno contra la plaga:
 3. Fabrica las cuatro piezas del cohete con titanio, resina, uranio y litio.
 4. Lánzalo y defiende la plataforma durante la cuenta atrás.
 
+El día dura unos tres minutos y la noche, dos: de noche las hordas son mayores y más rápidas, y lejos de la luz tu tropa alcanza menos.
+
 Pierdes si cae tu base. La partida se guarda sola cada 30 segundos y al salir al menú.
 
 | Bioma | A favor | En contra |
@@ -39,6 +41,7 @@ Pierdes si cae tu base. La partida se guarda sola cada 30 segundos y al salir al
 | Morteros, bombardeo, torreta, muralla | Z, X, C, B (la muralla se arrastra) |
 | Industria: mineros, laboratorio, investigación, cohete | N |
 | Enviar mineros | Clic en un yacimiento |
+| Apostar escuadras en la muralla | Clic derecho sobre ella |
 | Los reclutas salen en la avanzada que mires | R |
 | Pedir un convoy o ir al que está en camino | V |
 | Mapa grande | M |
@@ -51,7 +54,7 @@ Pierdes si cae tu base. La partida se guarda sola cada 30 segundos y al salir al
 - `tools/audio/importar.py`: recorta y trata las voces, efectos y música generados con ElevenLabs. Requiere `numpy scipy` y `ffmpeg`.
 - `assets/`: resultado de lo anterior, listo para el juego.
 - `src/engine/`: render, multitudes, efectos, suelo y sonido.
-- `src/game/`: mapa, navegación, datos y simulación. `frontier.js` contiene exploración, reservas, convoyes y bandidos; `industry.js`, mineros, laboratorio, supervivientes, clima y cohete; `biomes.js`, los biomas; `savegame.js`, el guardado.
+- `src/game/`: mapa, navegación, datos y simulación. `frontier.js` contiene exploración, reservas, convoyes y bandidos; `industry.js`, mineros, laboratorio, supervivientes, clima y cohete; `biomes.js`, los biomas; `savegame.js`, el guardado; `night.js`, el día y la noche, las luces y los puestos de la muralla.
 - `src/ui/`: interfaz, controles y tutorial.
 - `docs/DISENO.md`: decisiones de diseño y fuentes.
 
@@ -79,7 +82,7 @@ node tests/voces.cjs
 node tests/industria.cjs a
 ```
 
-El último admite las partes `a` (industria), `b` (biomas), `c` (cohete y guardado) y `d` (defensa).
+El último admite las partes `a` (industria), `b` (biomas), `c` (cohete y guardado), `d` (defensa) y `e` (noche y muralla).
 
 ```bash
 node tests/partida.cjs normal 1500 prueba 5 100

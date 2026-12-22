@@ -74,6 +74,7 @@ export const Industry = {
     if ((this.indT -= dt) > 0) return; const k = 0.5; this.indT = k;
     // reparaciones, equipo, supervivientes
     for (const b of this.sites) { if (this.count(b.x, b.z, 16)) continue; b.hp = Math.min(b.maxHp, b.hp + b.maxHp * 0.012 * k); if (b.broken && b.hp > b.maxHp * 0.4 && !b.dep) { b.broken = false; this.emit('toast', `${{ lab: 'Laboratorio', smelter: 'Fundición', shelter: 'Refugio', pad: 'Plataforma' }[b.type]} en marcha otra vez`, 'good'); } }
+    for (const w of this.map.walls) if (w.firm && w.alive && w.hp < w.maxHp && !this.count(w.x, w.z, 9)) w.hp = Math.min(w.maxHp, w.hp + w.maxHp * 0.015 * k);
     for (const s of this.squads) if (!s.d.npc && !s.d.fixed) this.equip(s); const ours = this.squads.filter((s) => !s.d.npc && !s.d.fixed);
     for (const h of this.hide) if (!h.found && ours.some((s) => hyp(s.x - h.x, s.z - h.z) < 11) && this.count(h.x, h.z, 12) < 3) this.rescue(h);
     for (const l of this.lairs) if (!l.done && ours.some((s) => hyp(s.x - l.x, s.z - l.z) < 128)) this.stir(l); for (const d of this.deps) if (!d.seen && this.explored(d.x, d.z)) { d.seen = true; if (this.phase !== 'intro' && hyp(d.x - HQ.x, d.z - HQ.z) > 75) this.emit('deposit', d); }
@@ -147,14 +148,14 @@ export const Industry = {
     if (this.phase === 'war' || this.phase === 'tide') { this.stormT -= dt; if (this.stormT <= 0) { if (this.stormOn) { this.stormOn = false; this.stormT = 190 + rnd() * 80; } else { this.stormOn = true; this.stormT = 36; this.emit('storm'); } } } this.storm += ((this.stormOn ? 1 : 0) - this.storm) * Math.min(1, dt * 0.5);
     if ((this.cliT = (this.cliT || 0) - dt) > 0) return; const k = 0.5; this.cliT = k; const T = this.tech, hot = this.squads.filter((s) => s.veh && !s.d.fixed);
     for (const s of [...this.squads]) {
-      const b = s.bio = biomeAt(s.x, s.z); if (s.veh || s.d.npc) continue; s.cold ||= 0;
+      const b = s.bio = biomeAt(s.x, s.z); s.lit = this.nk < 0.05 || this.isLit(s); if (s.veh || s.d.npc) continue; s.cold ||= 0;
       const warm = b !== 'nieve' || s.garrison || this.fires.some(([x, z]) => hyp(x - s.x, z - s.z) < 15) || this.sectors.some((q) => q.fwd && q.own && hyp(q.x - s.x, q.z - s.z) < 36) || this.sites.some((q) => q.dep && hyp(q.x - s.x, q.z - s.z) < 18) || hot.some((q) => hyp(q.x - s.x, q.z - s.z) < 9);
       const c0 = s.cold; s.cold = Math.max(0, Math.min(1, s.cold + (warm ? -k / 7 : k / (T.termica ? 190 : 62)))); if (c0 < 0.55 && s.cold >= 0.55) this.emit('cold', s); if (s.cold >= 1) for (const m of [...s.members]) { m.hp -= 1.3; if (m.hp <= 0) this.hurtSquad(s, m, 1); }
       if (b === 'selva' && !s.hurt && s.alive) for (const m of s.members) m.hp = Math.min(m.maxHp, m.hp + 1.6 * k);
     }
   },
   /** Multiplicador de alcance por bioma y tormenta. */
-  sightMul(s) { const b = s.bio || 'desierto', B = BIOMES[b]; return (b === 'selva' && this.tech.machete ? 0.92 : B.range) * (b === 'desierto' && !this.tech.gafas ? 1 - 0.3 * this.storm : 1) * (s.gear?.w === 2 ? 1.15 : 1); },
+  sightMul(s) { const b = s.bio || 'desierto', B = BIOMES[b]; return (b === 'selva' && this.tech.machete ? 0.92 : B.range) * (b === 'desierto' && !this.tech.gafas ? 1 - 0.3 * this.storm : 1) * (s.gear?.w === 2 ? 1.15 : 1) * (this.nk > 0.05 && !s.lit ? 1 - 0.18 * this.nk : 1); },
   gearDmg(s) { return [1, 1.4, 2.1][s.gear?.w || 0]; },
   gearHurt(s) { return (s.gear?.v ? (s.veh ? 0.6 : 0.62) : 1) * (s.bio === 'selva' && !s.veh ? 0.75 : 1); },
   /** Base avanzada tuya más cercana a un punto, o el cuartel general. */

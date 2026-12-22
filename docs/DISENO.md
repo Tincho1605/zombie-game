@@ -27,6 +27,15 @@ La cadena sigue ideas de Factorio (minar, fundir, automatizar, investigar y lanz
 - **Contaminación**: la industria hace crecer la «Plaga»: zombis más duros, hordas mayores y ataques directos a las minas.
 - **Proyecto Aurora**: cada pieza pide el material raro de un bioma y la muestra de su nido madre, así que hay que pasar por los cuatro.
 
+## Noche y muralla
+
+Tomado del segundo vídeo de referencia (RESTAND, un prototipo de estrategia con zombis): día tranquilo, crepúsculo, asalto nocturno con focos y mañana entre cadáveres.
+
+- **Ciclo**: 5 minutos por día. De noche, hordas un 25 % mayores, zombis un 12 % más rápidos y hasta un 18 % menos de alcance para la infantería sin luz.
+- **Luces**: focos de la base, minas y sectores, faros, linternas, hogueras y fogonazos se suman en una textura pequeña que multiplica la imagen; el sol baja hasta quedar en luz de luna.
+- **Muralla**: hormigón con pasarela, concertina y un foco cada cuatro tramos. Cabe una escuadra por tramo, con un 35 % más de alcance. Los zombis se amontonan contra ella; si cae un tramo hay brecha y quien estaba encima resulta herido. Se repara sola cuando no hay enemigos cerca.
+- **Cadáveres**: permanecen dos minutos y medio, hasta 650 a la vez en calidad alta.
+
 ## Biomas
 
 Cada bioma cambia una regla de combate y tiene un antídoto en la investigación: ropa térmica, equipo de jungla o visores de tormenta. Cada uno tiene una avanzada que cura, da calor y sirve de punto de salida a los reclutas (R).

@@ -1,5 +1,7 @@
 // Render: cámara isométrica fija, sol bajo con sombras largas y posproceso propio.
-import * as THREE from 'three';
+import * as THREE from 'three'; import { Lamps } from './lights.js';
+/** Luz ambiente que reciben el humo y el polvo, que no pasan por la iluminación normal. */
+export const AMB = { value: new THREE.Vector3(1, 1, 1) };
 
 export const SUN = new THREE.Vector3(-1.35, 1.15, 0.65).normalize();
 const PITCH = 42 * Math.PI / 180;
@@ -17,7 +19,7 @@ export class Stage {
     this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 900);
     this.target = new THREE.Vector3(80, 0, 80); this.goal = this.target.clone();
     this.zoom = 34; this.zoomGoal = 34; this.shake = 0; this.minZoom = 13; this.maxZoom = 64; this.bounds = 560; this.air = null; this.fogTex = new THREE.DataTexture(new Uint8Array(4), 1, 1); this.fog = 0;
-    this.newScene();
+    this.lamps = new Lamps(); this.nite = 0; this.newScene();
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); this.quad.frustumCulled = false;
     this.pcam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     const hf = { type: THREE.HalfFloatType, depthBuffer: false };
@@ -25,25 +27,24 @@ export class Stage {
     this.b = [0, 1, 2, 3].map(() => new THREE.WebGLRenderTarget(4, 4, hf));
     this.bright = pass(`varying vec2 v; uniform sampler2D t; uniform vec2 px; void main(){ vec3 c = vec3(0.); for(int i=0;i<4;i++){ vec2 o = (vec2(i&1,i>>1)-.5)*2.; c += min(texture2D(t, v+o*px).rgb, vec3(14.)); } c *= .25; float l = max(c.r,max(c.g,c.b)); gl_FragColor = vec4(c*smoothstep(1.15,2.4,l),1.); }`, { t: { value: null }, px: { value: new THREE.Vector2() } });
     this.blur = pass(`varying vec2 v; uniform sampler2D t; uniform vec2 d; void main(){ vec3 c = texture2D(t,v).rgb*.227; c += (texture2D(t,v+d*1.385).rgb+texture2D(t,v-d*1.385).rgb)*.316; c += (texture2D(t,v+d*3.231).rgb+texture2D(t,v-d*3.231).rgb)*.0703; gl_FragColor = vec4(c,1.); }`, { t: { value: null }, d: { value: new THREE.Vector2() } });
-    this.final = pass(`varying vec2 v; uniform sampler2D t,b1,b2; uniform sampler2D fog; uniform float flash,time,hurt,night,dust,fogOn; uniform vec2 res; uniform vec4 fA; uniform vec2 fO; uniform vec4 wx; uniform vec3 wo;
+    this.final = pass(`varying vec2 v; uniform sampler2D t,b1,b2,lm; uniform sampler2D fog; uniform float flash,time,hurt,night,dust,fogOn; uniform vec2 res; uniform vec4 fA; uniform vec2 fO; uniform vec4 wx; uniform vec3 wo;
       vec3 tm(vec3 x){ return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.); }
       float h(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
       // nieve y lluvia: capas de copos o trazos que acompañan al mundo cuando se mueve la cámara
       float flakes(vec2 p, float s, float sp, float r){ p = p*s; p.y += wo.z*sp; p.x += sin(wo.z*.7+floor(p.y)*2.1)*.35+wo.z*sp*.22; vec2 i = floor(p), f = fract(p)-.5; vec2 o = vec2(h(i), h(i+7.3))-.5; return smoothstep(r, r*.25, length(f-o*.72))*step(.35, h(i+3.1)); }
       float drops(vec2 p, float s, float sp){ p.x += p.y*.16; p *= vec2(s, s*.13); p.y += wo.z*sp; vec2 i = floor(p), f = fract(p); return smoothstep(.09, .0, abs(f.x-.2-.6*h(i)))*smoothstep(.0,.3,f.y)*smoothstep(.75,.4,f.y)*step(.55, h(i+1.7)); }
-      void main(){ vec3 c = texture2D(t,v).rgb; c += texture2D(b1,v).rgb*.35+texture2D(b2,v).rgb*.45;
-        if (fogOn > 0.) { vec2 w = fO+(v.x*2.-1.)*fA.xy+(v.y*2.-1.)*fA.zw; float k = texture2D(fog, w).r; k = smoothstep(.15,.85,k); float g = dot(c, vec3(.33)); c = mix(vec3(.25,.225,.19)*(.55+.35*g), c, mix(1., k, fogOn)); }
-        c = mix(c, c*vec3(.34,.42,.72)*.75, night);
-        c = mix(c, vec3(.82,.58,.34)*.9, dust*(.55+.45*v.y));
-        if (wx.x+wx.y+wx.z > .003) { vec2 p = vec2((v.x-.5)*res.x/res.y, v.y-.5)+wo.xy; float m = wx.z*(.75+.25*sin(p.x*3.+wo.z*.2)*sin(p.y*4.-wo.z*.13)); c = mix(c, wx.x > wx.y ? vec3(.80,.88,1.0) : vec3(.50,.60,.50), m);
-          if (wx.x > .01) { float k = flakes(p,13.,1.5,.10)*.9+flakes(p*1.05+3.,21.,2.1,.09)*.65+flakes(p*1.1+9.,34.,2.8,.08)*.45; c = mix(c, vec3(1.25,1.3,1.4), clamp(k*wx.x,0.,1.)*.8); }
-          if (wx.y > .01) c += vec3(.55,.65,.68)*(drops(p,46.,9.)*.30+drops(p+2.3,72.,12.)*.18)*wx.y; }
+      void main(){ vec3 c = texture2D(t,v).rgb; if (night > .01) { vec3 L = min(texture2D(lm,v).rgb, vec3(2.6))*night; float y = dot(c, vec3(.3,.59,.11)), e = 1.-smoothstep(.45,1.6,max(c.r,max(c.g,c.b))); c += mix(c, vec3(y)*vec3(1.22,.98,.70), .6)*L*5.4*e+L*vec3(.010,.011,.014); } c += texture2D(b1,v).rgb*.35+texture2D(b2,v).rgb*.45;
+        if (fogOn > 0.) { vec2 w = fO+(v.x*2.-1.)*fA.xy+(v.y*2.-1.)*fA.zw; float k = texture2D(fog, w).r; k = smoothstep(.15,.85,k); float g = dot(c, vec3(.33)); c = mix(vec3(.25,.225,.19)*(.55+.35*g)*mix(1.,.2,night), c, mix(1., k, fogOn)); }
+        c = mix(c, vec3(.82,.58,.34)*.9*mix(1.,.22,night), dust*(.55+.45*v.y));
+        if (wx.x+wx.y+wx.z > .003) { vec2 p = vec2((v.x-.5)*res.x/res.y, v.y-.5)+wo.xy; float m = wx.z*(.75+.25*sin(p.x*3.+wo.z*.2)*sin(p.y*4.-wo.z*.13)); c = mix(c, wx.x > wx.y ? vec3(.80,.88,1.0) : vec3(.50,.60,.50)*1., m*mix(1.,.25,night));
+          if (wx.x > .01) { float k = flakes(p,13.,1.5,.10)*.9+flakes(p*1.05+3.,21.,2.1,.09)*.65+flakes(p*1.1+9.,34.,2.8,.08)*.45; c = mix(c, vec3(1.25,1.3,1.4)*mix(1.,.4,night), clamp(k*wx.x,0.,1.)*.8); }
+          if (wx.y > .01) c += vec3(.55,.65,.68)*(drops(p,46.,9.)*.30+drops(p+2.3,72.,12.)*.18)*wx.y*mix(1.,.35,night); }
         c += flash*vec3(5.,4.6,4.); c = tm(c*.66);
         float l = dot(c,vec3(.3,.59,.11)); c = mix(vec3(l),c,.90); c = mix(c, c*c*(3.-2.*c), .28);
         c = mix(c*vec3(.96,.97,1.06), c*vec3(1.015,1.,.97), smoothstep(.1,.75,l));
         vec2 q = v-.5; float vg = dot(q,q); c *= 1.-vg*.62; c = mix(c, vec3(.45,.03,.01), hurt*smoothstep(.12,.5,vg));
         c = pow(c,vec3(1./2.2)); c += (h(v*res+fract(time)*91.)-.5)*.018; gl_FragColor = vec4(c,1.); }`,
-      { t: { value: null }, b1: { value: null }, b2: { value: null }, flash: { value: 0 }, time: { value: 0 }, hurt: { value: 0 }, night: { value: 0 }, dust: { value: 0 }, fog: { value: null }, fogOn: { value: 0 }, fA: { value: new THREE.Vector4() }, fO: { value: new THREE.Vector2() }, wx: { value: new THREE.Vector4() }, wo: { value: new THREE.Vector3() }, res: { value: new THREE.Vector2(1, 1) } });
+      { t: { value: null }, lm: { value: null }, b1: { value: null }, b2: { value: null }, flash: { value: 0 }, time: { value: 0 }, hurt: { value: 0 }, night: { value: 0 }, dust: { value: 0 }, fog: { value: null }, fogOn: { value: 0 }, fA: { value: new THREE.Vector4() }, fO: { value: new THREE.Vector2() }, wx: { value: new THREE.Vector4() }, wo: { value: new THREE.Vector3() }, res: { value: new THREE.Vector2(1, 1) } });
     this.ray = new THREE.Raycaster(); this.v2 = new THREE.Vector2(); this.v3 = new THREE.Vector3();
     this.resize();
   }
@@ -70,7 +71,7 @@ export class Stage {
     this.w = w; this.h = h; this.r.setPixelRatio(dpr); this.r.setSize(w, h, false);
     const W = Math.max(2, Math.round(w * dpr)), H = Math.max(2, Math.round(h * dpr)); this.rt.setSize(W, H);
     const q = (d) => [Math.max(2, W / d | 0), Math.max(2, H / d | 0)];
-    this.b[0].setSize(...q(4)); this.b[1].setSize(...q(4)); this.b[2].setSize(...q(16)); this.b[3].setSize(...q(16));
+    this.lamps.rt.setSize(...q(3)); this.b[0].setSize(...q(4)); this.b[1].setSize(...q(4)); this.b[2].setSize(...q(16)); this.b[3].setSize(...q(16));
     this.final.uniforms.res.value.set(W, H); this.aspect = w / h;
   }
   /** Radio del suelo visible, con margen para la sombra de lo que queda fuera. */
@@ -100,6 +101,8 @@ export class Stage {
   mood(m, dt, storm = 0) {
     const a = this.air ||= { sun: [...m.sun], sky: [...m.sky], snow: m.snow, rain: m.rain, mist: m.mist, dust: 0 }, k = Math.min(1, dt * 1.6), f = this.final.uniforms; for (const n of ['sun', 'sky']) a[n].forEach((v, i) => { a[n][i] += (m[n][i] - v) * k; }); for (const n of ['snow', 'rain', 'mist']) a[n] += (m[n] - a[n]) * k; a.dust += (storm - a.dust) * k;
     this.sun.color.setRGB(a.sun[0], a.sun[1], a.sun[2], THREE.SRGBColorSpace); this.sun.intensity = a.sun[3]; this.hemi.color.setRGB(a.sky[0], a.sky[1], a.sky[2], THREE.SRGBColorSpace); this.hemi.intensity = a.sky[3];
+    // la noche apaga el sol hasta dejar luz de luna; en el crepúsculo la luz se vuelve naranja
+    const n = this.nite, d = 4 * n * (1 - n), C = this.tc ||= new THREE.Color(), mix = (c, r, g, b, q) => c.lerp(C.setRGB(r, g, b, THREE.SRGBColorSpace), q); mix(this.sun.color, 1, 0.55, 0.28, d * 0.75); mix(this.sun.color, 0.66, 0.76, 1, n * n); mix(this.hemi.color, 0.54, 0.64, 0.92, n); this.sun.intensity *= 1 - 0.86 * n; this.hemi.intensity *= 1 - 0.74 * n; AMB.value.set(1 - 0.82 * n, 1 - 0.79 * n, 1 - 0.68 * n); f.night.value = n;
     f.wx.value.set(a.snow, a.rain, a.mist, 0); f.dust.value = a.dust * 0.62; const z = this.zoom * 2, x = this.target.x, y = this.target.z; f.wo.value.set((x - y) * Math.SQRT1_2 / z, -(x + y) * Math.SQRT1_2 * Math.sin(PITCH) / z, performance.now() / 1000 % 900);
   }
   flash(x, y, z, k = 900, life = 0.3, col = 0xffa24a, dist = 60) {
@@ -108,11 +111,12 @@ export class Stage {
   render() {
     const r = this.r, full = (m, rt) => { this.quad.material = m; r.setRenderTarget(rt); r.render(this.quad, this.pcam); };
     r.info.reset(); r.setRenderTarget(this.rt); r.render(this.scene, this.cam);
+    if (this.nite > 0.01) this.lamps.render(r, this.cam);
     const [a, b, c, d] = this.b, B = this.blur.uniforms, sh = r.shadowMap.enabled; r.shadowMap.enabled = false;
     this.bright.uniforms.t.value = this.rt.texture; this.bright.uniforms.px.value.set(1 / this.rt.width, 1 / this.rt.height); full(this.bright, a);
     B.t.value = a.texture; B.d.value.set(1 / a.width, 0); full(this.blur, b); B.t.value = b.texture; B.d.value.set(0, 1 / a.height); full(this.blur, a);
     B.t.value = a.texture; B.d.value.set(1 / c.width, 0); full(this.blur, d); B.t.value = d.texture; B.d.value.set(0, 1 / c.height); full(this.blur, c);
-    const f = this.final.uniforms; f.t.value = this.rt.texture; f.b1.value = a.texture; f.b2.value = c.texture; full(this.final, null); r.shadowMap.enabled = sh;
+    const f = this.final.uniforms; f.t.value = this.rt.texture; f.lm.value = this.lamps.rt.texture; f.b1.value = a.texture; f.b2.value = c.texture; full(this.final, null); r.shadowMap.enabled = sh;
   }
   ground(px, py, out = new THREE.Vector3()) {
     this.v2.set(px / this.w * 2 - 1, 1 - py / this.h * 2); this.ray.setFromCamera(this.v2, this.cam);
