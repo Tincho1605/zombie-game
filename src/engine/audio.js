@@ -1,10 +1,10 @@
 // Sonido: voces limitadas por tipo, atenuación por distancia a la cámara y música que crece con el peligro.
 import { VOICE_FILES } from '../ui/radio.js';
-const N = 'rifle mg hmg sniper cannon flame rocket launch boom boom_huge pop whistle incoming jet mortar gas z_die growl scream brute_die bite slam thud crumble collapse nest_die man_down engine crush alarm servo horn warn ready rank capture card level click select order deny tick crate build garrison win lose m_calm m_battle wind'.split(' ');
+const N = 'rifle mg hmg sniper cannon flame rocket launch boom boom_huge pop whistle incoming jet mortar gas z_die growl scream brute_die bite slam thud crumble collapse nest_die man_down engine crush alarm servo horn warn ready rank capture card level click select order deny tick crate build garrison win lose m_calm m_battle wind horde'.split(' ');
 const GAIN = { rifle: 0.30, mg: 0.26, hmg: 0.36, sniper: 0.6, cannon: 0.42, flame: 0.32, rocket: 0.6, boom: 0.85, boom_huge: 1.5, growl: 0.4, z_die: 0.35, bite: 0.4, thud: 0.4, engine: 0.3, click: 0.4, select: 0.4, order: 0.4, deny: 0.4, horn: 0.8, scream: 0.8, capture: 0.6, level: 0.55, collapse: 1, whistle: 0.5, servo: 0.5, alarm: 0.55, ready: 0.45, warn: 0.45, tick: 0.35, crush: 0.6, launch: 1.1, jet: 0.9 };
 const GAP = { rifle: 0.045, mg: 0.05, hmg: 0.055, flame: 0.16, boom: 0.05, growl: 0.5, z_die: 0.18, bite: 0.14, thud: 0.12, man_down: 0.2, crush: 0.06, pop: 0.08, rocket: 0.07, warn: 2, engine: 0.24, ready: 0.4, whistle: 0.2, scream: 0.8 };
 // sonidos con varias tomas: se elige una al azar para que la horda no suene repetida
-const VAR = { growl: 4, z_die: 2, boom: 3 };
+const VAR = { growl: 4, z_die: 2, boom: 3, scream: 2 };
 const ALL = N.flatMap((n) => [n, ...Array.from({ length: (VAR[n] || 1) - 1 }, (_, i) => n + (i + 2))]);
 export class Sound {
   constructor() { this.b = {}; this.last = {}; this.voices = 0; try { this.muted = localStorage.getItem('hc-mute') === '1'; } catch { this.muted = false; } this.raw = {}; for (const n of [...ALL, ...VOICE_FILES]) this.raw[n] = fetch(`assets/sfx/${n}.mp3`).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null); try { this.talk = localStorage.getItem('hc-voces') !== '0'; } catch { this.talk = true; } const u = () => this.unlock(); addEventListener('pointerdown', u); addEventListener('keydown', u); }
@@ -12,7 +12,7 @@ export class Sound {
     if (this.c) { if (this.c.state === 'suspended' && !document.hidden) this.c.resume(); return; } const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; const c = this.c = new AC(); this.master = c.createGain(); this.master.gain.value = this.muted ? 0 : 0.9; const k = c.createDynamicsCompressor(); k.threshold.value = -16; k.ratio.value = 5; k.attack.value = 0.004; k.release.value = 0.2; this.master.connect(k).connect(c.destination);
     this.fx = c.createGain(); this.lp = c.createBiquadFilter(); this.lp.type = 'lowpass'; this.lp.frequency.value = 20000; this.fx.connect(this.lp).connect(this.master); this.mus = c.createGain(); this.mus.gain.value = 0.5; this.under = c.createGain(); this.mus.connect(this.under).connect(this.master);
     this.say = c.createGain(); this.say.gain.value = 1.15; this.say.connect(this.master);
-    await Promise.all(ALL.map(async (n) => { const r = await this.raw[n]; if (r) try { this.b[n] = await c.decodeAudioData(r); } catch { /* sonido no disponible */ } })); this.loops = {}; for (const n of ['m_calm', 'm_battle', 'wind']) { if (!this.b[n]) continue; const s = c.createBufferSource(), g = c.createGain(); s.buffer = this.b[n]; s.loop = true; if (n !== 'wind') { s.loopStart = 0.026; s.loopEnd = s.buffer.duration - 0.03; } g.gain.value = 0; s.connect(g).connect(this.mus); s.start(); this.loops[n] = g; } this.music(this.want || 'menu');
+    await Promise.all(ALL.map(async (n) => { const r = await this.raw[n]; if (r) try { this.b[n] = await c.decodeAudioData(r); } catch { /* sonido no disponible */ } })); this.loops = {}; for (const n of ['m_calm', 'm_battle', 'wind', 'horde']) { if (!this.b[n]) continue; const s = c.createBufferSource(), g = c.createGain(); s.buffer = this.b[n]; s.loop = true; g.gain.value = 0; s.connect(g).connect(n === 'horde' ? this.fx : this.mus); s.start(); this.loops[n] = g; } this.music(this.want || 'menu');
     for (const n of VOICE_FILES) { const r = await this.raw[n]; if (r) try { this.b[n] = await c.decodeAudioData(r); } catch { /* voz no disponible */ } }
   }
   /** Reproduce una frase. Devuelve false si otra igual o más importante tiene la palabra. */
@@ -27,9 +27,11 @@ export class Sound {
   toggle() { this.muted = !this.muted; try { localStorage.setItem('hc-mute', this.muted ? '1' : '0'); } catch { /* da igual */ } this.unlock(); if (this.c) this.master.gain.setTargetAtTime(this.muted ? 0 : 0.9, this.c.currentTime, 0.05); }
   suspend(v) { if (this.c) (v ? this.c.suspend() : this.c.resume()); }
   duck(v) { if (this.c) { this.fx.gain.setTargetAtTime(v ? 0.1 : 1, this.c.currentTime, 0.08); this.mus.gain.setTargetAtTime(v ? 0.2 : 0.5, this.c.currentTime, 0.2); } }
-  music(w) { this.want = w; this.level(w === 'menu' ? 0.9 : 0.75, 0); }
+  music(w) { this.want = w; this.crowd(0); this.level(w === 'menu' ? 0.9 : 0.75, 0); }
+  /** Murmullo de fondo según los infectados que hay a la vista (0 a 1). */
+  crowd(v) { if (this.loops?.horde) this.loops.horde.gain.setTargetAtTime(v * 0.42, this.c.currentTime, 0.7); }
   level(a, b) { if (!this.loops) return; const t = this.c.currentTime; this.loops.m_calm?.gain.setTargetAtTime(a, t, 1.2); this.loops.m_battle?.gain.setTargetAtTime(b, t, 1); this.loops.wind?.gain.setTargetAtTime(0.35, t, 1); }
-  mood(g, dt) { this.mt = (this.mt || 0) - dt; if (this.mt > 0) return; this.mt = 0.6; const d = Math.max(g.danger, g.phase === 'tide' ? 0.9 : 0); this.level(0.75 * (1 - d * 0.7), Math.min(0.85, d * 1.5)); if (this.lp) this.lp.frequency.setTargetAtTime(g.scale < 0.6 ? 700 : 20000, this.c.currentTime, g.scale < 0.6 ? 0.05 : 0.5); }
+  mood(g, dt) { this.mt = (this.mt || 0) - dt; if (this.mt > 0) return; this.mt = 0.6; const d = Math.max(g.danger, g.phase === 'tide' ? 0.9 : 0); this.level(0.75 * (1 - d * 0.7), Math.min(0.85, d * 1.5)); if (this.s) { const T = this.s.target, R = this.s.zoom * 1.5 + 8; let n = 0; for (const q of g.zeds) { const k = Math.hypot(q.x - T.x, q.z - T.z); if (k < R) n += 1 - k / R; } this.crowd(Math.min(1, (n / 28) ** 0.7)); } if (this.lp) this.lp.frequency.setTargetAtTime(g.scale < 0.6 ? 700 : 20000, this.c.currentTime, g.scale < 0.6 ? 0.05 : 0.5); }
   at(s) { this.s = s; }
   play(n, x, z, o = {}) {
     const c = this.c, v = VAR[n] ? 1 + Math.floor(Math.random() * VAR[n]) : 1, b = (v > 1 && this.b[n + v]) || this.b[n]; if (!c || !b || this.muted || c.state !== 'running') return; const t = c.currentTime; if (t - (this.last[n] || -9) < (GAP[n] || 0.03) || this.voices > 42) return; let g = (GAIN[n] ?? 0.5) * (o.v ?? 1), pan = 0;
