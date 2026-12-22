@@ -1,409 +1,56 @@
-import * as THREE from 'three';
-import { ITEMS, RESOURCE_LABELS } from '../core/config.js';
-import { Audio } from '../core/audio.js';
-import { icon } from './icons.js';
-
-const $ = (sel, root = document) => root.querySelector(sel);
-const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; };
-const ITEM_KEYS = ['medkit', 'molotov', 'decoy', 'mine', 'barricade'];
-const ABILITY = { rifle: 'Supresión', shotgun: 'Empujón', sniper: 'Tiro letal', medic: 'Inyección', technical: 'Bocina', rocket: 'Artillería' };
-
-export class HUD {
+// Interfaz: recursos, reclutamiento, poderes, minimapa, cartas de mejora, menús y mensajes.
+import { svg, path } from './icons.js'; import { UNITS, BUILD_ORDER, POWERS, HQ_LEVELS, PERKS, DIFF } from '../game/data.js'; import { SECTORS, HQ } from '../game/map.js';
+const $ = (s, r = document) => r.querySelector(s), h = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild; }, mmss = (t) => `${t / 60 | 0}:${String(Math.max(0, Math.floor(t % 60))).padStart(2, '0')}`;
+export class Hud {
   constructor(app) {
-    this.app = app;
-    this.root = $('#hud');
-    this.modalOpen = false;
-    this.plates = new Map();
-    this.floats = [];
-    this.v = new THREE.Vector3();
-    this.build();
+    this.app = app; this.root = $('#hud'); this.toasts = $('#toasts'); this.mm = $('#minimap'); this.mc = this.mm.getContext('2d'); this.tip = $('#tip'); this.build();
+    const go = (e) => { const r = this.mm.getBoundingClientRect(), u = (e.clientX - r.left) / r.width - 0.5, v = (e.clientY - r.top) / r.height - 0.5, X = u * 576, Y = v * 576; const x = (X + Y) / 2, z = (Y - X) / 2; if (e.button === 2) { const c = app.ctl; if (c.sel.length) c.command(x, z); } else app.stage.look(x, z); };
+    this.mm.addEventListener('pointerdown', (e) => { e.preventDefault(); go(e); this.md = e.button === 0; }); this.mm.addEventListener('pointermove', (e) => { if (this.md && e.buttons) go(e); }); addEventListener('pointerup', () => { this.md = false; }); this.mm.addEventListener('contextmenu', (e) => e.preventDefault());
   }
-
   build() {
-    this.root.innerHTML = `
-      <div class="hud-top-left panel" id="obj"></div>
-      <div class="hud-top-center">
-        <div class="threat"><span>AMENAZA</span><div class="bar"><i id="threat-fill"></i></div><b id="threat-val">0</b></div>
-        <div class="stats"><span id="zcount">0</span> infectados · <span id="kills">0</span> abatidos · <span id="clock">00:00</span></div>
-        <div id="corebar" class="corebar hidden"><span>GENERADOR</span><div class="bar"><i id="core-fill"></i></div></div>
-      </div>
-      <div class="hud-top-right panel"><canvas id="minimap" width="220" height="220"></canvas></div>
-      <div id="msgs" class="msgs"></div>
-      <div class="hud-bottom">
-        <div id="cards" class="cards"></div>
-        <div class="actions panel">
-          <button id="btn-ability" class="act" title="Habilidad (F)"><b>F</b><span id="ability-name">Habilidad</span><i class="cd"></i></button>
-          <div id="items" class="items"></div>
-          <button id="btn-stop" class="act small" title="Detener (X)"><b>X</b><span>Alto</span></button>
-          <button id="btn-pause" class="act small" title="Pausa táctica (Espacio)"><b>␣</b><span>Pausa</span></button>
-        </div>
-      </div>
-      <div id="plates" class="plates"></div>
-      <div id="selbox" class="selbox hidden"></div>
-      <div id="cursor-label" class="cursor-label hidden"></div>
-      <div id="paused-badge" class="paused-badge hidden">PAUSA TÁCTICA — da órdenes y pulsa ESPACIO</div>
-      <div id="vignette" class="vignette"></div>
-      <div id="whiteflash" class="whiteflash"></div>
-      <div id="pause-menu" class="modal hidden">
-        <div class="modal-box">
-          <h2>Pausa</h2>
-          <button class="btn" id="pm-resume">Continuar</button>
-          <button class="btn" id="pm-help">Controles</button>
-          <button class="btn danger" id="pm-retreat">Retirada (abandonar misión)</button>
-          <div id="pm-helptext" class="helptext hidden"></div>
-        </div>
-      </div>`;
-    $('#btn-ability').onclick = () => this.app.input.ability();
-    $('#btn-stop').onclick = () => { for (const u of this.app.input.selected) u.stop(); };
-    $('#btn-pause').onclick = () => { const M = this.app.mission; M.paused = !M.paused; this.setPausedBadge(M.paused); };
-    $('#pm-resume').onclick = () => this.togglePause();
-    $('#pm-help').onclick = () => { $('#pm-helptext').innerHTML = HELP; $('#pm-helptext').classList.toggle('hidden'); };
-    $('#pm-retreat').onclick = () => { this.togglePause(); this.app.mission.finish(false, 'La escuadra se ha retirado.'); };
-    const mm = $('#minimap');
-    this.mm = mm; this.mmx = mm.getContext('2d');
-    const mmEvent = (e) => {
-      const r = mm.getBoundingClientRect();
-      const M = this.app.mission;
-      if (!M) return null;
-      const S = M.world.size;
-      return { x: ((e.clientX - r.left) / r.width - 0.5) * S, z: ((e.clientY - r.top) / r.height - 0.5) * S };
-    };
-    mm.addEventListener('mousedown', (e) => {
-      const p = mmEvent(e);
-      if (!p) return;
-      if (e.button === 0) { this.app.cam.focus(p.x, p.z); this.mmDrag = true; }
-      if (e.button === 2) this.app.mission.orderMove(this.app.input.selected, p.x, p.z);
-    });
-    mm.addEventListener('mousemove', (e) => { if (this.mmDrag) { const p = mmEvent(e); if (p) this.app.cam.focus(p.x, p.z); } });
-    window.addEventListener('mouseup', () => { this.mmDrag = false; });
-    mm.addEventListener('contextmenu', (e) => e.preventDefault());
+    const b = $('#build'); b.innerHTML = ''; this.cards = {};
+    BUILD_ORDER.forEach((t, i) => { const d = UNITS[t], e = h(`<button class="unit" data-t="${t}" aria-label="${d.name}"><i class="q"></i>${svg(d.icon)}<b>${d.name}</b><span class="cost">${svg('supply', 'xs')}<em>${d.cost}</em></span><kbd>${i + 1}</kbd><small class="n"></small></button>`); e.onclick = () => this.app.recruit(i); this.hover(e, () => `<b>${d.name}</b><p>${d.desc}</p><p class="dim">Mando ${d.pop}${d.req ? ` · Requiere ${SECTORS.find((s) => s.id === d.req).name}` : ''}</p>`); e.oncontextmenu = (ev) => { ev.preventDefault(); const g = this.app.game, k = g.queue.findLastIndex((q) => q.type === t); if (k >= 0) g.cancel(k); }; b.append(e); this.cards[t] = e; });
+    const p = $('#powers'); p.innerHTML = ''; this.pw = {}; const add = (id, name, icon, key, tip) => { const e = h(`<button class="pow" aria-label="${name}"><i class="cd"></i>${svg(icon)}<b>${name}</b><kbd>${key}</kbd></button>`); this.hover(e, tip); p.append(e); this.pw[id] = e; return e; };
+    add('mortar', 'Morteros', 'mortar', 'Z', () => `<b>Morteros</b><p>${POWERS.mortar.desc}</p>`).onclick = () => this.app.ctl.setMode('mortar'); add('air', 'Bombardeo', 'plane', 'X', () => `<b>Bombardeo aéreo</b><p>${POWERS.air.desc}</p><p class="dim">Requiere Antena de radio</p>`).onclick = () => this.app.ctl.setMode('air'); add('turret', 'Torreta', 'turret', 'C', () => `<b>Torreta · ${this.app.game?.cost('turret')} suministros</b><p>${UNITS.turret.desc}</p>`).onclick = () => this.app.ctl.setMode('turret'); add('hq', 'Base', 'hq', '', () => { const l = HQ_LEVELS[this.app.game?.hq.level]; return l ? `<b>Mejorar base · ${l.cost} suministros</b><p>${l.text}</p>` : '<b>Base al máximo</b>'; }).onclick = () => this.app.game.upgradeHQ();
+    const s = $('#sel'); s.innerHTML = `<button data-a="all">${svg('all')}<b>Todas</b></button><button data-a="box" class="tch">${svg('box')}<b>Zona</b></button><button data-a="move">${svg('move')}<b>Mover</b></button><button data-a="stop">${svg('stop')}<b>Alto</b></button><button data-a="none">${svg('close')}<b>Soltar</b></button>`; s.onclick = (e) => { const a = e.target.closest('button')?.dataset.a, c = this.app.ctl, g = this.app.game; if (a === 'all') c.all(); if (a === 'box') c.setMode('box'); if (a === 'none') c.select([]); if (a === 'stop') g.stop(c.sel); if (a === 'move') { c.artyMove = !c.artyMove; } };
+    $('#bpause').innerHTML = svg('pause'); $('#bpause').onclick = () => this.app.pause(); $('#bsound').onclick = () => { this.app.audio.toggle(); this.sound(); }; this.sound(); $('#supic').innerHTML = svg('supply'); $('#popic').innerHTML = svg('flag');
   }
-
-  show(v) { this.root.classList.toggle('hidden', !v); }
-
-  startMission(M) {
-    this.show(true);
-    $('#msgs').innerHTML = '';
-    for (const p of this.plates.values()) p.el.remove();
-    this.plates.clear();
-    $('#corebar').classList.toggle('hidden', !M.siege);
-    this.buildMinimapBase(M);
-    this.refreshUnits();
-    this.refreshItems();
-    this.setPausedBadge(false);
-    $('#pause-menu').classList.add('hidden');
-    this.modalOpen = false;
+  sound() { $('#bsound').innerHTML = svg(this.app.audio.muted ? 'mute' : 'sound'); }
+  hover(e, f) { e.addEventListener('pointerenter', (ev) => { if (ev.pointerType !== 'mouse') return; this.tip.innerHTML = f(); this.tip.hidden = false; const r = e.getBoundingClientRect(), t = this.tip.getBoundingClientRect(); this.tip.style.left = Math.max(8, Math.min(innerWidth - t.width - 8, r.left + r.width / 2 - t.width / 2)) + 'px'; this.tip.style.top = r.top - t.height - 10 + 'px'; }); e.addEventListener('pointerleave', () => { this.tip.hidden = true; }); }
+  toast(t, k = '', ms = 3200) { const e = h(`<div class="toast ${k}">${t}</div>`); this.toasts.append(e); while (this.toasts.children.length > 3) this.toasts.firstChild.remove(); setTimeout(() => e.classList.add('out'), ms); setTimeout(() => e.remove(), ms + 400); }
+  deny(t) { const e = $('#deny'); e.textContent = t; e.classList.remove('go'); void e.offsetWidth; e.classList.add('go'); this.app.audio.play('deny'); }
+  banner(a, b = '', k = '', ms = 3400) { const e = $('#banner'); e.className = 'on ' + k; e.innerHTML = `<b>${a}</b><span>${b}</span>`; clearTimeout(this.bt); this.bt = setTimeout(() => { e.className = ''; }, ms); }
+  combo(n, bonus) { const e = $('#combo'), t = n >= 90 ? 'ANIQUILACIÓN' : n >= 55 ? 'MASACRE' : n >= 30 ? 'CARNICERÍA' : 'BUENA SALVA'; e.innerHTML = `<b>${n}</b><span>${t}</span><small>+${bonus} suministros</small>`; e.classList.remove('go'); void e.offsetWidth; e.classList.add('go'); }
+  set(id, v) { const e = this['_' + id] ||= $('#' + id); if (e._v !== v) { e._v = v; e.textContent = v; } }
+  update(g, dt) {
+    this.set('sup', Math.floor(g.supply)); this.set('inc', `+${g.income.toFixed(1).replace('.', ',')}/s`); this.set('pop', `${g.pop}/${g.popCap}`); this.set('lvl', `Nivel ${g.level}`); $('#xpbar').style.transform = `scaleX(${Math.min(1, g.xp / g.xpNeed)})`; this.set('kills', g.stats.kills);
+    const n = g.nests.filter((q) => q.alive).length; $('#nests').innerHTML !== '' && this._n === n || (this._n = n, $('#nests').innerHTML = g.nests.map((q) => `<i class="${q.alive ? 'on' : ''}">${svg('nest')}</i>`).join(''));
+    let w = '', c = ''; if (g.phase === 'tide') { w = 'LA MAREA'; c = mmss(g.tideEnd - g.t); } else if (g.phase === 'war') { w = `HORDA ${g.wave + 1}`; c = mmss(g.nextWave - g.t); } else { w = 'ZONA CERO'; c = 'Esperando orden'; } this.set('wname', w); this.set('wtime', c); $('#wavebox').classList.toggle('hot', g.phase === 'tide' || g.nextWave - g.t < 12);
+    this.tk = (this.tk || 0) - dt; if (this.tk > 0) return; this.tk = 0.15;
+    for (const t in this.cards) { const d = UNITS[t], e = this.cards[t], lock = !g.has(d.req); e.classList.toggle('lock', lock); e.classList.toggle('poor', !lock && (g.supply < d.cost || g.pop + d.pop > g.popCap)); const q = g.queue.filter((x) => x.type === t).length; $('.n', e).textContent = q || ''; const f = g.queue[0]; $('.q', e).style.transform = `scaleY(${f?.type === t ? 1 - f.t / f.max : 0})`; if (lock && !e._l) { e._l = 1; $('em', e).textContent = SECTORS.find((s) => s.id === d.req).name.split(' ')[0]; } else if (!lock && e._l !== 0) { e._l = 0; $('em', e).textContent = d.cost; } }
+    for (const id of ['mortar', 'air']) { const e = this.pw[id], p = POWERS[id]; e.classList.toggle('lock', !g.has(p.req)); $('.cd', e).style.transform = `scaleY(${g.powers[id] / (p.cd * g.mod.powerCd)})`; e.classList.toggle('act', this.app.ctl.mode === id); e.classList.toggle('ready', g.powers[id] <= 0 && g.has(p.req)); } this.pw.turret.classList.toggle('poor', g.supply < g.cost('turret')); this.pw.turret.classList.toggle('act', this.app.ctl.mode === 'turret'); const l = HQ_LEVELS[g.hq.level]; this.pw.hq.classList.toggle('poor', !l || g.supply < l.cost); this.pw.hq.classList.toggle('ready', !!l && g.supply >= l.cost);
+    const S = this.app.ctl.sel, sb = $('#sel'); sb.classList.toggle('has', S.length > 0); sb.classList.toggle('arty', !!this.app.ctl.arty); $('[data-a=move]', sb).classList.toggle('act', this.app.ctl.artyMove); $('[data-a=box]', sb).classList.toggle('act', this.app.ctl.mode === 'box'); this.minimap(g);
   }
-
-  togglePause() {
-    const M = this.app.mission;
-    if (!M || M.state === 'won' || M.state === 'lost') return;
-    const pm = $('#pause-menu');
-    const open = pm.classList.contains('hidden');
-    pm.classList.toggle('hidden', !open);
-    this.modalOpen = open;
-    M.paused = open;
-    if (!open) this.setPausedBadge(false);
+  minimap(g) {
+    const c = this.mc, W = this.mm.width, k = W / 2 / 288, T = performance.now() / 1000, P = (x, z) => [W / 2 + (x - z) * k, W / 2 + (x + z) * k]; c.clearRect(0, 0, W, W); c.save(); c.beginPath(); c.moveTo(W / 2, 1); c.lineTo(W - 1, W / 2); c.lineTo(W / 2, W - 1); c.lineTo(1, W / 2); c.closePath(); c.fillStyle = '#6b5232'; c.fill(); c.clip();
+    if (!this.base || this.bg !== g) { this.bg = g; this.base = 1; } c.strokeStyle = 'rgba(255,225,170,.22)'; c.lineWidth = 5; for (const l of [[[140, 60], [66, 54], [-20, 52], [-140, 40]], [[62, 140], [60, 20], [88, -100]], [[-18, 140], [-18, 6], [-66, -106]], [[62, -14], [-104, -30]]]) { c.beginPath(); l.forEach((p, i) => (i ? c.lineTo(...P(...p)) : c.moveTo(...P(...p)))); c.stroke(); }
+    c.fillStyle = '#c9b593'; for (const b of g.map.buildings) { if (!b.alive) c.fillStyle = '#4a3a28'; const q = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => P(b.x + u * b.w / 2, b.z + v * b.d / 2)); c.beginPath(); q.forEach((p, i) => (i ? c.lineTo(...p) : c.moveTo(...p))); c.fill(); c.fillStyle = '#c9b593'; }
+    c.fillStyle = '#ff4b32'; for (const z of g.zeds) { const [x, y] = P(z.x, z.z), s = z.d.heavy ? 4 : 2; c.globalAlpha = z.hunt ? 1 : 0.55; c.fillRect(x - s / 2, y - s / 2, s, s); } c.globalAlpha = 1;
+    const ic = (n, x, y, s, col) => { c.save(); c.translate(x - s / 2, y - s / 2); c.scale(s / 24, s / 24); c.fillStyle = 'rgba(15,12,8,.8)'; c.fillRect(-3, -3, 30, 30); c.fillStyle = col; c.fill(path(n), 'evenodd'); c.restore(); }; const si = { mercado: 'supply', hospital: 'medic', deposito: 'truck', cuartel: 'rifle', radio: 'radio' };
+    for (const s of g.sectors) ic(si[s.id], ...P(s.x, s.z), W / 17, s.own ? (s.warn && T % 0.5 < 0.25 ? '#ff4b32' : '#8fd14a') : '#e9e2d2'); for (const n of g.nests) if (n.alive) ic('nest', ...P(n.x, n.z), W / 15, '#ff6b4e'); ic('hq', ...P(HQ.x, HQ.z), W / 15, '#8fd14a'); c.fillStyle = '#ffd27a'; for (const q of g.crates) { const [x, y] = P(q.x, q.z); c.fillRect(x - 2, y - 2, 4, 4); }
+    for (const s of g.squads) { const [x, y] = P(s.x, s.z); c.fillStyle = s.sel ? '#ff9a2e' : '#b9f26d'; c.beginPath(); c.arc(x, y, W / 62, 0, 7); c.fill(); } c.restore();
+    const st = this.app.stage, q = [[0, 0], [st.w, 0], [st.w, st.h], [0, st.h]].map(([x, y]) => { const w = st.ground(x, y); return P(w.x, w.z); }); c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); q.forEach((p, i) => (i ? c.lineTo(...p) : c.moveTo(...p))); c.closePath(); c.stroke(); for (const a of this.app.overlay.arrows) { const [x, y] = P(a.x, a.z); c.strokeStyle = '#ff4b32'; c.beginPath(); c.arc(x, y, 4 + (T % 1) * 14, 0, 7); c.stroke(); }
   }
-
-  setPausedBadge(v) { $('#paused-badge').classList.toggle('hidden', !v); }
-
-  message(text, type = 'info', dur = 4) {
-    const box = $('#msgs');
-    const m = el('div', 'msg ' + type, text);
-    box.appendChild(m);
-    while (box.children.length > 5) box.firstChild.remove();
-    setTimeout(() => { m.classList.add('out'); setTimeout(() => m.remove(), 600); }, dur * 1000);
+  hint(t, k) { const e = $('#hint'); if (!t) { e.hidden = true; return; } e.hidden = false; e.innerHTML = `<span>${k}</span><p>${t}</p><button>Saltar tutorial</button>`; $('button', e).onclick = () => this.app.skipTutorial(); }
+  // ---------- pantallas ----------
+  screen(html) { const m = $('#modal'); m.innerHTML = html || ''; m.hidden = !html; return m; }
+  menu() {
+    const s = this.app.save, m = this.screen(`<div class="menu"><h1>HORDA <em>CERO</em></h1><p class="sub">El pueblo es suyo. La artillería es tuya.</p><div class="diffs">${Object.entries(DIFF).map(([k, d]) => `<button data-d="${k}" class="${s.diff === k ? 'on' : ''}"><b>${d.name}</b><span>${d.text}</span></button>`).join('')}</div><button class="big" data-a="play">Jugar</button><div class="row"><button data-a="perks">${svg('star')} Mejoras permanentes <em>${s.medals}</em></button><button data-a="help">Controles</button></div><p class="best">${s.runs ? `Partidas ${s.runs} · Victorias ${s.wins} · Récord de bajas ${s.best}` : 'Destruye los tres nidos antes de que las hordas arrasen tu cuartel.'}</p></div>`); m.className = 'title';
+    m.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; this.app.audio.unlock(); this.app.audio.play('click'); if (b.dataset.d) { s.diff = b.dataset.d; this.app.store(); this.menu(); } if (b.dataset.a === 'play') this.app.play(); if (b.dataset.a === 'perks') this.perks(); if (b.dataset.a === 'help') this.help(() => this.menu()); };
   }
-
-  float(unit, text, color = '#fff') {
-    const f = el('div', 'float', text);
-    f.style.color = color;
-    $('#plates').appendChild(f);
-    this.floats.push({ el: f, x: unit.x, z: unit.z, t: 0 });
-  }
-
-  box(b) {
-    const s = $('#selbox');
-    if (!b) { s.classList.add('hidden'); return; }
-    s.classList.remove('hidden');
-    s.style.left = Math.min(b.x0, b.x1) + 'px';
-    s.style.top = Math.min(b.y0, b.y1) + 'px';
-    s.style.width = Math.abs(b.x1 - b.x0) + 'px';
-    s.style.height = Math.abs(b.y1 - b.y0) + 'px';
-  }
-
-  cursorLabel(text, x, y) {
-    const c = $('#cursor-label');
-    if (!text) { c.classList.add('hidden'); return; }
-    c.classList.remove('hidden');
-    c.textContent = text;
-    c.style.left = (x + 18) + 'px';
-    c.style.top = (y + 18) + 'px';
-  }
-
-  whiteFlash() {
-    const w = $('#whiteflash');
-    w.classList.remove('on');
-    void w.offsetWidth;
-    w.classList.add('on');
-  }
-
-  coreHit() { this.coreHitT = 0.4; }
-
-  refreshUnits() {
-    const M = this.app.mission;
-    if (!M) return;
-    const box = $('#cards');
-    box.innerHTML = '';
-    this.cards = [];
-    for (const u of M.units) {
-      if (u.turret) continue;
-      const c = el('div', 'card');
-      c.innerHTML = `<div class="ic">${icon(u.type)}</div><div class="nm">${u.name}</div><div class="hp"><i></i></div><div class="am"></div><div class="ab"><i></i></div>`;
-      c.onclick = (e) => {
-        if (!u.alive) return;
-        if (e.shiftKey) this.app.input.setSelection([...this.app.input.selected, u]);
-        else this.app.input.setSelection([u]);
-      };
-      c.ondblclick = () => this.app.cam.focus(u.x, u.z);
-      box.appendChild(c);
-      this.cards.push({ u, c, hp: c.querySelector('.hp i'), am: c.querySelector('.am'), ab: c.querySelector('.ab i') });
-    }
-    const sel = this.app.input.selected;
-    const types = [...new Set(sel.map((u) => u.type))];
-    $('#ability-name').textContent = types.length === 1 ? ABILITY[types[0]] : types.length ? 'Habilidades' : 'Habilidad';
-  }
-
-  refreshItems() {
-    const M = this.app.mission;
-    const box = $('#items');
-    box.innerHTML = '';
-    ITEM_KEYS.forEach((k, i) => {
-      const n = M.items[k] || 0;
-      const b = el('button', 'act item' + (n ? '' : ' empty'), `<b>${i + 1}</b><div class="ic">${icon(k)}</div><span>${n}</span>`);
-      b.title = `${ITEMS[k].name}: ${ITEMS[k].desc}`;
-      b.onclick = () => this.app.input.startItem(k);
-      box.appendChild(b);
-    });
-  }
-
-  buildMinimapBase(M) {
-    const W = M.world;
-    const c = document.createElement('canvas');
-    c.width = c.height = 220;
-    const g = c.getContext('2d');
-    const s = 220 / W.size;
-    g.drawImage(W.gctx.canvas, 0, 0, 220, 220);
-    g.fillStyle = 'rgba(0,0,0,0.35)';
-    g.fillRect(0, 0, 220, 220);
-    for (const r of W.rects) {
-      g.save();
-      g.translate((r.x + W.half) * s, (r.z + W.half) * s);
-      g.rotate(-r.rot);
-      g.fillStyle = r.kind === 'building' ? 'rgba(200,190,170,0.85)' : r.kind === 'wall' ? 'rgba(160,150,130,0.7)' : r.kind === 'tanker' ? '#d05030' : r.kind === 'roadblock' ? '#e04040' : 'rgba(120,120,120,0.8)';
-      g.fillRect(-r.w / 2 * s, -r.d / 2 * s, Math.max(1.5, r.w * s), Math.max(1.5, r.d * s));
-      g.restore();
-    }
-    this.mmBase = c;
-    this.mmT = 0;
-  }
-
-  drawMinimap(M) {
-    const g = this.mmx;
-    const W = M.world;
-    const s = 220 / W.size;
-    const X = (x) => (x + W.half) * s;
-    g.drawImage(this.mmBase, 0, 0);
-    g.fillStyle = '#e03a2a';
-    for (const z of M.zombies) if (z.alive) g.fillRect(X(z.x) - 1, X(z.z) - 1, z.def.scale > 1.4 ? 4 : 2, z.def.scale > 1.4 ? 4 : 2);
-    for (const l of W.loot) if (!l.taken) { g.fillStyle = '#c8a060'; g.fillRect(X(l.x) - 1.5, X(l.z) - 1.5, 3, 3); }
-    const blink = Math.sin(performance.now() / 200) > 0;
-    const mark = (x, z, col) => { g.strokeStyle = col; g.lineWidth = 2; g.beginPath(); g.arc(X(x), X(z), blink ? 6 : 4, 0, 7); g.stroke(); };
-    for (const sp of M.collectSpots) if (!sp.done) mark(sp.x, sp.z, '#40c8ff');
-    for (const c of M.civilians) if (c.alive && !c.rescued) mark(c.x, c.z, '#ffd040');
-    if (W.spots.defend && !M.objectives.every((o) => o.done)) mark(W.spots.defend.x, W.spots.defend.z, '#ff6040');
-    if (W.spots.destroy && M.objectives.some((o) => o.type === 'destroy' && !o.done)) mark(W.spots.destroy.x, W.spots.destroy.z, '#ff4040');
-    if (M.state === 'extract') mark(W.extract.x, W.extract.z, '#50ff70');
-    for (const u of M.units) {
-      if (!u.alive) continue;
-      g.fillStyle = u.turret ? '#a0c0ff' : u.selected ? '#ffffff' : '#6aff6a';
-      g.fillRect(X(u.x) - 2.5, X(u.z) - 2.5, 5, 5);
-    }
-    // encuadre de cámara
-    const cam = this.app.cam;
-    const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => this.screenToGround(a, b));
-    if (corners.every(Boolean)) {
-      g.strokeStyle = 'rgba(255,255,255,0.7)';
-      g.lineWidth = 1;
-      g.beginPath();
-      corners.forEach((p, i) => (i ? g.lineTo(X(p.x), X(p.z)) : g.moveTo(X(p.x), X(p.z))));
-      g.closePath();
-      g.stroke();
-    }
-    void cam;
-  }
-
-  screenToGround(nx, ny) {
-    const r = this._ray || (this._ray = new THREE.Raycaster());
-    r.setFromCamera({ x: nx, y: ny }, this.app.r.camera);
-    const p = new THREE.Vector3();
-    const plane = this._plane || (this._plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0));
-    return r.ray.intersectPlane(plane, p) ? p : null;
-  }
-
-  project(x, y, z) {
-    this.v.set(x, y, z).project(this.app.r.camera);
-    return { x: (this.v.x + 1) / 2 * window.innerWidth, y: (1 - this.v.y) / 2 * window.innerHeight, ok: this.v.z < 1 && Math.abs(this.v.x) < 1.2 && Math.abs(this.v.y) < 1.2 };
-  }
-
-  update(dt) {
-    const M = this.app.mission;
-    if (!M) return;
-    // objetivos
-    const objHtml = [`<h3>${M.zone.name}</h3>`];
-    for (const o of M.objectives) {
-      let prog = '';
-      if (o.type === 'collect' || o.type === 'rescue') prog = ` ${o.progress}/${o.count}`;
-      else if (o.type === 'destroy') prog = ` ${Math.round(o.progress / 0.6 * 100)}%`;
-      else if (o.type === 'defend') prog = ` ${Math.round(o.progress * 100)}%`;
-      else if (o.type === 'survive') prog = ` ${Math.max(0, Math.ceil(o.time - M.surviveT))} s`;
-      objHtml.push(`<div class="o ${o.done ? 'done' : ''}">${o.done ? '✔' : '◆'} ${o.label}<b>${prog}</b></div>`);
-    }
-    if (M.state === 'extract') {
-      const sq = M.aliveSquad().length;
-      objHtml.push(`<div class="o extract">➜ Evacuación: ${M.extractInside || 0}/${sq} en zona ${M.extractT > 0 ? '· ' + Math.ceil(5 - M.extractT) + ' s' : ''}</div>`);
-    }
-    const loot = Object.entries(M.loot).filter(([, v]) => v > 0).map(([k, v]) => `${RESOURCE_LABELS[k]} +${v}`).join(' · ');
-    if (loot) objHtml.push(`<div class="loot">Botín: ${loot}</div>`);
-    const html = objHtml.join('');
-    if (html !== this._objHtml) { $('#obj').innerHTML = html; this._objHtml = html; }
-
-    $('#threat-fill').style.width = M.threat + '%';
-    $('#threat-fill').style.background = M.threat > 66 ? '#e0402a' : M.threat > 33 ? '#e0a02a' : '#8ac04a';
-    $('#threat-val').textContent = Math.round(M.threat);
-    $('#zcount').textContent = M.aliveZombies || 0;
-    $('#kills').textContent = M.kills;
-    const t = Math.floor(M.time);
-    $('#clock').textContent = `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
-    if (M.siege && M.world.spots.core) {
-      const c = M.world.spots.core;
-      $('#core-fill').style.width = Math.max(0, c.hp / c.maxHp * 100) + '%';
-      this.coreHitT = Math.max(0, (this.coreHitT || 0) - dt);
-      $('#corebar').classList.toggle('hit', this.coreHitT > 0);
-    }
-
-    // tarjetas
-    if (this.cards) {
-      for (const k of this.cards) {
-        const u = k.u;
-        k.c.classList.toggle('sel', u.selected);
-        k.c.classList.toggle('dead', !u.alive);
-        k.c.classList.toggle('hurt', u.dmgFlash > 0.3);
-        k.hp.style.width = Math.max(0, u.hp / u.maxHp * 100) + '%';
-        k.hp.style.background = u.hp / u.maxHp < 0.3 ? '#e0402a' : '#7ad04a';
-        const am = u.def.artillery ? `${u.rockets} cohetes` : u.reloadT > 0 ? 'recargando…' : `${u.mag}/${u.ammo}`;
-        if (k.am.textContent !== am) k.am.textContent = am;
-        k.ab.style.width = (u.abilityCd > 0 ? (1 - u.abilityCd / 25) * 100 : 100) + '%';
-      }
-    }
-    // botón de habilidad
-    const sel = this.app.input.selected.filter((u) => u.alive);
-    const cdMin = sel.length ? Math.min(...sel.map((u) => u.abilityCd)) : 0;
-    $('#btn-ability').classList.toggle('disabled', !sel.length || cdMin > 0);
-
-    // placas sobre unidades
-    const seen = new Set();
-    const plates = $('#plates');
-    const addPlate = (key, ent, kind) => {
-      seen.add(key);
-      let p = this.plates.get(key);
-      if (!p) {
-        const e = el('div', 'plate ' + kind);
-        if (kind === 'unit') e.innerHTML = `<div class="pi">${icon(ent.turret ? 'turret' : ent.type)}</div><div class="pb"><i></i></div>`;
-        else if (kind === 'boss') e.innerHTML = `<div class="pi">${icon('zombie')}</div><div class="pb"><i></i></div>`;
-        else e.innerHTML = `<div class="pg"><i></i></div>`;
-        plates.appendChild(e);
-        p = { el: e, bar: e.querySelector('i') };
-        this.plates.set(key, p);
-      }
-      return p;
-    };
-    for (const u of M.units) {
-      if (!u.alive) continue;
-      const p = addPlate('u' + u.id, u, 'unit');
-      const s = this.project(u.x, u.vehicle ? 4.2 : u.turret ? 3.4 : 2.6, u.z);
-      p.el.style.display = s.ok ? '' : 'none';
-      p.el.style.transform = `translate(${s.x}px, ${s.y}px)`;
-      p.el.classList.toggle('sel', u.selected);
-      p.el.classList.toggle('hurt', u.dmgFlash > 0.3);
-      p.bar.style.width = Math.max(0, u.hp / u.maxHp * 100) + '%';
-    }
-    for (const z of M.zombies) {
-      if (!z.alive || z.def.xp < 10 || (z.type === 'tank' && z.hp >= z.maxHp && !z.boss)) continue;
-      const p = addPlate('z' + z.slot?.i + z.type, z, 'boss');
-      const s = this.project(z.x, 2.2 * z.def.scale + 0.8, z.z);
-      p.el.style.display = s.ok ? '' : 'none';
-      p.el.style.transform = `translate(${s.x}px, ${s.y}px)`;
-      p.bar.style.width = Math.max(0, z.hp / z.maxHp * 100) + '%';
-    }
-    for (const s of M.collectSpots) {
-      if (s.done || s.t <= 0) continue;
-      const p = addPlate('c' + s.x, s, 'prog');
-      const sc = this.project(s.x, 2.5, s.z);
-      p.el.style.transform = `translate(${sc.x}px, ${sc.y}px)`;
-      p.bar.style.width = s.t * 100 + '%';
-    }
-    for (const l of M.world.loot) {
-      if (l.taken || l.progress <= 0) continue;
-      const p = addPlate('l' + l.index + l.x, l, 'prog');
-      const sc = this.project(l.x, 1.8, l.z);
-      p.el.style.transform = `translate(${sc.x}px, ${sc.y}px)`;
-      p.bar.style.width = l.progress * 100 + '%';
-    }
-    for (const [k, p] of this.plates) if (!seen.has(k)) { p.el.remove(); this.plates.delete(k); }
-    // textos flotantes
-    for (let i = this.floats.length - 1; i >= 0; i--) {
-      const f = this.floats[i];
-      f.t += dt;
-      if (f.t > 1.6) { f.el.remove(); this.floats.splice(i, 1); continue; }
-      const s = this.project(f.x, 3 + f.t * 2, f.z);
-      f.el.style.transform = `translate(${s.x}px, ${s.y}px)`;
-      f.el.style.opacity = 1 - f.t / 1.6;
-    }
-    // viñeta de daño
-    const hurt = M.units.some((u) => u.alive && !u.turret && M.time - u.lastHurt < 0.4);
-    $('#vignette').classList.toggle('on', hurt);
-
-    this.mmT -= dt;
-    if (this.mmT <= 0) { this.mmT = 0.1; this.drawMinimap(M); }
-  }
-
-  clearMission() {
-    for (const p of this.plates.values()) p.el.remove();
-    this.plates.clear();
-    for (const f of this.floats) f.el.remove();
-    this.floats = [];
-    this.cursorLabel(null);
-    this.show(false);
-  }
+  perks() { const s = this.app.save, m = this.screen(`<div class="panel"><h2>Mejoras permanentes</h2><p class="dim">Ganas medallas en cada partida, también cuando pierdes. Tienes <b>${s.medals}</b>.</p><div class="perks">${PERKS.map((p) => { const l = s.perks[p.id] || 0, c = p.cost[l]; return `<button data-p="${p.id}" ${c === undefined || c > s.medals ? 'disabled' : ''}>${svg(p.icon)}<b>${p.name}</b><span>${p.text}</span><i>${'●'.repeat(l)}${'○'.repeat(p.max - l)}</i><em>${c === undefined ? 'Completa' : c + ' medallas'}</em></button>`; }).join('')}</div><button data-a="back">Volver</button></div>`); m.className = ''; m.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.a) return this.menu(); const p = PERKS.find((q) => q.id === b.dataset.p), l = s.perks[p.id] || 0; s.medals -= p.cost[l]; s.perks[p.id] = l + 1; this.app.store(); this.app.audio.play('card'); this.perks(); }; }
+  help(back) { const t = this.app.ctl.touch || matchMedia('(pointer:coarse)').matches; const L = t ? [['Tocar una unidad', 'Seleccionarla'], ['Tocar el suelo', 'Mover la selección'], ['Tocar un edificio', 'Guarnecerlo: más alcance y a salvo'], ['Arrastrar', 'Mover la cámara'], ['Pellizcar', 'Acercar o alejar'], ['Zona', 'Seleccionar varias con un recuadro'], ['Con artillería seleccionada', 'Tocar el suelo dispara; «Mover» la desplaza']] : [['Clic o arrastrar', 'Seleccionar'], ['Clic derecho', 'Mover, atacar un nido o guarnecer un edificio'], ['Clic con artillería seleccionada', 'Disparar'], ['WASD, flechas o botón central', 'Mover la cámara'], ['Rueda', 'Acercar o alejar'], ['1 – 9', 'Reclutar'], ['Z · X · C', 'Morteros, bombardeo y torreta'], ['E · H · Espacio', 'Todas las tropas, base y última alerta'], ['Ctrl + número', 'Guardar grupo; Mayús + número lo recupera'], ['Esc', 'Cancelar o pausar']]; const m = this.screen(`<div class="panel"><h2>Controles</h2><dl>${L.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl><button data-a="back">Volver</button></div>`); m.className = ''; m.onclick = (e) => { if (e.target.closest('button')) back(); }; }
+  paused() { const m = this.screen(`<div class="panel small"><h2>Pausa</h2><button class="big" data-a="go">Seguir</button><button data-a="help">Controles</button><button data-a="q">Calidad: ${{ high: 'alta', mid: 'media', low: 'baja' }[this.app.save.quality]}</button><button data-a="quit">Abandonar partida</button></div>`); m.className = ''; m.onclick = (e) => { const a = e.target.closest('button')?.dataset.a; if (a === 'go') this.app.resume(); if (a === 'help') this.help(() => this.paused()); if (a === 'quit') this.app.toMenu(); if (a === 'q') { this.app.cycleQuality(); this.paused(); } }; }
+  level(g, cards, done) { const N = ['Común', 'Rara', 'Legendaria'], m = this.screen(`<div class="lvl"><h2>Nivel ${g.level}</h2><p>Elige una mejora para esta partida</p><div class="cards">${cards.map((c, i) => `<button class="card r${c.r}" data-i="${i}" style="--i:${i}"><small>${N[c.r]}</small>${svg(c.icon)}<b>${c.name}</b><span>${c.text}</span><i>${c.max > 1 && c.max < 9 ? '●'.repeat(g.cards[c.id] || 0) + '○'.repeat(c.max - (g.cards[c.id] || 0)) : ''}</i><kbd>${i + 1}</kbd></button>`).join('')}</div></div>`); m.className = 'dim'; const t0 = performance.now(), f = (i) => { if (performance.now() - t0 < 350 || !cards[i]) return; removeEventListener('keydown', k); this.screen(''); done(cards[i]); }, k = (e) => { if (/^[1-4]$/.test(e.key)) { e.stopPropagation(); f(+e.key - 1); } }; addEventListener('keydown', k); m.onclick = (e) => { const b = e.target.closest('.card'); if (b) f(+b.dataset.i); }; }
+  end(g, win, s) { const S = g.stats, m = this.screen(`<div class="panel end ${win ? 'win' : 'lose'}"><h2>${win ? 'Pueblo recuperado' : 'El cuartel ha caído'}</h2><p class="dim">${win ? 'Los nidos arden y la marea se ha roto contra tu línea.' : `Aguantaste ${mmss(g.t)} y destruiste ${S.nests} de 3 nidos. Las medallas te ayudarán en la próxima.`}</p><div class="stats"><div><b>${S.kills}</b><span>Bajas</span></div><div><b>${S.arty}</b><span>Con artillería</span></div><div><b>${S.best}</b><span>Mejor salva</span></div><div><b>${mmss(g.t)}</b><span>Tiempo</span></div></div><p class="medal">${svg('star')} +${g.medals} medallas <em>(${s.medals} en total)</em></p><button class="big" data-a="again">Otra partida</button><div class="row"><button data-a="perks">Gastar medallas</button><button data-a="menu">Menú</button></div></div>`); m.className = 'dim'; m.onclick = (e) => { const a = e.target.closest('button')?.dataset.a; if (a === 'again') this.app.play(); if (a === 'menu') this.app.toMenu(); if (a === 'perks') { this.app.toMenu(); this.perks(); } }; }
 }
-
-export const HELP = `
-<table>
-<tr><td>Clic izq. / arrastrar</td><td>Seleccionar unidades (Shift añade, doble clic = mismo tipo)</td></tr>
-<tr><td>Clic derecho</td><td>Mover · sobre un zombie: atacar</td></tr>
-<tr><td>WASD / flechas / bordes</td><td>Mover cámara · botón central arrastra</td></tr>
-<tr><td>Rueda · Q / E</td><td>Zoom · rotar cámara</td></tr>
-<tr><td>F</td><td>Habilidad (Lanzacohetes: apuntar artillería)</td></tr>
-<tr><td>Artillería</td><td>Clic = disparar · Shift+rueda = dispersión · R = nº cohetes · Shift+clic = seguir apuntando</td></tr>
-<tr><td>1 – 5</td><td>Objetos: botiquín, molotov, señuelo, mina, barricada</td></tr>
-<tr><td>Espacio</td><td>Pausa táctica (puedes dar órdenes)</td></tr>
-<tr><td>Tab · C</td><td>Siguiente unidad · centrar en la escuadra</td></tr>
-<tr><td>Ctrl+A · X</td><td>Seleccionar todo · detener</td></tr>
-<tr><td>Esc · M</td><td>Cancelar / menú · silenciar</td></tr>
-</table>
-<p>El <b>ruido</b> atrae a los zombies y sube la <b>AMENAZA</b>: con amenaza alta llegan hordas más grandes.
-Los cohetes y la ametralladora son los más ruidosos. Los bidones rojos y las cisternas explotan.</p>`;
-
-export { Audio };

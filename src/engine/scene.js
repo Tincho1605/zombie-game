@@ -1,0 +1,101 @@
+// Render: cámara isométrica fija, sol bajo con sombras largas y posproceso propio.
+import * as THREE from 'three';
+
+export const SUN = new THREE.Vector3(-1.35, 1.15, 0.65).normalize();
+const PITCH = 42 * Math.PI / 180;
+export const CAM = new THREE.Vector3(1, Math.SQRT2 * Math.tan(PITCH), 1).normalize();
+
+const FS = `varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 0., 1.); }`;
+const pass = (fragmentShader, uniforms) => new THREE.ShaderMaterial({ vertexShader: FS, fragmentShader, uniforms, depthTest: false, depthWrite: false, toneMapped: false });
+
+export class Stage {
+  constructor(canvas, quality = 'high') {
+    this.q = quality;
+    const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+    r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
+    r.toneMapping = THREE.NoToneMapping; r.info.autoReset = false;
+    this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 900);
+    this.target = new THREE.Vector3(80, 0, 80); this.goal = this.target.clone();
+    this.zoom = 34; this.zoomGoal = 34; this.shake = 0; this.minZoom = 13; this.maxZoom = 64; this.bounds = 136;
+    this.newScene();
+    this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); this.quad.frustumCulled = false;
+    this.pcam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    const hf = { type: THREE.HalfFloatType, depthBuffer: false };
+    this.rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: quality === 'low' ? 0 : 4 });
+    this.b = [0, 1, 2, 3].map(() => new THREE.WebGLRenderTarget(4, 4, hf));
+    this.bright = pass(`varying vec2 v; uniform sampler2D t; uniform vec2 px; void main(){ vec3 c = vec3(0.); for(int i=0;i<4;i++){ vec2 o = (vec2(i&1,i>>1)-.5)*2.; c += min(texture2D(t, v+o*px).rgb, vec3(14.)); } c *= .25; float l = max(c.r,max(c.g,c.b)); gl_FragColor = vec4(c*smoothstep(1.15,2.4,l),1.); }`, { t: { value: null }, px: { value: new THREE.Vector2() } });
+    this.blur = pass(`varying vec2 v; uniform sampler2D t; uniform vec2 d; void main(){ vec3 c = texture2D(t,v).rgb*.227; c += (texture2D(t,v+d*1.385).rgb+texture2D(t,v-d*1.385).rgb)*.316; c += (texture2D(t,v+d*3.231).rgb+texture2D(t,v-d*3.231).rgb)*.0703; gl_FragColor = vec4(c,1.); }`, { t: { value: null }, d: { value: new THREE.Vector2() } });
+    this.final = pass(`varying vec2 v; uniform sampler2D t,b1,b2; uniform float flash,time,hurt,night,dust; uniform vec2 res;
+      vec3 tm(vec3 x){ return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.); }
+      float h(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
+      void main(){ vec3 c = texture2D(t,v).rgb; c += texture2D(b1,v).rgb*.35+texture2D(b2,v).rgb*.45;
+        c = mix(c, c*vec3(.34,.42,.72)*.75, night);
+        c = mix(c, vec3(.82,.58,.34)*.9, dust*(.55+.45*v.y));
+        c += flash*vec3(5.,4.6,4.); c = tm(c*.66);
+        float l = dot(c,vec3(.3,.59,.11)); c = mix(vec3(l),c,.90); c = mix(c, c*c*(3.-2.*c), .28);
+        c = mix(c*vec3(.96,.97,1.06), c*vec3(1.015,1.,.97), smoothstep(.1,.75,l));
+        vec2 q = v-.5; float vg = dot(q,q); c *= 1.-vg*.62; c = mix(c, vec3(.45,.03,.01), hurt*smoothstep(.12,.5,vg));
+        c = pow(c,vec3(1./2.2)); c += (h(v*res+fract(time)*91.)-.5)*.018; gl_FragColor = vec4(c,1.); }`,
+      { t: { value: null }, b1: { value: null }, b2: { value: null }, flash: { value: 0 }, time: { value: 0 }, hurt: { value: 0 }, night: { value: 0 }, dust: { value: 0 }, res: { value: new THREE.Vector2(1, 1) } });
+    this.ray = new THREE.Raycaster(); this.v2 = new THREE.Vector2(); this.v3 = new THREE.Vector3();
+    this.resize();
+  }
+  /** Escena limpia para cada partida; libera lo que la anterior tenía en la GPU. */
+  newScene() {
+    const quality = this.q;
+    if (this.scene) { this.scene.traverse((o) => { if (o.isInstancedMesh) o.dispose(); else if (o.isMesh && (o.geometry.isInstancedBufferGeometry || o.geometry.type === 'PlaneGeometry')) o.geometry.dispose(); }); this.sun.shadow.map?.dispose(); }
+    this.scene = new THREE.Scene(); this.scene.background = new THREE.Color(0xb98c57);
+    const sun = this.sun = new THREE.DirectionalLight(0xffe9cf, 4.0);
+    sun.castShadow = true; const s = quality === 'high' ? 4096 : 2048; sun.shadow.mapSize.set(s, s);
+    sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05; sun.shadow.radius = 2; this.shadowRes = s;
+    this.scene.add(sun, sun.target);
+    this.hemi = new THREE.HemisphereLight(0xb4c0e0, 0xb39a80, 2.15); this.scene.add(this.hemi);
+    // luces de fogonazo reutilizables
+    this.flashes = [0, 1, 2].map(() => { const l = new THREE.PointLight(0xffa040, 0, 60, 1.6); l.userData = { life: 0, k: 1 }; this.scene.add(l); return l; });
+  }
+  resize(w = innerWidth, h = innerHeight) {
+    const dpr = Math.min(devicePixelRatio || 1, this.q === 'high' ? 2 : this.q === 'mid' ? 1.35 : 1) * (this.scale || 1);
+    this.w = w; this.h = h; this.r.setPixelRatio(dpr); this.r.setSize(w, h, false);
+    const W = Math.max(2, Math.round(w * dpr)), H = Math.max(2, Math.round(h * dpr)); this.rt.setSize(W, H);
+    const q = (d) => [Math.max(2, W / d | 0), Math.max(2, H / d | 0)];
+    this.b[0].setSize(...q(4)); this.b[1].setSize(...q(4)); this.b[2].setSize(...q(16)); this.b[3].setSize(...q(16));
+    this.final.uniforms.res.value.set(W, H); this.aspect = w / h;
+  }
+  look(x, z, instant) { this.goal.set(x, 0, z); if (instant) this.target.copy(this.goal); }
+  update(dt) {
+    const B = this.bounds; this.goal.x = Math.max(-B, Math.min(B, this.goal.x)); this.goal.z = Math.max(-B, Math.min(B, this.goal.z));
+    this.zoomGoal = Math.max(this.minZoom, Math.min(this.maxZoom, this.zoomGoal));
+    const k = 1 - Math.exp(-dt * 11); this.target.lerp(this.goal, k); this.zoom += (this.zoomGoal - this.zoom) * k;
+    this.shake = Math.max(0, this.shake - dt * (0.6 + this.shake * 1.7));
+    const s = Math.min(1.6, this.shake) ** 1.4 * 1.5, t = performance.now() / 1000;
+    const c = this.cam, z = this.zoom, sx = s * Math.sin(t * 47) * 0.8, sy = s * Math.sin(t * 61 + 1);
+    c.top = z; c.bottom = -z; c.left = -z * this.aspect; c.right = z * this.aspect;
+    c.position.copy(this.target).addScaledVector(CAM, 330); c.position.x += sx * 0.7 + sy * 0.3; c.position.z -= sx * 0.7; c.position.y += sy * 0.6;
+    this.v3.copy(c.position).addScaledVector(CAM, -330); c.lookAt(this.v3); c.updateProjectionMatrix(); c.updateMatrixWorld();
+    // sombra ajustada al encuadre, con anclaje a texel para que no vibre
+    const halfV = z / Math.sin(PITCH), R = Math.hypot(z * this.aspect, halfV) * 0.86 + 12, sc = this.sun.shadow.camera;
+    const Rq = Math.ceil(R / 4) * 4; if (sc.right !== Rq) { sc.left = -Rq; sc.right = Rq; sc.top = Rq; sc.bottom = -Rq; sc.near = 1; sc.far = 520; sc.updateProjectionMatrix(); }
+    const tx = 2 * Rq / this.shadowRes; const T = this.sun.target.position.set(Math.round(this.target.x / tx) * tx, 0, Math.round(this.target.z / tx) * tx);
+    this.sun.position.copy(T).addScaledVector(SUN, 240);
+    for (const l of this.flashes) { const u = l.userData; if (u.life > 0) { u.life -= dt; l.intensity = Math.max(0, u.life / u.max) ** 2 * u.k; } else l.intensity = 0; }
+    const f = this.final.uniforms; f.flash.value *= Math.exp(-dt * 3.4); f.hurt.value *= Math.exp(-dt * 2.2); f.time.value = t % 10;
+  }
+  flash(x, y, z, k = 900, life = 0.3, col = 0xffa24a, dist = 60) {
+    const l = this.flashes.reduce((a, b) => (a.userData.life < b.userData.life ? a : b)); l.position.set(x, y, z); l.color.set(col); l.distance = dist; l.userData = { life, max: life, k };
+  }
+  render() {
+    const r = this.r, full = (m, rt) => { this.quad.material = m; r.setRenderTarget(rt); r.render(this.quad, this.pcam); };
+    r.info.reset(); r.setRenderTarget(this.rt); r.render(this.scene, this.cam);
+    const [a, b, c, d] = this.b, B = this.blur.uniforms, sh = r.shadowMap.enabled; r.shadowMap.enabled = false;
+    this.bright.uniforms.t.value = this.rt.texture; this.bright.uniforms.px.value.set(1 / this.rt.width, 1 / this.rt.height); full(this.bright, a);
+    B.t.value = a.texture; B.d.value.set(1 / a.width, 0); full(this.blur, b); B.t.value = b.texture; B.d.value.set(0, 1 / a.height); full(this.blur, a);
+    B.t.value = a.texture; B.d.value.set(1 / c.width, 0); full(this.blur, d); B.t.value = d.texture; B.d.value.set(0, 1 / c.height); full(this.blur, c);
+    const f = this.final.uniforms; f.t.value = this.rt.texture; f.b1.value = a.texture; f.b2.value = c.texture; full(this.final, null); r.shadowMap.enabled = sh;
+  }
+  ground(px, py, out = new THREE.Vector3()) {
+    this.v2.set(px / this.w * 2 - 1, 1 - py / this.h * 2); this.ray.setFromCamera(this.v2, this.cam);
+    const o = this.ray.ray.origin, d = this.ray.ray.direction; return out.copy(o).addScaledVector(d, -o.y / d.y);
+  }
+  screen(x, y, z) { const v = this.v3.set(x, y, z).project(this.cam); return [(v.x + 1) / 2 * this.w, (1 - v.y) / 2 * this.h]; }
+  onScreen(x, z, m = 1.15) { const v = this.v3.set(x, 0, z).project(this.cam); return Math.abs(v.x) < m && Math.abs(v.y) < m; }
+}

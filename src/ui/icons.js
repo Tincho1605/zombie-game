@@ -1,20 +1,10 @@
-// Pictogramas SVG de las unidades (placas sobre las unidades, como en la referencia).
-const wrap = (inner) => `<svg viewBox="0 0 40 24" xmlns="http://www.w3.org/2000/svg">${inner}</svg>`;
-
-export const ICONS = {
-  rifle: wrap('<path d="M4 13h22l3-2h7v3h-6l-2 2H16l-2 4h-4l1-4H4z" fill="currentColor"/>'),
-  shotgun: wrap('<path d="M3 12h26v3H14l-3 5H7l2-5H3z M29 11h8v2h-8z" fill="currentColor"/>'),
-  sniper: wrap('<path d="M2 13h30v2H18l-3 4h-4l2-4H2z M14 9h8v3h-8z M32 12.5h6v1h-6z" fill="currentColor"/>'),
-  medic: wrap('<rect x="15" y="3" width="10" height="18" fill="currentColor"/><rect x="11" y="7" width="18" height="10" fill="currentColor"/>'),
-  technical: wrap('<path d="M3 15h34v4H3z M5 11h10l2-4h8v8H5z M26 10h7v2h-7z" fill="currentColor"/><circle cx="10" cy="20" r="2.5" fill="#111"/><circle cx="30" cy="20" r="2.5" fill="#111"/>'),
-  rocket: wrap('<path d="M3 15h34v4H3z M27 8h9v7h-9z M5 9l17-5 2 4-17 5z" fill="currentColor"/><circle cx="9" cy="20" r="2.5" fill="#111"/><circle cx="31" cy="20" r="2.5" fill="#111"/>'),
-  turret: wrap('<path d="M12 16h16v5H12z M18 10h4v6h-4z M20 11h16v2H20z" fill="currentColor"/>'),
-  zombie: wrap('<circle cx="20" cy="7" r="4" fill="currentColor"/><path d="M14 12h12l6 2v2l-6-1v8h-4v-5h-4v5h-4z" fill="currentColor"/>'),
-  medkit: wrap('<rect x="8" y="5" width="24" height="16" rx="2" fill="currentColor"/><path d="M18 8h4v4h4v4h-4v4h-4v-4h-4v-4h4z" fill="#a22"/>'),
-  molotov: wrap('<path d="M17 9h6v12h-6z M18 4h4v5h-4z" fill="currentColor"/><path d="M20 0c3 2 2 4 0 5-2-1-3-3 0-5z" fill="#f80"/>'),
-  decoy: wrap('<rect x="12" y="9" width="16" height="12" rx="2" fill="currentColor"/><path d="M6 6c-3 4-3 10 0 14M34 6c3 4 3 10 0 14" stroke="currentColor" stroke-width="2" fill="none"/>'),
-  mine: wrap('<ellipse cx="20" cy="16" rx="12" ry="5" fill="currentColor"/><rect x="17" y="8" width="6" height="5" fill="currentColor"/>'),
-  barricade: wrap('<path d="M4 18h32v3H4z M7 8h3v10H7z M30 8h3v10h-3z M4 10l32 4v3L4 13z" fill="currentColor"/>'),
+// Iconos propios en trazados de 24×24; sirven para el lienzo (Path2D) y para el DOM (SVG).
+export const I = {
+  rifle: 'M2 14l9-4 7-3.2 1-1.8 1.5.6-.4 1.6 2.4-.9.5 1.3-6.8 3.2-1 2.6-2 .8-.4-2-3 1.3.8 3.6-2.4 1-1.6-3.7L3 17.6z', mg: 'M1 9h4V7h7v2h11v2H12v2h-1l3 7h-2l-3-6-3 6H4l3-7H5v-2H1z', sniper: 'M1 15l8-3 1-3h4l.4 1.4L22 7.5l.6 1.4-8 3.6-1 2.5-2.4.8-.6-1.7L4.5 17 2 18.5zM9 6h6v1.6H9z', flame: 'M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2 1-3 1.4-4.6C9.6 9.4 10 10 10.2 11 11.6 8.4 11 5 12 2zM5 20h14v2H5z',
+  medic: 'M9 3h6v6h6v6h-6v6H9v-6H3V9h6z', truck: 'M1 8h11v7H1zM13 10h5l4 3v3h-9zM4 16a2.4 2.4 0 1 0 .1 0zM17 16.4a2.4 2.4 0 1 0 .1 0zM5 4l9 1.6V7L5 6z', apc: 'M2 10l4-3h8l7 3.6V15H2zM9 4h4v2h9v1.4H9zM5 16a2 2 0 1 0 .1 0zM10.500 16a2 2 0 1 0 .1 0zM17 16a2 2 0 1 0 .1 0z', mlrs: 'M2 14h19v3H2zM5 18a2 2 0 1 0 .1 0zM11 18a2 2 0 1 0 .1 0zM18 18a2 2 0 1 0 .1 0zM4 9.500l13-6 1 2-13 6zM5 12.500l13-6 .8 1.800-9 4.200z',
+  missile: 'M12 1c2.500 2.500 3 5 3 8v7l3 3v3l-4-2h-4l-4 2v-3l3-3V9c0-3 .5-5.500 3-8z', turret: 'M7 9h6V7h10v2H13v3H7zM5 13h11l3 8H2z', mortar: 'M13 3l4 2-6 11-4-2zM3 19h15v2H3zM14 11l5 7h-2.500l-3.700-5z', plane: 'M12 1.500l1.600 6L23 13v2l-9-2-.6 5 3 2.500V22L12 21l-4.400 1v-1.500l3-2.500L10 13l-9 2v-2l9.400-5.500z', radio: 'M11 9h2l4 13h-2.200L12 13l-2.800 9H7zM12 4a2 2 0 1 0 .1 0zM6 2l1.300 1.300a5 5 0 0 0 0 6L6 10.600a7 7 0 0 1 0-8.600zM18 2l-1.300 1.300a5 5 0 0 1 0 6L18 10.600a7 7 0 0 0 0-8.600z',
+  supply: 'M3 8l9-5 9 5v9l-9 5-9-5zM12 5.200L6.500 8.300 12 11.400l5.500-3.100zM5 10v6l6 3.300v-6z', crate: 'M3 5h18v15H3zM5 7v11h14V7zM6 8l12 8.500-1 1.300L5 9.300z', shield: 'M12 2l8 3v6c0 5.500-3.500 9-8 11-4.500-2-8-5.500-8-11V5z', flag: 'M5 2h2v20H5zM8 3h11l-3 4.500 3 4.500H8z', star: 'M12 2l3 6.800 7.200.7-5.400 4.900 1.600 7.200L12 17.800l-6.400 3.800 1.600-7.200L1.800 9.500 9 8.800z', skull: 'M12 2c5 0 8.500 3.400 8.500 8 0 3-1.500 5-3.500 6.200V20h-2.500v-2h-1.300v2h-2.400v-2H9.500v2H7v-3.800C5 15 3.500 13 3.500 10c0-4.600 3.500-8 8.500-8zM8.500 9a2 2 0 1 0 .1 0zM15.500 9a2 2 0 1 0 .1 0z', grenade: 'M10 3h5v2h3v2h-3l-.5 1.500A6.500 6.500 0 1 1 9 8.800L10 7z',
+  hq: 'M2 21V11l10-8 10 8v10h-7v-6H9v6z', nest: 'M12 3c4 0 9 6 9 11s-4 7-9 7-9-2-9-7S8 3 12 3zM8 10a2 2 0 1 0 .1 0zM15 9a2.500 2.500 0 1 0 .1 0zM12 15a2 2 0 1 0 .1 0z', pause: 'M6 4h4v16H6zM14 4h4v16h-4z', sound: 'M3 9h4l5-5v16l-5-5H3zM15 8a5 5 0 0 1 0 8zM17 4.500a9 9 0 0 1 0 15l-1-1.500a7 7 0 0 0 0-12z', mute: 'M3 9h4l5-5v16l-5-5H3zM15 9l1.400-1.400L18.500 9.800l2.100-2.200L22 9l-2.200 2.200L22 13.400l-1.400 1.400-2.100-2.200-2.100 2.200L15 13.400l2.200-2.200z', move: 'M12 2l4 4h-3v5h5V8l4 4-4 4v-3h-5v5h3l-4 4-4-4h3v-5H6v3l-4-4 4-4v3h5V6H8z', box: 'M2 2h6v2H4v4H2zM16 2h6v6h-2V4h-4zM2 16h2v4h4v2H2zM20 16h2v6h-6v-2h4zM8 8h8v8H8z', all: 'M7 4a3 3 0 1 0 .1 0zM17 4a3 3 0 1 0 .1 0zM12 9a3.200 3.200 0 1 0 .1 0zM2 11h8l-3 7H2zM22 11h-8l3 7h5zM8 16.500h8l1.500 5.500h-11z', stop: 'M5 5h14v14H5z', up: 'M12 3l8 8h-5v10H9V11H4z', close: 'M5 3.500L12 10.500 19 3.500 20.500 5 13.500 12l7 7-1.500 1.500-7-7-7 7L3.500 19l7-7-7-7z', target: 'M11 1h2v4.100A7 7 0 0 1 18.900 11H23v2h-4.100A7 7 0 0 1 13 18.900V23h-2v-4.100A7 7 0 0 1 5.100 13H1v-2h4.100A7 7 0 0 1 11 5.100zM12 7a5 5 0 1 0 .1 0zM12 10.500a1.500 1.500 0 1 0 .1 0z', gear: 'M10 1h4l.6 3 2.400 1.400 3-1 2 3.400-2.300 2v2.800l2.300 2-2 3.400-3-1L14.600 20l-.6 3h-4l-.6-3L7 18.600l-3 1-2-3.400 2.300-2v-2.800L2 9.400l2-3.400 3 1L9.400 4zM12 9a3 3 0 1 0 .1 0z',
 };
-
-export function icon(name) { return ICONS[name] || ICONS.rifle; }
+const P = {}; export const path = (n) => (P[n] ||= new Path2D(I[n] || I.star));
+export const svg = (n, c = '') => `<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="${I[n] || I.star}"/></svg>`;

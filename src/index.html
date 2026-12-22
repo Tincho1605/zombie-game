@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Horda Cero</title>
+<meta name="claude:search" content="Horda Cero, juego de estrategia en tiempo real: artillería y escuadras contra hordas de zombis en un pueblo del desierto">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="inmenu">
+<canvas id="gl"></canvas><canvas id="ov"></canvas>
+<div id="hud">
+  <div id="res"><div class="r"><i id="supic"></i><b id="sup">0</b><span id="inc"></span></div><div class="r"><i id="popic"></i><b id="pop"></b><span>mando</span></div><div class="xp"><span id="lvl"></span><u><i id="xpbar"></i></u></div></div>
+  <div id="wavebox"><span id="wname"></span><b id="wtime"></b><div id="nests"></div></div>
+  <div id="top"><div class="k"><b id="kills">0</b><span>bajas</span></div><button id="bsound" aria-label="Sonido"></button><button id="bpause" aria-label="Pausa"></button></div>
+  <canvas id="minimap" width="360" height="360" aria-label="Minimapa"></canvas>
+  <div id="sel"></div>
+  <div id="bar"><div id="build"></div><div id="powers"></div></div>
+  <div id="hint" hidden></div><div id="toasts"></div><div id="combo"></div><div id="deny"></div>
+</div>
+<div id="banner"></div><div id="tip" hidden></div><div id="modal" hidden></div>
+<div id="load"><h1>HORDA <em>CERO</em></h1><u><i id="loadbar"></i></u><p>Cargando el pueblo</p></div>
+<script type="module" src="game.js"></script>
+</body>
+</html>

@@ -1,22 +1,9 @@
-// Empaqueta el juego en un único dist/index.html autocontenido (sin dependencias externas).
-import { build } from 'esbuild';
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
-
-const watch = process.argv.includes('--watch');
-const result = await build({
-  entryPoints: ['src/main.js'],
-  bundle: true,
-  minify: !watch,
-  format: 'esm',
-  target: 'es2020',
-  write: false,
-  legalComments: 'none',
-});
-const js = result.outputFiles[0].text.replace(/<\/script/g, '<\\/script');
-const html = readFileSync('index.html', 'utf8').replace(
-  '<script type="module" src="./src/main.js"></script>',
-  () => `<script type="module">${js}</script>`,
-);
-mkdirSync('dist', { recursive: true });
-writeFileSync('dist/index.html', html);
-console.log(`dist/index.html ${(html.length / 1024).toFixed(0)} KB`);
+// Empaqueta el código y copia los recursos a dist/. Con --dev genera además la página de pruebas visuales.
+import { build } from 'esbuild'; import fs from 'node:fs';
+fs.rmSync('dist', { recursive: true, force: true }); fs.mkdirSync('dist/assets', { recursive: true });
+fs.cpSync('assets', 'dist/assets', { recursive: true });
+const dev = process.argv.includes('--dev');
+if (fs.existsSync('src/main.js')) { await build({ entryPoints: ['src/main.js'], bundle: true, minify: !dev, format: 'esm', outfile: 'dist/game.js', target: 'es2022' }); fs.copyFileSync('src/index.html', 'dist/index.html'); fs.copyFileSync('src/style.css', 'dist/style.css'); }
+if (dev) await build({ entryPoints: ['src/dev-bot.js'], bundle: true, format: 'esm', outfile: 'dist/dev-bot.js' });
+if (dev && fs.existsSync('src/dev.js')) { await build({ entryPoints: ['src/dev.js'], bundle: true, format: 'esm', outfile: 'dist/dev.js', target: 'es2022' }); fs.writeFileSync('dist/dev.html', '<!DOCTYPE html><body style="margin:0"><script type="module" src="dev.js"></script>'); }
+const kb = fs.readdirSync('dist', { recursive: true }).reduce((s, f) => s + (fs.statSync('dist/' + f).isFile() ? fs.statSync('dist/' + f).size : 0), 0); console.log('dist:', (kb / 1048576).toFixed(1), 'MB');
