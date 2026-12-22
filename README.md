@@ -27,7 +27,8 @@ Captura sectores para financiarte y desbloquear unidades, destruye los tres nido
 ## Estructura
 
 - `tools/blender/`: genera modelos, atlas, personajes animados, explosiones y suelo. Requiere `pip install bpy numpy pillow`.
-- `tools/audio/synth.py`: sintetiza efectos y música. Requiere `numpy scipy lameenc`.
+- `tools/audio/synth.py`: sintetiza los efectos básicos. Requiere `numpy scipy lameenc`.
+- `tools/audio/importar.py`: recorta y trata las voces, efectos y música generados con ElevenLabs. Requiere `numpy scipy` y `ffmpeg`.
 - `assets/`: resultado de lo anterior, listo para el juego.
 - `src/engine/`: render, multitudes, efectos, suelo y sonido.
 - `src/game/`: mapa, navegación, datos y simulación.
@@ -47,7 +48,15 @@ node tests/controles.cjs t
 ```
 
 ```bash
+node tests/voces.cjs
+```
+
+```bash
 node tests/partida.cjs normal 1500 prueba 5
 ```
 
 La última juega una partida completa con un jugador automático que decide cada 5 segundos e imprime el resultado.
+
+## Audio
+
+Las voces (67 frases), las explosiones, el lanzamiento, el avión, los gruñidos, las muertes de zombis y la música de calma están generados con [ElevenLabs](https://elevenlabs.io). El resto son sintetizados. Se generaron con un plan gratuito de ElevenLabs: revisa sus condiciones de atribución y uso comercial antes de vender o monetizar el juego.
