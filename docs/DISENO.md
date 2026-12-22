@@ -21,7 +21,7 @@ Medido con un jugador automático (`src/dev-bot.js`):
 
 - Sin hacer nada tras el primer misil, en Comandante la base cae hacia el minuto 10.
 - Decidiendo cada 5 s en Comandante, gana en 9–12 minutos perdiendo sectores y tropas.
-- Decidiendo cada 7 s en Zona cero, gana en unos 14 minutos con más de 150 bajas propias.
+- Decidiendo cada 7 s en Zona cero, gana en 12–14 minutos con entre 120 y 150 bajas propias.
 
 El jugador automático apunta mejor que una persona, de modo que una partida real debería durar más.
 
