@@ -9,17 +9,25 @@ const TEX = ['g_sand', 'g_macro', 'g_splats', 'fx_big', 'fx_mid', 'fx_puff', 'fx
 export const A = { geo: {}, mat: {}, char: {}, tex: {} };
 
 function loadTex(name, srgb = true) {
-  return new Promise((ok, no) => new THREE.TextureLoader().load(`assets/${name}.webp`, (t) => {
-    if (srgb) t.colorSpace = THREE.SRGBColorSpace;
-    t.anisotropy = 4;
-    ok(t);
-  }, undefined, () => no(new Error('No se pudo cargar ' + name))));
+  return get(`${name}.webp`).then((r) => r.blob()).then((b) => new Promise((ok, no) => {
+    const url = URL.createObjectURL(b);
+    new THREE.TextureLoader().load(url, (t) => {
+      URL.revokeObjectURL(url);
+      if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+      t.anisotropy = 4;
+      ok(t);
+    }, undefined, () => no(new Error('No se pudo leer ' + name)));
+  }));
 }
+async function get(file) {
+  for (let i = 0; ; i++) {
+    try { const r = await fetch(`assets/${file}`); if (r.ok) return r; throw new Error(r.status); } catch (e) { if (i === 2) throw new Error('No se pudo cargar ' + file); await new Promise((ok) => setTimeout(ok, 500 * (i + 1))); }
+  }
+}
+async function bin(name) { const s = atob(await (await get(name + '.json')).json()), u = new Uint8Array(s.length); for (let i = 0; i < u.length; i++) u[i] = s.charCodeAt(i); return u.buffer; }
 
 async function loadChar(name) {
-  const r = await fetch(`assets/${name}.bin`);
-  if (!r.ok) throw new Error('No se pudo cargar ' + name);
-  const buf = await r.arrayBuffer(), dv = new DataView(buf), hl = dv.getUint32(0, true);
+  const buf = await bin(name + '_bin'), dv = new DataView(buf), hl = dv.getUint32(0, true);
   const meta = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hl)));
   const { verts: V, frames: F } = meta, n = V * F;
   let o = 4 + hl;
@@ -48,7 +56,7 @@ export async function loadAll(onProgress) {
   const gltf = new GLTFLoader();
   await Promise.all([
     ...GROUPS.map(async (g) => {
-      const [model, map] = await Promise.all([gltf.loadAsync(`assets/${g}.glb`).then(tick), loadTex(g).then(tick)]);
+      const [model, map] = await Promise.all([bin(g + '_glb').then((b) => gltf.parseAsync(b, '')).then(tick), loadTex(g).then(tick)]);
       map.flipY = false; map.needsUpdate = true;
       const mat = new THREE.MeshLambertMaterial({ map, side: g === 'flora' || g === 'bunker' || g === 'market' ? THREE.DoubleSide : THREE.FrontSide });
       A.mat[g] = mat;
