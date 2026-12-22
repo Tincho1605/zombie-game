@@ -126,7 +126,7 @@ export class Game {
     if (this.mod.chain && q.burn > 0) this.near(q.x, q.z, 3.4, (o) => { if (o !== q) { o.burn = 3; } });
     if (d.gas) { this.gas.push({ x: q.x, z: q.z, r: 5, t: 7, cd: 0 }); this.sfx('gas', q.x, q.z); this.near(q.x, q.z, 3, (o) => { if (o !== q) o.hp -= 30; }); for (let i = 0; i < 6; i++) this.fx.bloodHit(q.x + rnd() * 2 - 1, 1 + rnd(), q.z + rnd() * 2 - 1, 2); }
     if (d.heavy) { this.stage.shake += this.stage.onScreen(q.x, q.z) ? 0.25 : 0; this.sfx('brute_die', q.x, q.z); this.emit('toast', 'Bruto abatido', 'good'); } else if (rnd() < 0.25) this.sfx('z_die', q.x, q.z, { v: 0.5 });
-    q.an.play(d.bandit || rnd() < 0.5 ? 'die_a' : 'die_b'); if (d.bandit && rnd() < 0.5) this.sfx('man_down', q.x, q.z, { v: 0.5 }); q.an.speed = 1.3; q.t = 0; q.vy = q.vy || 0; this.corpses.push(q); if (this.corpses.length > 230) this.corpses.shift(); if (rnd() < (d.heavy ? 1 : 0.004)) this.dropCrate(q.x, q.z);
+    q.an.play(d.bandit || rnd() < 0.5 ? 'die_a' : 'die_b'); if (d.bandit) { this.emit('banditDown', q); if (rnd() < 0.5) this.sfx('man_down', q.x, q.z, { v: 0.5 }); } q.an.speed = 1.3; q.t = 0; q.vy = q.vy || 0; this.corpses.push(q); if (this.corpses.length > 230) this.corpses.shift(); if (rnd() < (d.heavy ? 1 : 0.004)) this.dropCrate(q.x, q.z);
   }
   promote(s, quiet) { s.rank++; for (const m of s.members) { m.maxHp *= 1.12; m.hp = m.maxHp; } if (s.veh) { s.maxHp *= 1.12; s.hp = s.maxHp; } if (!quiet) { this.sfx('rank', s.x, s.z); this.emit('rank', s); } }
   addXp(v) { this.xp += v; while (this.xp >= this.xpNeed) { this.xp -= this.xpNeed; this.level++; this.xpNeed = Math.round(45 + this.level * 24 + this.level ** 2 * 2.2); this.pending++; this.emit('level'); } }

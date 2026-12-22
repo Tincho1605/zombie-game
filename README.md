@@ -66,4 +66,4 @@ La última juega una partida completa con un jugador automático que decide cada
 
 ## Audio
 
-Las voces (67 frases), la música, los ambientes, las armas, las explosiones y los zombis están generados con [ElevenLabs](https://elevenlabs.io). Los sonidos de interfaz y los impactos pequeños son sintetizados. Se generaron con un plan gratuito de ElevenLabs: revisa sus condiciones de atribución y uso comercial antes de vender o monetizar el juego.
+Las voces (94 frases), la música, los ambientes, las armas, las explosiones y los zombis están generados con [ElevenLabs](https://elevenlabs.io). Los sonidos de interfaz y los impactos pequeños son sintetizados. Se generaron con un plan gratuito de ElevenLabs: revisa sus condiciones de atribución y uso comercial antes de vender o monetizar el juego.

@@ -1,6 +1,6 @@
 """Convierte los originales de ElevenLabs en los sonidos del juego.
 Uso: python importar.py <carpeta con originales> assets/sfx
-Voces: m.mp3 (Mando), a.mp3 y b.mp3 (soldados), con las frases en el orden de VOCES y una pausa larga entre ellas.
+Voces: m.mp3 y m2.mp3 (Mando), c.mp3 (conductor), d.mp3 (bandido), a.mp3 y b.mp3 (soldados), con las frases en el orden de VOCES y una pausa larga entre ellas.
 Efectos: <nombre>.mp3, uno por sonido."""
 import sys, os, subprocess, numpy as np
 from scipy.signal import butter, sosfilt
@@ -9,6 +9,9 @@ VOCES = {
   'm': 'intro0 wave0 wave1 wave2 cap0 cap1 satk0 satk1 slost0 nest0 nestlast0 tide0 hqhit0 hqlow0 win0 lose0 loaded0 air0 mortar0'.split(),
   'a': 'sel0 sel1 sel2 sel3 go0 go1 go2 go3 gar0 gar1 attack0 fire0 fire1 swarm0 swarm1 swarm2 down0 down1 big0 big1 big2 brute0 scream0 ready0'.split()}
 VOCES['b'] = VOCES['a']
+VOCES['m2'] = 'convoy0 convoy1 ambush0 ambush1 deliver0 clost0 short0 raid0 raid1 found0 camp0 campall0'.split()
+VOCES['c'] = 'start0 start1 hit0 hit1 truck0 truck1 arrive0 thanks0'.split()
+VOCES['d'] = 'loot0 loot1 seen0 seen1 burn0 alarm0 hurt0'.split()
 # volumen percibido (pico de RMS en 50 ms) con el que está equilibrada la mezcla del juego
 FUERZA = {'rifle': .4, 'mg': .42, 'hmg': .52, 'sniper': .42, 'cannon': .47, 'rocket': .5, 'flame': .24, 'horn': .36, 'wind': .22, 'horde': .26, 'm_battle': .29, 'nest_die': .36, 'scream': .31, 'scream2': .31, 'brute_die': .28}
 # tramo útil en segundos: los disparos se solapan mucho y no deben dejar cola larga
@@ -27,7 +30,7 @@ def tramos(x, n):
     return [(ini[k[0]], fin[k[-1]]) for k in r], hueco[orden[n - 2]] / SR, (hueco[orden[n - 1]] / SR if len(orden) > n - 1 else 0)
 def voz(x, quien):
     x = recorta(x, -38, .02, .08)
-    if quien == 'm':  # radio: banda estrecha, saturación, soplido y chasquidos de apertura y cierre
+    if quien in 'mc':  # radio: banda estrecha, saturación, soplido y chasquidos de apertura y cierre
         y = filtro(x, 380, 3300); y = np.tanh(y / np.abs(y).max() * 3.2); r = np.random.default_rng(len(x)); t = lambda d: filtro(r.normal(size=int(d * SR)), 900, 3000)
         y += t(len(y) / SR + .01)[:len(y)] * .035; c = t(.045); c *= np.linspace(1, 0, len(c)); d = t(.09); d *= np.linspace(1, 0, len(d)); x = np.r_[c * .9, np.zeros(900), y, np.zeros(500), d * .8]
     else: x = filtro(x, 130, 9000, 2); x = np.tanh(x / np.abs(x).max() * 1.9)
@@ -37,7 +40,7 @@ def main(src, out):
         p = f'{src}/{w}.mp3'
         if not os.path.exists(p): continue
         x = leer(p); t, menor, mayor = tramos(x, len(nombres)); print(f'{w}: {len(x)/SR:.1f} s, corte más corto {menor:.2f} s, pausa interna más larga {mayor:.2f} s')
-        for k, (a, b) in zip(nombres, t): y = voz(x[max(0, a - 1500):b + 2500], w); guardar(y, f'{out}/v_{w}_{k}.mp3', 64); print(f'  {k} {a/SR:.2f}-{b/SR:.2f}')
+        for k, (a, b) in zip(nombres, t): y = voz(x[max(0, a - 1500):b + 2500], w[0]); guardar(y, f'{out}/v_{w[0]}_{k}.mp3', 64); print(f'  {k} {a/SR:.2f}-{b/SR:.2f}')
     for f in sorted(os.listdir(src)):
         k = f[:-4]
         if not f.endswith('.mp3') or k in VOCES: continue
