@@ -16,7 +16,7 @@ export class Stage {
     r.toneMapping = THREE.NoToneMapping; r.info.autoReset = false;
     this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 900);
     this.target = new THREE.Vector3(80, 0, 80); this.goal = this.target.clone();
-    this.zoom = 34; this.zoomGoal = 34; this.shake = 0; this.minZoom = 13; this.maxZoom = 64; this.bounds = 136;
+    this.zoom = 34; this.zoomGoal = 34; this.shake = 0; this.minZoom = 13; this.maxZoom = 64; this.bounds = 276; this.fogTex = new THREE.DataTexture(new Uint8Array(4), 1, 1); this.fog = 0;
     this.newScene();
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); this.quad.frustumCulled = false;
     this.pcam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -25,10 +25,11 @@ export class Stage {
     this.b = [0, 1, 2, 3].map(() => new THREE.WebGLRenderTarget(4, 4, hf));
     this.bright = pass(`varying vec2 v; uniform sampler2D t; uniform vec2 px; void main(){ vec3 c = vec3(0.); for(int i=0;i<4;i++){ vec2 o = (vec2(i&1,i>>1)-.5)*2.; c += min(texture2D(t, v+o*px).rgb, vec3(14.)); } c *= .25; float l = max(c.r,max(c.g,c.b)); gl_FragColor = vec4(c*smoothstep(1.15,2.4,l),1.); }`, { t: { value: null }, px: { value: new THREE.Vector2() } });
     this.blur = pass(`varying vec2 v; uniform sampler2D t; uniform vec2 d; void main(){ vec3 c = texture2D(t,v).rgb*.227; c += (texture2D(t,v+d*1.385).rgb+texture2D(t,v-d*1.385).rgb)*.316; c += (texture2D(t,v+d*3.231).rgb+texture2D(t,v-d*3.231).rgb)*.0703; gl_FragColor = vec4(c,1.); }`, { t: { value: null }, d: { value: new THREE.Vector2() } });
-    this.final = pass(`varying vec2 v; uniform sampler2D t,b1,b2; uniform float flash,time,hurt,night,dust; uniform vec2 res;
+    this.final = pass(`varying vec2 v; uniform sampler2D t,b1,b2; uniform sampler2D fog; uniform float flash,time,hurt,night,dust,fogOn; uniform vec2 res; uniform vec4 fA; uniform vec2 fO;
       vec3 tm(vec3 x){ return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.); }
       float h(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
       void main(){ vec3 c = texture2D(t,v).rgb; c += texture2D(b1,v).rgb*.35+texture2D(b2,v).rgb*.45;
+        if (fogOn > 0.) { vec2 w = fO+(v.x*2.-1.)*fA.xy+(v.y*2.-1.)*fA.zw; float k = texture2D(fog, w).r; k = smoothstep(.15,.85,k); float g = dot(c, vec3(.33)); c = mix(vec3(.30,.235,.165)*(.55+.35*g), c, mix(1., k, fogOn)); }
         c = mix(c, c*vec3(.34,.42,.72)*.75, night);
         c = mix(c, vec3(.82,.58,.34)*.9, dust*(.55+.45*v.y));
         c += flash*vec3(5.,4.6,4.); c = tm(c*.66);
@@ -36,7 +37,7 @@ export class Stage {
         c = mix(c*vec3(.96,.97,1.06), c*vec3(1.015,1.,.97), smoothstep(.1,.75,l));
         vec2 q = v-.5; float vg = dot(q,q); c *= 1.-vg*.62; c = mix(c, vec3(.45,.03,.01), hurt*smoothstep(.12,.5,vg));
         c = pow(c,vec3(1./2.2)); c += (h(v*res+fract(time)*91.)-.5)*.018; gl_FragColor = vec4(c,1.); }`,
-      { t: { value: null }, b1: { value: null }, b2: { value: null }, flash: { value: 0 }, time: { value: 0 }, hurt: { value: 0 }, night: { value: 0 }, dust: { value: 0 }, res: { value: new THREE.Vector2(1, 1) } });
+      { t: { value: null }, b1: { value: null }, b2: { value: null }, flash: { value: 0 }, time: { value: 0 }, hurt: { value: 0 }, night: { value: 0 }, dust: { value: 0 }, fog: { value: null }, fogOn: { value: 0 }, fA: { value: new THREE.Vector4() }, fO: { value: new THREE.Vector2() }, res: { value: new THREE.Vector2(1, 1) } });
     this.ray = new THREE.Raycaster(); this.v2 = new THREE.Vector2(); this.v3 = new THREE.Vector3();
     this.resize();
   }
@@ -66,6 +67,8 @@ export class Stage {
     this.b[0].setSize(...q(4)); this.b[1].setSize(...q(4)); this.b[2].setSize(...q(16)); this.b[3].setSize(...q(16));
     this.final.uniforms.res.value.set(W, H); this.aspect = w / h;
   }
+  /** Radio del suelo visible, con margen para la sombra de lo que queda fuera. */
+  get reach() { return Math.hypot(this.zoom * this.aspect, this.zoom / Math.sin(PITCH)) + 24; }
   look(x, z, instant) { this.goal.set(x, 0, z); if (instant) this.target.copy(this.goal); }
   update(dt) {
     const B = this.bounds; this.goal.x = Math.max(-B, Math.min(B, this.goal.x)); this.goal.z = Math.max(-B, Math.min(B, this.goal.z));
@@ -84,6 +87,8 @@ export class Stage {
     this.sun.position.copy(T).addScaledVector(SUN, 240);
     for (const l of this.flashes) { const u = l.userData; if (u.life > 0) { u.life -= dt; l.intensity = Math.max(0, u.life / u.max) ** 2 * u.k; } else l.intensity = 0; }
     const f = this.final.uniforms; f.flash.value *= Math.exp(-dt * 3.4); f.hurt.value *= Math.exp(-dt * 2.2); f.time.value = t % 10;
+    // la cámara es ortográfica: el punto del suelo bajo cada píxel es una función lineal de la pantalla
+    f.fog.value = this.fogTex; f.fogOn.value = this.fog; if (this.fog > 0) { const W = this.world, a = z * this.aspect * Math.SQRT1_2 / W, b = z / Math.sin(PITCH) * Math.SQRT1_2 / W; f.fA.value.set(a, -a, -b, -b); f.fO.value.set(this.v3.x / W + 0.5, this.v3.z / W + 0.5); }
   }
   flash(x, y, z, k = 900, life = 0.3, col = 0xffa24a, dist = 60) {
     const l = this.flashes.reduce((a, b) => (a.userData.life < b.userData.life ? a : b)); l.position.set(x, y, z); l.color.set(col); l.distance = dist; l.userData = { life, max: life, k };

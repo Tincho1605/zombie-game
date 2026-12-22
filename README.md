@@ -1,6 +1,6 @@
 # Horda Cero
 
-Estrategia en tiempo real con cámara isométrica: artillería, escuadras y edificios contra hordas de zombis en un pueblo del desierto. Todos los modelos, animaciones y explosiones están hechos con Blender.
+Estrategia en tiempo real con cámara isométrica: artillería, escuadras y edificios contra hordas de zombis y bandidos en un desierto abierto de 576 × 576 m. Para ordenador, con ratón y teclado. Todos los modelos, animaciones y explosiones están hechos con Blender.
 
 ## Jugar en local
 
@@ -13,16 +13,19 @@ Después abre http://localhost:8080.
 
 ## Objetivo
 
-Captura sectores para financiarte y desbloquear unidades, destruye los tres nidos y aguanta la Marea final. Pierdes si cae tu base.
+Captura sectores para financiarte y desbloquear unidades, defiende los convoyes que reponen las reservas de la base, destruye los cuatro nidos y aguanta la Marea final. Pierdes si cae tu base.
 
-| Acción | Ratón y teclado | Táctil |
-|---|---|---|
-| Seleccionar | Clic o recuadro | Tocar; «Zona» para recuadro |
-| Mover, atacar nido, guarnecer edificio | Clic derecho | Tocar el destino |
-| Disparar artillería | Seleccionarla y clic | Seleccionarla y tocar |
-| Cámara | WASD, flechas, botón central, rueda | Arrastrar y pellizcar |
-| Reclutar | 1 – 9 | Barra inferior |
-| Morteros, bombardeo, torreta | Z, X, C | Barra inferior |
+| Acción | Control |
+|---|---|
+| Seleccionar | Clic o recuadro; doble clic, todas las del mismo tipo |
+| Mover, atacar nido o campamento, guarnecer edificio | Clic derecho |
+| Disparar artillería | Seleccionarla y clic |
+| Cámara | WASD, flechas, borde de la pantalla, botón central, rueda |
+| Reclutar | 1 – 9 |
+| Morteros, bombardeo, torreta | Z, X, C |
+| Pedir un convoy o ir al que está en camino | V |
+| Mapa grande | M |
+| Todas las tropas, base, última alerta | E, H, Espacio |
 
 ## Estructura
 
@@ -31,7 +34,7 @@ Captura sectores para financiarte y desbloquear unidades, destruye los tres nido
 - `tools/audio/importar.py`: recorta y trata las voces, efectos y música generados con ElevenLabs. Requiere `numpy scipy` y `ffmpeg`.
 - `assets/`: resultado de lo anterior, listo para el juego.
 - `src/engine/`: render, multitudes, efectos, suelo y sonido.
-- `src/game/`: mapa, navegación, datos y simulación.
+- `src/game/`: mapa, navegación, datos y simulación. `frontier.js` contiene exploración, reservas, convoyes y bandidos.
 - `src/ui/`: interfaz, controles y tutorial.
 - `docs/DISENO.md`: decisiones de diseño y fuentes.
 
@@ -44,7 +47,11 @@ node tests/controles.cjs
 ```
 
 ```bash
-node tests/controles.cjs t
+node tests/convoy.cjs a
+```
+
+```bash
+node tests/convoy.cjs b
 ```
 
 ```bash

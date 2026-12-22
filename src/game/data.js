@@ -11,6 +11,11 @@ export const UNITS = {
   tel: { name: 'Misil balístico', icon: 'missile', veh: ['tel', null, null], n: 1, hp: 420, speed: 6.5, range: 400, min: 42, arty: 'missile', shots: 1, spread: 2, blast: 21, dmg: 3000, reload: 62, cost: 700, time: 28, pop: 3, radius: 3, req: 'radio', desc: 'Borra una manzana entera. Recarga lenta.' },
   turret: { name: 'Torreta', icon: 'turret', veh: ['sandbags', 'technical_turret', [0, 0.55, 0]], n: 1, hp: 750, speed: 0, range: 34, dmg: 21, rate: 7, cost: 130, time: 0, pop: 0, radius: 1.8, fixed: true, desc: 'Defensa fija. Colócala cerca de tu base o de un sector tuyo.' },
 };
+/** Tropas del cuartel: no se controlan. */
+export const ALLIES = {
+  truck: { name: 'Camión de suministros', icon: 'supply', veh: ['truck', null, null], n: 1, hp: 1150, speed: 7.2, range: 0, npc: true, unarmed: true, pop: 0, radius: 2.4, crush: 3 },
+  escort: { name: 'Escolta', icon: 'truck', veh: ['technical', 'technical_turret', [0, 1.12, -1.35]], n: 1, hp: 620, speed: 7.6, range: 30, dmg: 8, rate: 6, npc: true, pop: 0, radius: 1.9, crush: 4 },
+};
 export const BUILD_ORDER = ['rifle', 'mg', 'technical', 'medic', 'sniper', 'flame', 'apc', 'mlrs', 'tel'];
 
 export const ZOMBIES = {
@@ -21,6 +26,14 @@ export const ZOMBIES = {
   brute: { ch: 'z_brute', hp: 2000, speed: 2.9, dmg: 95, cd: 1.7, clip: 'walk', xp: 14, sup: 15, r: 1.2, heavy: true, name: 'Bruto' },
   scream: { ch: 'z_scream', hp: 260, speed: 3, dmg: 12, cd: 1.1, clip: 'walk', xp: 8, sup: 8, r: 0.55, scream: true, name: 'Aulladora' },
 };
+
+export const BANDITS = {
+  gun: { ch: 'b_gun', hp: 105, speed: 5.1, range: 25, dmg: 4.6, rate: 2.2, clip: 'run', xp: 3, sup: 8, r: 0.5, bandit: true, name: 'Bandido' },
+  rpg: { ch: 'b_rpg', hp: 95, speed: 4.7, range: 31, dmg: 130, rate: 0.17, clip: 'run', xp: 6, sup: 14, r: 0.5, bandit: true, rocket: true, name: 'Lanzagranadas' },
+  raider: { veh: true, hp: 620, speed: 11, range: 28, dmg: 8.5, rate: 6.5, xp: 16, sup: 40, r: 2.1, bandit: true, heavy: true, name: 'Camioneta bandida' },
+};
+/** Reservas de la base: bajan solas y solo las repone un convoy. */
+export const STOCK = { drain: 0.42, farm: 0.6, low: 45, truck: 34, supply: 130, cooldown: 55 };
 
 export const POWERS = {
   mortar: { name: 'Morteros', icon: 'mortar', cd: 42, radius: 10, desc: '9 proyectiles sobre una zona. Siempre disponible.' },
@@ -36,7 +49,7 @@ export const CARDS = [
   { id: 'veh', r: 0, max: 3, icon: 'apc', name: 'Planchas soldadas', text: '+30 % de vida de vehículos y torretas, y reparación completa', f: (m, g) => { m.vehHp *= 1.3; g.healAll(); } },
   { id: 'range', r: 0, max: 3, icon: 'sniper', name: 'Ópticas nuevas', text: '+12 % de alcance', f: (m) => { m.range *= 1.12; } },
   { id: 'inc', r: 0, max: 5, icon: 'supply', name: 'Ruta de contrabando', text: '+1,2 suministros por segundo', f: (m) => { m.income += 1.2; } },
-  { id: 'cash', r: 0, max: 9, icon: 'crate', name: 'Convoy humanitario', text: '+260 suministros ahora mismo', f: (m, g) => { g.supply += 260; } },
+  { id: 'cash', r: 0, max: 9, icon: 'crate', name: 'Lanzamiento en paracaídas', text: '+260 suministros ahora mismo', f: (m, g) => { g.supply += 260; } },
   { id: 'mortar', r: 0, max: 3, icon: 'mortar', name: 'Batería ampliada', text: 'Morteros: +4 proyectiles', f: (m) => { m.mortarN += 4; } },
   { id: 'cd', r: 0, max: 3, icon: 'radio', name: 'Enlace por radio', text: 'Los poderes recargan un 20 % antes', f: (m) => { m.powerCd *= 0.8; } },
   { id: 'reload', r: 0, max: 4, icon: 'mlrs', name: 'Cargadores expertos', text: 'La artillería recarga un 20 % antes', f: (m) => { m.reload *= 0.8; } },
@@ -64,5 +77,5 @@ export const PERKS = [
   { id: 'mis', name: 'Artilleros', icon: 'missile', text: 'El misil recarga un 12 % antes por nivel', max: 2, cost: [6, 12] },
 ];
 export const DIFF = {
-  easy: { name: 'Recluta', horde: 0.6, hp: 0.8, gap: 1.2, medal: 0.7, text: 'Para aprender' }, normal: { name: 'Comandante', horde: 1, hp: 1, gap: 1, medal: 1, text: 'La experiencia pensada' }, hard: { name: 'Zona cero', horde: 1.6, hp: 1.25, gap: 0.86, medal: 1.5, text: 'Sin margen de error' },
+  easy: { name: 'Recluta', horde: 0.6, hp: 0.8, gap: 1.2, medal: 0.7, text: 'Para aprender' }, normal: { name: 'Comandante', horde: 1, hp: 1, gap: 1, medal: 1, text: 'La experiencia pensada' }, hard: { name: 'Zona cero', horde: 1.32, hp: 1.1, gap: 0.92, medal: 1.5, text: 'Sin margen de error' },
 };

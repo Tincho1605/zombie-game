@@ -219,7 +219,24 @@ def soldier(kind):
         else: B.box('gun', G(0, -.13, -.1), (.03, .08, .16), bk, (.25, 0, 0)); B.box('gun', G(0, -.08, .065), (.035, .1, .045), bk)
     return J, B, 0
 
-MODELS = {'z_man': (z_man, 620, ZC), 'z_woman': (z_woman, 600, ZC), 'z_runner': (z_runner, 600, ZC), 'z_bloat': (z_bloat, 760, ZC), 'z_brute': (z_brute, 850, ZC), 'z_scream': (z_scr, 640, ZC+[('scream', z_scream, 12, 1.2, 1)]),
+def bandit(kind):
+    """Saqueador: cuero, pañuelo rojo, capucha y armas remendadas."""
+    J = skeleton(1.02, 1, 1.04); B = Body(J, 21 if kind == 'gun' else 22); sk = '#a57a56'; ch = '#2f2620' if kind == 'gun' else '#4a3524'; pa = '#3f3d36'
+    torso(B, ch, pa, 1.05); B.limbs(sk, ch, pa, '#241c16', 1.04, .35 if kind == 'gun' else .9); head(B, sk, '#8e1f17' if kind == 'gun' else '#1f1a16', jaw=False, blood=False); h = J['head']; u = J['uaL'].z
+    B.cap('head', h+Vector((0, -.045, .10)), h+Vector((0, -.05, .03)), .088, .06, '#8e1f17'); B.cap('chest', (0, 0, u+.03), (0, -.02, u-.05), .12, .16, '#8e1f17', .9, cloth=1)
+    for s in ('L', 'R'): B.box('sh'+s, J['sh'+s]+Vector((0, -.065, -.02)), (.12, .05, .15), '#6b5a4a')
+    B.sph('uaL', J['uaL']+Vector((.04, 0, .02)), .12, '#77706a', (1, 1, .8), hard=True); [B.cyl('uaL', J['uaL']+Vector((.07, y, .11)), .02, .12, '#c9c0aa', (0, .5, 0), 5, .002) for y in (-.05, .05)]
+    B.cap('chest', (.16, -.12, u), (-.14, -.13, u-.36), .028, .028, '#7d5a34'); [B.cyl('chest', (.13-.05*i, -.15, u-.05-.055*i), .011, .06, '#c9a24a', seg=5) for i in range(6)]
+    g = J['gun']; G = lambda x, y, z: g+Vector((x, y, z)); bk = '#23211e'; wd = '#6d4527'
+    if kind == 'gun':
+        B.box('gun', G(0, -.08, 0), (.05, .36, .085), bk); B.box('gun', G(0, .2, -.02), (.045, .26, .1), wd); B.box('gun', G(0, 0, -.09), (.035, .05, .12), wd); B.box('gun', G(0, -.34, .0), (.055, .22, .06), wd); B.cyl('gun', G(0, -.55, .012), .014, .3, bk, (pi/2, 0, 0), 6); B.box('gun', G(0, -.15, -.12), (.035, .09, .2), bk, (.35, 0, 0)); B.box('chest', (0, .18, u-.16), (.28, .13, .32), '#5a4630')
+    else:
+        B.cyl('gun', G(0, -.05, .05), .045, 1.0, '#4d5038', (pi/2, 0, 0), 10); B.cyl('gun', G(0, .5, .05), .06, .16, '#4d5038', (pi/2, 0, 0), 10, .09); B.cyl('gun', G(0, -.68, .05), .075, .28, '#8a3a24', (pi/2, 0, 0), 10, .02); B.box('gun', G(0, 0, -.05), (.035, .05, .14), wd); B.box('gun', G(0, -.2, -.04), (.035, .05, .12), wd)
+        for x in (-.08, .06): B.cyl('chest', (x, .22, u-.05), .05, .5, '#4d5038', (.1, 0, 0), 8); B.cyl('chest', (x, .21, u+.27), .06, .2, '#8a3a24', (.1, 0, 0), 8, .015)
+    return J, B, 0
+
+MODELS = {'b_gun': (lambda: bandit('gun'), 1000, SC), 'b_rpg': (lambda: bandit('rpg'), 1000, SC),
+          'z_man': (z_man, 620, ZC), 'z_woman': (z_woman, 600, ZC), 'z_runner': (z_runner, 600, ZC), 'z_bloat': (z_bloat, 760, ZC), 'z_brute': (z_brute, 850, ZC), 'z_scream': (z_scr, 640, ZC+[('scream', z_scream, 12, 1.2, 1)]),
           **{'s_'+k: ((lambda k=k: soldier(k)), 1050, SC+([('heal', s_heal, 12, 1.6, 1)] if k == 'medic' else [])) for k in ('rifle', 'mg', 'sniper', 'flame', 'medic')}}
 
 def build(name):

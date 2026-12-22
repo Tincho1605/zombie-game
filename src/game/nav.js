@@ -1,58 +1,68 @@
-// Rejilla de navegación: obstáculos, visibilidad, A* para el jugador y campo de flujo para la horda.
-export const CELL = 2, N = 144, HALF = CELL * N / 2;
-const D8 = [[1, 0, 10], [-1, 0, 10], [0, 1, 10], [0, -1, 10], [1, 1, 14], [1, -1, 14], [-1, 1, 14], [-1, -1, 14]];
+// Rejilla de navegación: obstáculos, visibilidad, A* para las órdenes y campos de flujo repartidos entre fotogramas para la horda.
+export const CELL = 2, N = 288, HALF = CELL * N / 2;
+const D8 = [[1, 0, 10], [-1, 0, 10], [0, 1, 10], [0, -1, 10], [1, 1, 14], [1, -1, 14], [-1, 1, 14], [-1, -1, 14]], OFF = Int32Array.from(D8, ([a, b]) => b * N + a), FAR = 1e9;
 export class Nav {
   constructor() {
-    this.block = new Uint8Array(N * N); this.tall = new Uint8Array(N * N); this.owner = new Int16Array(N * N).fill(-1); this.near = new Uint8Array(N * N);
-    this.flow = new Int32Array(N * N); this.siege = new Int32Array(N * N).fill(1e9); this.goal = new Int16Array(N * N); this.g = new Float32Array(N * N); this.par = new Int32Array(N * N); this.stamp = new Uint32Array(N * N); this.sid = 0; this.heap = [];
-    this.buckets = Array.from({ length: 256 }, () => []); this.dirty = true;
+    const n = N * N; this.block = new Uint8Array(n); this.tall = new Uint8Array(n); this.owner = new Int16Array(n).fill(-1); this.near = new Uint8Array(n); this.own = new Map();
+    this.flow = new Int32Array(n).fill(FAR); this.siege = new Int32Array(n).fill(FAR); this.spare = new Int32Array(n); this.g = new Float32Array(n); this.par = new Int32Array(n); this.stamp = new Uint32Array(n); this.dn = new Uint32Array(n); this.sid = 0;
+    this.hf = new Float32Array(1 << 18); this.hi = new Int32Array(1 << 18); this.hn = 0; this.buckets = Array.from({ length: 256 }, () => []); this.jobs = []; this.job = null;
+    for (let i = 0; i < N; i++) for (const c of [i, (N - 1) * N + i, i * N, i * N + N - 1]) this.near[c] = 1;
   }
   cx(x) { return Math.max(0, Math.min(N - 1, Math.floor((x + HALF) / CELL))); }
   i(x, z) { return this.cx(z) * N + this.cx(x); }
   wx(c) { return (c + 0.5) * CELL - HALF; }
   inside(x, z) { return Math.abs(x) < HALF - 2 && Math.abs(z) < HALF - 2; }
+  /** Recalcula qué celdas rozan un obstáculo, solo alrededor de lo que ha cambiado. */
+  edge(cells) { for (const i of cells) { const c = i % N, r = (i / N) | 0; for (let v = Math.max(1, r - 1); v <= Math.min(N - 2, r + 1); v++) for (let u = Math.max(1, c - 1); u <= Math.min(N - 2, c + 1); u++) { const j = v * N + u; let k = 0; for (let q = 0; q < 8; q++) if (this.block[j + OFF[q]]) { k = 1; break; } this.near[j] = k; } } }
   rect(x, z, w, d, val, tall, owner = -1) {
-    for (let c = this.cx(x - w / 2 + 0.4); c <= this.cx(x + w / 2 - 0.4); c++) for (let r = this.cx(z - d / 2 + 0.4); r <= this.cx(z + d / 2 - 0.4); r++) { const i = r * N + c; if (val === 2 && this.block[i] === 1) continue; this.block[i] = val; this.tall[i] = tall ? 1 : 0; this.owner[i] = owner; }
-    this.dirty = true;
+    const L = this.own.get(owner) || [], from = L.length;
+    for (let c = this.cx(x - w / 2 + 0.4); c <= this.cx(x + w / 2 - 0.4); c++) for (let r = this.cx(z - d / 2 + 0.4); r <= this.cx(z + d / 2 - 0.4); r++) { const i = r * N + c; if (val === 2 && this.block[i] === 1) continue; this.block[i] = val; this.tall[i] = tall ? 1 : 0; this.owner[i] = owner; L.push(i); }
+    this.own.set(owner, L); this.edge(L.slice(from));
   }
-  clear(owner) { for (let i = 0; i < N * N; i++) if (this.owner[i] === owner) { this.block[i] = 0; this.tall[i] = 0; this.owner[i] = -1; } this.dirty = true; }
-  cells(owner) { const o = []; for (let i = 0; i < N * N; i++) if (this.owner[i] === owner) o.push(i); return o; }
-  refresh() { if (!this.dirty) return; this.dirty = false; for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) { let k = 0; for (const [a, b] of D8) { const u = x + a, v = z + b; if (u < 0 || v < 0 || u >= N || v >= N || this.block[v * N + u]) k = 1; } this.near[z * N + x] = k; } }
+  clear(owner) { const L = (this.own.get(owner) || []).filter((i) => this.owner[i] === owner); for (const i of L) { this.block[i] = 0; this.tall[i] = 0; this.owner[i] = -1; } this.own.delete(owner); this.edge(L); }
   isBlocked(x, z) { return this.block[this.i(x, z)] > 0 || !this.inside(x, z); }
   free(x, z, max = 14, wide = false) {
-    const c = this.cx(x), r = this.cx(z); this.refresh();
+    const c = this.cx(x), r = this.cx(z);
     for (let R = 0; R <= max; R++) { let best = null, bd = 1e9; for (let a = -R; a <= R; a++) for (let b = -R; b <= R; b++) { if (Math.max(Math.abs(a), Math.abs(b)) !== R) continue; const u = c + a, v = r + b; if (u < 1 || v < 1 || u > N - 2 || v > N - 2) continue; const i = v * N + u; if (this.block[i] || (wide && this.near[i])) continue; const d = (this.wx(u) - x) ** 2 + (this.wx(v) - z) ** 2; if (d < bd) { bd = d; best = [this.wx(u), this.wx(v)]; } } if (best) return R === 0 ? [x, z] : best; }
     return [x, z];
   }
-  /** Línea de visión: solo tapan los edificios. */
+  /** Línea de visión: solo tapan los edificios y los peñascos. */
   los(x0, z0, x1, z1, ignore = -1) {
     const d = Math.hypot(x1 - x0, z1 - z0), n = Math.ceil(d / 1.3);
     for (let k = 1; k < n; k++) { const t = k / n, i = this.i(x0 + (x1 - x0) * t, z0 + (z1 - z0) * t); if (this.tall[i] && this.owner[i] !== ignore) return false; } return true;
   }
+  push(f, i) { const F = this.hf, I = this.hi; let k = this.hn; if (k >= F.length) return; this.hn++; while (k) { const p = (k - 1) >> 1; if (F[p] <= f) break; F[k] = F[p]; I[k] = I[p]; k = p; } F[k] = f; I[k] = i; }
+  pop() { const F = this.hf, I = this.hi, out = I[0], n = --this.hn, f = F[n], i = I[n]; let k = 0; for (;;) { let c = 2 * k + 1; if (c >= n) break; if (c + 1 < n && F[c + 1] < F[c]) c++; if (F[c] >= f) break; F[k] = F[c]; I[k] = I[c]; k = c; } F[k] = f; I[k] = i; return out; }
   path(sx, sz, tx, tz, wide = false) {
-    this.refresh(); [sx, sz] = this.free(sx, sz, 6); const [gx, gz] = this.free(tx, tz, 14, wide); const S = this.i(sx, sz), T = this.i(gx, gz); if (S === T) return [{ x: gx, z: gz }];
-    const id = ++this.sid, { g, par, stamp, block, near } = this, H = this.heap; H.length = 0; const tc = T % N, tr = (T / N) | 0, h = (i) => { const a = Math.abs(i % N - tc), b = Math.abs(((i / N) | 0) - tr); return (a + b) * 10 - 6 * Math.min(a, b); };
-    const push = (i, f) => { let k = H.length; H.push([f, i]); while (k) { const p = (k - 1) >> 1; if (H[p][0] <= H[k][0]) break; [H[p], H[k]] = [H[k], H[p]]; k = p; } }, pop = () => { const r = H[0], l = H.pop(); if (H.length) { H[0] = l; let k = 0; for (;;) { let c = 2 * k + 1; if (c >= H.length) break; if (c + 1 < H.length && H[c + 1][0] < H[c][0]) c++; if (H[c][0] >= H[k][0]) break;[H[c], H[k]] = [H[k], H[c]]; k = c; } } return r; };
-    const done = this.dn ||= new Uint32Array(N * N); g[S] = 0; par[S] = -1; stamp[S] = id; push(S, h(S)); let best = S, bh = h(S);
-    while (H.length) {
-      const [, i] = pop(); if (done[i] === id) continue; done[i] = id; if (i === T) { best = T; break; } const c = i % N, r = (i / N) | 0;
-      for (const [a, b, w] of D8) { const u = c + a, v = r + b; if (u < 0 || v < 0 || u >= N || v >= N) continue; const j = v * N + u; if (block[j] || (a && b && (block[r * N + u] || block[v * N + c]))) continue; const n = g[i] + w + near[j] * (wide ? 60 : 3); if (stamp[j] !== id || n < g[j]) { stamp[j] = id; g[j] = n; par[j] = i; const q = h(j); if (q < bh) { bh = q; best = j; } push(j, n + q); } }
+    [sx, sz] = this.free(sx, sz, 6); const [gx, gz] = this.free(tx, tz, 14, wide), S = this.i(sx, sz), T = this.i(gx, gz); if (S === T) return [{ x: gx, z: gz }];
+    // en trayectos largos se tolera un camino algo peor a cambio de explorar muchas menos celdas
+    const id = ++this.sid, { g, par, stamp, block, near, dn } = this, tc = T % N, tr = (T / N) | 0, far = Math.hypot(S % N - tc, ((S / N) | 0) - tr) > 60 ? 1.25 : 1, h = (i) => { const a = Math.abs(i % N - tc), b = Math.abs(((i / N) | 0) - tr); return ((a + b) * 10 - 6 * Math.min(a, b)) * far; };
+    this.hn = 0; g[S] = 0; par[S] = -1; stamp[S] = id; this.push(h(S), S); let best = S, bh = h(S);
+    while (this.hn) {
+      const i = this.pop(); if (dn[i] === id) continue; dn[i] = id; if (i === T) { best = T; break; } const c = i % N, r = (i / N) | 0;
+      for (let q = 0; q < 8; q++) { const a = D8[q][0], b = D8[q][1], u = c + a, v = r + b; if (u < 0 || v < 0 || u >= N || v >= N) continue; const j = i + OFF[q]; if (block[j] || (q > 3 && (block[r * N + u] || block[v * N + c]))) continue; const n = g[i] + D8[q][2] + near[j] * (wide ? 60 : 3); if (stamp[j] !== id || n < g[j]) { stamp[j] = id; g[j] = n; par[j] = i; const w = h(j); if (w < bh) { bh = w; best = j; } this.push(n + w, j); } }
     }
     const P = []; for (let i = best; i >= 0; i = par[i]) P.push({ x: this.wx(i % N), z: this.wx((i / N) | 0) }); P.reverse(); if (best === T) P[P.length - 1] = { x: gx, z: gz }; P[0] = { x: sx, z: sz };
-    const out = []; let i = 0; while (i < P.length - 1) { let j = P.length - 1; while (j > i + 1 && !this.walk(P[i], P[j], wide)) j--; out.push(P[j]); i = j; } return out;
+    const out = []; let i = 0; while (i < P.length - 1) { let j = i + 1; for (const s of [32, 16, 8, 4, 2, 1]) while (j + s < P.length && this.walk(P[i], P[j + s])) j += s; out.push(P[j]); i = j; } return out;
   }
-  walk(a, b, wide) { const d = Math.hypot(b.x - a.x, b.z - a.z), n = Math.ceil(d / 0.8); for (let k = 1; k <= n; k++) { const t = k / n, i = this.i(a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t); if (this.block[i] || this.near[i]) return false; } return true; }
-  /** Dijkstra multiorigen por cubos: distancia de cada celda al objetivo del jugador más cercano. */
-  computeFlow(src, F = this.flow) {
-    const G = this.goal, B = this.buckets; F.fill(1e9); G.fill(-1); this.refresh(); let count = 0;
-    for (const s of src) { const c = Math.max(0, s.cost | 0); if (c < F[s.i]) { F[s.i] = c; G[s.i] = s.id; B[c & 255].push(s.i); count++; } }
-    let d = Math.min(...src.map((s) => s.cost | 0)); if (!src.length) return;
-    while (count > 0) {
-      const L = B[d & 255];
-      for (let q = 0; q < L.length; q++) { const i = L[q]; if (F[i] !== d) { if (F[i] < d) { count--; L[q] = -1; continue; } else continue; } count--; L[q] = -1; const c = i % N, r = (i / N) | 0;
-        for (const [a, b, w] of D8) { const u = c + a, v = r + b; if (u < 0 || v < 0 || u >= N || v >= N) continue; const j = v * N + u, k = this.block[j]; if (k === 1) continue; if (a && b && (this.block[r * N + u] || this.block[v * N + c])) continue; const n = d + w + (k === 2 ? 110 : 0) + this.near[j] * 5; if (n < F[j]) { F[j] = n; G[j] = G[i]; B[n & 255].push(j); count++; } } }
-      const rest = L.filter((x) => x >= 0); L.length = 0; for (const x of rest) L.push(x); d++; if (d > 60000) break;
+  walk(a, b) { const d = Math.hypot(b.x - a.x, b.z - a.z), n = Math.ceil(d / 0.8); for (let k = 1; k <= n; k++) { const t = k / n, i = this.i(a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t); if (this.block[i] || this.near[i]) return false; } return true; }
+  /** Encarga un campo de flujo nuevo; el anterior sigue en uso hasta que el nuevo está completo. */
+  request(name, src) { if (src.length) { this.jobs = this.jobs.filter((j) => j.name !== name); this.jobs.push({ name, src }); } }
+  /** Avanza el cálculo pendiente durante unos milisegundos (Dijkstra multiorigen por cubos). */
+  work(ms = 2) {
+    const end = performance.now() + ms; let J = this.job, B = this.buckets;
+    for (;;) {
+      if (!J) { const n = this.jobs.shift(); if (!n) return; J = this.job = { name: n.name, F: this.spare.fill(FAR), d: Infinity, count: 0, q: 0 }; for (const s of n.src) { const c = Math.max(0, s.cost | 0); if (c < J.F[s.i]) { J.F[s.i] = c; B[c & 255].push(s.i); J.count++; if (c < J.d) J.d = c; } } }
+      const { F } = J, { block, near } = this; let guard = 0;
+      while (J.count > 0) {
+        const d = J.d, L = B[d & 255];
+        for (; J.q < L.length; J.q++) {
+          if ((++guard & 255) === 0 && performance.now() > end) return; const i = L[J.q]; J.count--; if (F[i] !== d) continue; const c = i % N, r = (i / N) | 0;
+          for (let q = 0; q < 8; q++) { const u = c + D8[q][0], v = r + D8[q][1]; if (u < 0 || v < 0 || u >= N || v >= N) continue; const j = i + OFF[q], k = block[j]; if (k === 1 || (q > 3 && (block[r * N + u] || block[v * N + c]))) continue; const n = d + D8[q][2] + (k === 2 ? 110 : 0) + near[j] * 5; if (n < F[j]) { F[j] = n; B[n & 255].push(j); J.count++; } }
+        }
+        L.length = 0; J.q = 0; J.d++;
+      }
+      for (const b of B) b.length = 0; this.spare = this[J.name]; this[J.name] = F; this.job = J = null; if (performance.now() > end) return;
     }
-    for (const b of B) b.length = 0;
   }
 }

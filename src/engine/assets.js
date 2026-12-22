@@ -2,8 +2,8 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-const GROUPS = ['apt_a', 'apt_b', 'house_a', 'house_b', 'walls', 'bunker', 'hospital', 'depot', 'radio', 'nest', 'light', 'heavy', 'air', 'flora', 'market', 'cars', 'props'];
-const CHARS = ['z_man', 'z_woman', 'z_runner', 'z_bloat', 'z_brute', 'z_scream', 's_rifle', 's_mg', 's_sniper', 's_flame', 's_medic'];
+const GROUPS = ['apt_a', 'apt_b', 'house_a', 'house_b', 'walls', 'bunker', 'hospital', 'depot', 'radio', 'nest', 'light', 'heavy', 'air', 'flora', 'market', 'cars', 'props', 'convoy', 'camp', 'army', 'mesas', 'field'];
+const CHARS = ['z_man', 'z_woman', 'z_runner', 'z_bloat', 'z_brute', 'z_scream', 's_rifle', 's_mg', 's_sniper', 's_flame', 's_medic', 'b_gun', 'b_rpg'];
 const TEX = ['g_sand', 'g_macro', 'g_splats', 'fx_big', 'fx_mid', 'fx_puff', 'fx_fire', 'fx_crater'];
 
 export const A = { geo: {}, mat: {}, char: {}, tex: {} };
@@ -58,7 +58,7 @@ export async function loadAll(onProgress) {
     ...GROUPS.map(async (g) => {
       const [model, map] = await Promise.all([bin(g + '_glb').then((b) => gltf.parseAsync(b, '')).then(tick), loadTex(g).then(tick)]);
       map.flipY = false; map.needsUpdate = true;
-      const mat = new THREE.MeshLambertMaterial({ map, side: g === 'flora' || g === 'bunker' || g === 'market' ? THREE.DoubleSide : THREE.FrontSide });
+      const mat = new THREE.MeshLambertMaterial({ map, side: g === 'flora' || g === 'bunker' || g === 'market' || g === 'convoy' || g === 'camp' || g === 'army' ? THREE.DoubleSide : THREE.FrontSide });
       A.mat[g] = mat;
       model.scene.traverse((o) => { if (o.isMesh) { const k = o.name.replace(/\.\d+$/, ''); A.geo[k] = o.geometry; o.geometry.userData.mat = mat; o.geometry.computeBoundingBox(); } });
     }),
@@ -91,4 +91,12 @@ export class Pool {
     this.m.setMatrixAt(i, o.matrix); this.m.instanceMatrix.needsUpdate = true;
   }
   hide(i) { this.set(i, 0, -500, 0, 0, 0.0001); }
+}
+
+/** Decorado repartido por todo el mundo: guarda cada pieza y solo envía a la GPU las que están cerca de la cámara. */
+export class FieldPool extends Pool {
+  constructor(scene, name, max, cast = true) { super(scene, name, max, cast); this.n = 0; this.all = new Float32Array(max * 16); this.dirty = true; this.m.userData.field = true; }
+  add(x, z, ry = 0, s = 1, y = 0) { if (this.n >= this.max) return -1; const i = this.n++; this.set(i, x, y, z, ry, s); return i; }
+  set(i, x, y, z, ry = 0, s = 1, rx = 0, rz = 0) { if (i < 0) return; const o = this.o; o.position.set(x, y, z); o.rotation.set(rx, ry, rz); o.scale.setScalar(s); o.updateMatrix(); o.matrix.toArray(this.all, i * 16); this.dirty = true; }
+  cull(x, z, r) { const A = this.all, B = this.m.instanceMatrix.array, R = r * r; let k = 0; for (let i = 0; i < this.n; i++) { const o = i * 16, a = A[o + 12] - x, b = A[o + 14] - z; if (a * a + b * b > R || A[o + 13] < -100) continue; for (let q = 0; q < 16; q++) B[k * 16 + q] = A[o + q]; k++; } this.m.count = k; this.m.visible = k > 0; const m = this.m.instanceMatrix; m.clearUpdateRanges(); m.addUpdateRange(0, k * 16); m.needsUpdate = true; this.dirty = false; }
 }
