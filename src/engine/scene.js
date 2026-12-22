@@ -40,13 +40,18 @@ export class Stage {
     this.ray = new THREE.Raycaster(); this.v2 = new THREE.Vector2(); this.v3 = new THREE.Vector3();
     this.resize();
   }
+  /** Cambia sombras y suavizado en caliente. */
+  setQuality(q) {
+    this.q = q; const s = this.shadowRes = q === 'high' ? 4096 : q === 'mid' ? 2048 : 1024, sh = this.sun.shadow; sh.mapSize.set(s, s); sh.map?.dispose(); sh.map = null; sh.camera.right = 0;
+    this.rt.samples = q === 'low' ? 0 : 4; this.rt.dispose(); this.scale = 1; this.resize();
+  }
   /** Escena limpia para cada partida; libera lo que la anterior tenía en la GPU. */
   newScene() {
     const quality = this.q;
     if (this.scene) { this.scene.traverse((o) => { if (o.isInstancedMesh) o.dispose(); else if (o.isMesh && (o.geometry.isInstancedBufferGeometry || o.geometry.type === 'PlaneGeometry')) o.geometry.dispose(); }); this.sun.shadow.map?.dispose(); }
     this.scene = new THREE.Scene(); this.scene.background = new THREE.Color(0xb98c57);
     const sun = this.sun = new THREE.DirectionalLight(0xffe9cf, 4.0);
-    sun.castShadow = true; const s = quality === 'high' ? 4096 : 2048; sun.shadow.mapSize.set(s, s);
+    sun.castShadow = true; const s = quality === 'high' ? 4096 : quality === 'mid' ? 2048 : 1024; sun.shadow.mapSize.set(s, s);
     sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05; sun.shadow.radius = 2; this.shadowRes = s;
     this.scene.add(sun, sun.target);
     this.hemi = new THREE.HemisphereLight(0xb4c0e0, 0xb39a80, 2.15); this.scene.add(this.hemi);

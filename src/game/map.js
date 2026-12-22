@@ -12,7 +12,7 @@ export const SECTORS = [
   { id: 'mercado', name: 'Mercado', x: 30, z: 68, r: 11, income: 1.9, gives: 'Más suministros' },
   { id: 'hospital', name: 'Hospital de campaña', x: -46, z: 98, r: 11, income: 0.8, gives: 'Médicos · cura a quien esté cerca' },
   { id: 'deposito', name: 'Depósito de combustible', x: 92, z: 6, r: 12, income: 1, gives: 'Blindados y lanzacohetes' },
-  { id: 'cuartel', name: 'Cuartel', x: -58, z: 22, r: 11, income: 0.8, gives: 'Tiradores y lanzallamas' },
+  { id: 'cuartel', name: 'Armería', x: -58, z: 22, r: 11, income: 0.8, gives: 'Tiradores y lanzallamas' },
   { id: 'radio', name: 'Antena de radio', x: 22, z: -52, r: 11, income: 0.8, gives: 'Bombardeo aéreo' },
 ];
 export const NESTS = [{ x: -112, z: -30, name: 'Nido oeste' }, { x: 92, z: -106, name: 'Nido norte' }, { x: -66, z: -112, name: 'Colmena madre' }];

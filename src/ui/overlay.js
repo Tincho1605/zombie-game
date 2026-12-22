@@ -10,6 +10,7 @@ export class Overlay {
   tag(t, x, y, col = '#fff', size = 13) { const c = this.c; c.font = `600 ${size}px "Barlow Condensed",sans-serif`; const w = c.measureText(t).width + 14; c.fillStyle = INK; c.fillRect(x - w / 2, y - size * 0.8, w, size * 1.6); c.fillStyle = col; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(t, x, y + 1); }
   icon(n, x, y, s, col) { const c = this.c; c.save(); c.translate(x - s / 2, y - s / 2); c.scale(s / 24, s / 24); c.fillStyle = col; c.fill(path(n), 'evenodd'); c.restore(); }
   float(x, z, t, col = '#ffd27a') { this.floats.push({ x, z, t: 0, s: t, col }); }
+  arrow(x, z, t, label = '') { const o = this.arrows.find((a) => Math.hypot(a.x - x, a.z - z) < 14); if (o) { o.t = Math.max(o.t, t); o.label ||= label; return; } if (this.arrows.length > 4) this.arrows.shift(); this.arrows.push({ x, z, t, label }); }
   ping(x, z, kind) { this.pings.push({ x, z, t: 0, kind }); }
   draw(g, ctl, dt, hint) {
     const c = this.c, st = this.stage; c.setTransform(this.d, 0, 0, this.d, 0, 0); c.clearRect(0, 0, st.w, st.h); if (!g) return; const T = performance.now() / 1000;
@@ -21,7 +22,7 @@ export class Overlay {
     }
     for (const n of g.nests) if (n.alive && st.onScreen(n.x, n.z, 1.3)) { const [X, Y] = st.screen(n.x, 9, n.z); this.bar(X, Y, 110, 7, n.hp / n.maxHp, RE); this.text(n.name.toUpperCase(), X, Y - 14, 15, '#ffb3a4'); }
     // marcas de artillería
-    for (const m of g.marks) { const p = 1 + Math.sin(T * 8) * 0.03; if (m.dir) { const c0 = st.screen(m.x - m.dir[0] * 36, 0, m.z - m.dir[1] * 36), c1 = st.screen(m.x + m.dir[0] * 36, 0, m.z + m.dir[1] * 36); c.strokeStyle = 'rgba(255,80,50,.22)'; c.lineWidth = 22 * this.k * 0.8; c.beginPath(); c.moveTo(...c0); c.lineTo(...c1); c.stroke(); } else { this.ring(m.x, m.z, m.r * p, 'rgba(255,75,50,.95)', 2.5, [12, 7], 0, TAU, 'rgba(255,60,30,.10)'); const [X, Y] = this.ring(m.x, m.z, 1, RE, 2); if (m.kind === 'missile') this.text('IMPACTO', X, Y - 26, 14, '#ffb3a4'); } }
+    for (const m of g.marks) { const p = 1 + Math.sin(T * 8) * 0.03; if (m.dir) { const c0 = st.screen(m.x - m.dir[0] * 36, 0, m.z - m.dir[1] * 36), c1 = st.screen(m.x + m.dir[0] * 36, 0, m.z + m.dir[1] * 36); c.strokeStyle = 'rgba(255,80,50,.16)'; c.lineWidth = 22 * this.k * 0.8; c.beginPath(); c.moveTo(...c0); c.lineTo(...c1); c.stroke(); } else { this.ring(m.x, m.z, m.r * p, 'rgba(255,75,50,.95)', 2.5, [12, 7], 0, TAU, 'rgba(255,60,30,.10)'); const [X, Y] = this.ring(m.x, m.z, 1, RE, 2); if (m.kind === 'missile') this.text('IMPACTO', X, Y - 26, 14, '#ffb3a4'); } }
     // selección, rutas y alcances
     const sel = ctl.sel;
     for (const s of sel) {
@@ -40,7 +41,7 @@ export class Overlay {
     for (let i = 0; i < L.length; i++) for (let j = 0; j < i; j++) if (Math.abs(L[i].X - L[j].X) < 62 && Math.abs(L[i].Y - L[j].Y) < 25) L[i].Y = L[j].Y + 25;
     for (const p of L) this.plate(g, p, T); this.gates(g);
     // cuartel
-    if (st.onScreen(g.hq.x, g.hq.z, 1.2)) { const [X, Y] = st.screen(g.hq.x, 8, g.hq.z); this.bar(X, Y, 120, 8, g.hq.hp / g.hq.maxHp, g.hq.hp < g.hq.maxHp * 0.4 ? RE : GR); this.text(`CUARTEL · NIVEL ${g.hq.level + 1}`, X, Y - 14, 14); }
+    if (st.onScreen(g.hq.x, g.hq.z, 1.2)) { const [X, Y] = st.screen(g.hq.x, 8, g.hq.z); this.bar(X, Y, 120, 8, g.hq.hp / g.hq.maxHp, g.hq.hp < g.hq.maxHp * 0.4 ? RE : GR); this.text(`BASE · NIVEL ${g.hq.level + 1}`, X, Y - 14, 14); }
     for (const q of g.crates) if (st.onScreen(q.x, q.z)) { const [X, Y] = st.screen(q.x, 2.6 + Math.sin(T * 3 + q.x) * 0.2, q.z); this.icon('supply', X, Y, 16, '#ffd27a'); }
     for (const q of g.zeds) if ((q.d.heavy || q.d.scream) && q.hp < q.max && !q.dead && st.onScreen(q.x, q.z)) { const [X, Y] = st.screen(q.x, q.d.heavy ? 5.4 : 3.4, q.z); this.bar(X, Y, q.d.heavy ? 46 : 30, 5, q.hp / q.max, RE); }
     this.floats = this.floats.filter((f) => { f.t += dt; const [X, Y] = st.screen(f.x, 2 + f.t * 3, f.z); c.globalAlpha = Math.max(0, 1 - f.t / 1.4); this.text(f.s, X, Y, 19, f.col, 'center', 700); c.globalAlpha = 1; return f.t < 1.4; });

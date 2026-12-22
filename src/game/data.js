@@ -57,7 +57,7 @@ export const CARDS = [
 /** Mejoras permanentes compradas con medallas entre partidas. */
 export const PERKS = [
   { id: 'sup', name: 'Reservas', icon: 'supply', text: 'Empiezas con +60 suministros por nivel', max: 3, cost: [3, 6, 10] },
-  { id: 'hq', name: 'Hormigón', icon: 'shield', text: '+20 % de vida del cuartel por nivel', max: 3, cost: [3, 6, 10] },
+  { id: 'hq', name: 'Hormigón', icon: 'shield', text: '+20 % de vida de la base por nivel', max: 3, cost: [3, 6, 10] },
   { id: 'pop', name: 'Veteranos', icon: 'flag', text: '+1 de mando por nivel', max: 3, cost: [4, 8, 14] },
   { id: 'card', name: 'Buen ojo', icon: 'star', text: 'Eliges entre una carta más', max: 1, cost: [12] },
   { id: 'mg', name: 'Guardia', icon: 'mg', text: 'Empiezas con una ametralladora extra', max: 1, cost: [8] },
