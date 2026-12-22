@@ -152,6 +152,16 @@ def s_die(t, _):
     p = die_back(t, .1); p.update(gunpos=(-.1-.4*ease(t), -.2-.1*t, -.2-.2*t), gun=(.4, 0, .6+1.2*t)); return p
 def s_heal(t, _): a = t*2*pi; return s_hold((-.0, -.32, -.38+.03*sin(a*2)), (1.0, 0, .2*sin(a)), pos=(0, .05, -.44), spine=(.3, 0, 0), chest=(.15, 0, 0), head=(.2, 0, .1*sin(a)), thL=(-1.4, 0, .1), shL=(1.5, 0, 0), thR=(-.1, 0, -.15), shR=(1.75, 0, 0), ftR=(.5, 0, 0))
 
+# trabajadores: pico al hombro o al suelo, y manos ocupadas en el banco
+def s_walk(t, _):
+    a = t*2*pi; p = s_hold((-.07, -.26, -.23+.01*sin(2*a)), (.4, 0, .6), spine=(.06, 0, -.1*sin(a)), head=(-.05, 0, .08*sin(a))); p.update(gait(t, .45, .7)); return p
+def s_mine(t, _):
+    k = (1-cos(min(1, t/.55)*pi))/2 if t < .55 else 1-ease((t-.55)/.45); k = 1-k   # 1 arriba, 0 golpe
+    return dict(gunpos=(-.05, -.30-.05*k, -.34+.52*k), gun=(.85-1.75*k, 0, .15), handR=(-.02, .12, -.03), handL=(0, -.22, 0), spine=(.55-.62*k, 0, .1), chest=(.25-.3*k, 0, 0), head=(-.25+.2*k, 0, 0), thL=(-.5, 0, .08), shL=(.55, 0, 0), thR=(.22, 0, -.1), shR=(.3, 0, 0), ftR=(-.3, 0, 0))
+def s_work(t, _):
+    a = t*2*pi; return s_hold((-.0+.03*sin(a), -.36, -.20+.02*sin(a*2)), (.25, 0, 1.3+.12*sin(a)), spine=(.12, 0, .05*sin(a)), head=(.3, 0, .15*sin(a)), thL=(-.08, 0, .06), shL=(.1, 0, 0), thR=(.06, 0, -.07), shR=(.08, 0, 0))
+WC = [('idle', s_idle, 12, 3, 1), ('walk', s_walk, 16, 1.0, 1), ('run', s_run, 16, .66, 1), ('mine', s_mine, 16, 1.25, 1), ('work', s_work, 12, 2.6, 1), ('die_a', s_die, 14, .95, 0)]
+
 ZC = [('idle', z_idle, 16, 2.4, 1), ('walk', z_walk, 20, 1.5, 1), ('run', z_run, 14, .62, 1), ('attack', z_attack, 14, .9, 1), ('die_a', die_back, 14, .95, 0), ('die_b', die_front, 14, 1.05, 0)]
 SC = [('idle', s_idle, 12, 3, 1), ('run', s_run, 16, .66, 1), ('fire', s_fire, 6, .2, 1), ('kneel', s_kneel, 6, .2, 1), ('prone', s_prone, 6, .2, 1), ('die_a', s_die, 14, .95, 0)]
 
@@ -235,7 +245,24 @@ def bandit(kind):
         for x in (-.08, .06): B.cyl('chest', (x, .22, u-.05), .05, .5, '#4d5038', (.1, 0, 0), 8); B.cyl('chest', (x, .21, u+.27), .06, .2, '#8a3a24', (.1, 0, 0), 8, .015)
     return J, B, 0
 
-MODELS = {'b_gun': (lambda: bandit('gun'), 1000, SC), 'b_rpg': (lambda: bandit('rpg'), 1000, SC),
+def civil(kind):
+    """Gente del refugio: minero con casco y pico, científica con bata y tableta, supervivientes."""
+    J = skeleton(.98 if kind != 'sci' else .97, 1, .98); B = Body(J, 31+['miner', 'sci', 'civ', 'civ2'].index(kind)); h = J['head']; u = J['uaL'].z; g = J['gun']; G = lambda x, y, z: g+Vector((x, y, z)); bk = '#23211e'; wd = '#7d5530'
+    sk, sh, pa, bo, hair = {'miner': ('#a87c58', '#d9772a', '#3c4a5a', '#3a2c1e', '#2a2018'), 'sci': ('#c49a74', '#e4e6e2', '#4a5058', '#26282a', '#4a2c1a'), 'civ': ('#8a5f42', '#7a3f3a', '#4d5a6a', '#33261c', '#1d1712'), 'civ2': ('#c79c78', '#4f7a5a', '#6a5a44', '#33261c', '#8a5a2a')}[kind]
+    torso(B, sh, pa, 1.0); B.limbs(sk, sh, pa, bo, 1.0, .55 if kind != 'sci' else .95); head(B, sk, None if kind == 'miner' else hair, jaw=False, blood=False)
+    if kind == 'miner':
+        B.sph('head', h+Vector((0, .01, .205)), .125, '#f0c030', (.98, 1.1, .85)); B.cyl('head', h+Vector((0, .0, .2)), .155, .018, '#f0c030', seg=14); B.box('head', h+Vector((0, -.13, .24)), (.06, .05, .05), '#fff6c8'); B.cap('chest', (0, 0, u-.08), (0, 0, u-.27), .158, .15, '#d9772a', .92)
+        for z in (-.1, -.24): B.box('chest', (0, -.135, u+z), (.27, .012, .035), '#e9f0a0', bevel=0); B.box('chest', (0, .135, u+z), (.27, .012, .035), '#e9f0a0', bevel=0)
+        B.cyl('gun', G(0, -.1, 0), .018, .95, wd, (pi/2, 0, 0), 6); B.box('gun', G(0, -.55, -.0), (.04, .06, .12), '#6a6d70'); B.cyl('gun', G(0, -.54, -.19), .012, .3, '#8a8d90', (-.18, 0, 0), 6, .032); B.cyl('gun', G(0, -.54, .19), .032, .3, '#8a8d90', (.18, 0, 0), 6, .012)
+    elif kind == 'sci':
+        B.cap('spine', (0, .0, J['spine'].z+.06), (0, .0, J['th'+'L'].z-.32), .15, .205, '#e4e6e2', .85, cloth=1); B.cap('head', h+Vector((0, .07, .19)), h+Vector((0, .11, .02)), .075, .05, hair); B.box('head', h+Vector((0, -.1, .185)), (.17, .02, .045), '#2a5a66'); B.box('gun', G(0, -.2, .0), (.24, .32, .025), bk); B.box('gun', G(0, -.2, .015), (.2, .27, .01), '#7fe6ee', bevel=0); B.box('chest', (.07, -.14, u-.18), (.06, .012, .08), '#3f8fd0', bevel=0)
+    else:
+        B.box('chest', (0, .2, u-.15), (.30, .19, .40), '#6a5a3a' if kind == 'civ' else '#7a4a5a'); B.cyl('chest', (0, .2, u+.1), .075, .36, '#8f8a70', (0, pi/2, 0), 8); B.cap('chest', (0, 0, u+.03), (0, -.01, u-.03), .1, .13, '#c9a24a' if kind == 'civ' else '#b0483a', .95, cloth=1)
+        if kind == 'civ2': B.cap('head', h+Vector((0, .08, .17)), h+Vector((0, .12, -.1)), .06, .035, hair)
+        B.cyl('gun', G(0, -.12, 0), .02, .8, wd, (pi/2, 0, 0), 6); B.box('gun', G(0, -.5, 0), (.05, .14, .1), '#6a6d70')
+    return J, B, 0
+
+MODELS = {**{'c_'+k: ((lambda k=k: civil(k)), 820, WC) for k in ('miner', 'sci', 'civ', 'civ2')}, 'b_gun': (lambda: bandit('gun'), 1000, SC), 'b_rpg': (lambda: bandit('rpg'), 1000, SC),
           'z_man': (z_man, 620, ZC), 'z_woman': (z_woman, 600, ZC), 'z_runner': (z_runner, 600, ZC), 'z_bloat': (z_bloat, 760, ZC), 'z_brute': (z_brute, 850, ZC), 'z_scream': (z_scr, 640, ZC+[('scream', z_scream, 12, 1.2, 1)]),
           **{'s_'+k: ((lambda k=k: soldier(k)), 1050, SC+([('heal', s_heal, 12, 1.6, 1)] if k == 'medic' else [])) for k in ('rifle', 'mg', 'sniper', 'flame', 'medic')}}
 

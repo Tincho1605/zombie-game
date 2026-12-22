@@ -1,8 +1,8 @@
 // Terreno: arena en mosaico + variación amplia + pintura de caminos y huellas; calcomanías persistentes.
 import * as THREE from 'three';
-import { A } from './assets.js';
+import { A } from './assets.js'; import { biomePixels, GRID } from '../game/biomes.js';
 
-export const SIZE = 640; const TILES = 5, T = SIZE / TILES;
+export const SIZE = 1280; const TILES = 10, T = SIZE / TILES;
 /**
  * El mundo se pinta por zonas. Caminos, huellas y manchas se guardan como trazos; una textura general cubre todo a baja resolución
  * y cada zona cercana a la cámara se repinta con detalle completo cuando hace falta. Las zonas lejanas liberan su memoria.
@@ -10,30 +10,34 @@ export const SIZE = 640; const TILES = 5, T = SIZE / TILES;
 export class Ground {
   constructor(stage) {
     this.stage = stage; this.ops = []; this.res = stage.q === 'high' ? 1536 : stage.q === 'mid' ? 1280 : 768; this.keep = stage.q === 'low' ? 9 : 14; this.clock = 0;
-    this.wide = this.paper(2048); this.black = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); this.black.needsUpdate = true;
+    this.wide = this.paper(3072); const bt = this.bio = new THREE.DataTexture(biomePixels(), GRID, GRID); bt.minFilter = bt.magFilter = THREE.LinearFilter; bt.needsUpdate = true; this.black = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); this.black.needsUpdate = true;
     this.tiles = []; const geo = new THREE.PlaneGeometry(T, T).rotateX(-Math.PI / 2);
     for (let j = 0; j < TILES; j++) for (let i = 0; i < TILES; i++) { const x = (i + 0.5) * T - SIZE / 2, z = (j + 0.5) * T - SIZE / 2, m = this.sand(this.wide.tex, SIZE, 0, 0), me = new THREE.Mesh(geo, m.mat); me.position.set(x, 0, z); me.receiveShadow = true; stage.scene.add(me); this.tiles.push({ x, z, m, me, tex: null, used: 0 }); }
-    const out = new THREE.Mesh(new THREE.PlaneGeometry(SIZE * 1.9, SIZE * 1.9).rotateX(-Math.PI / 2), this.sand(this.black, SIZE, 0, 0).mat); out.position.y = -0.06; out.receiveShadow = true; stage.scene.add(out);
+    const out = new THREE.Mesh(new THREE.PlaneGeometry(SIZE * 1.5, SIZE * 1.5).rotateX(-Math.PI / 2), this.sand(this.black, SIZE, 0, 0).mat); out.position.y = -0.06; out.receiveShadow = true; stage.scene.add(out);
     this.decals = { crater: new Decals(stage.scene, A.tex.fx_crater, 2, 2, 700, 1), scorch: new Decals(stage.scene, A.tex.g_splats, 4, 2, 420, 2), blood: new Decals(stage.scene, A.tex.g_splats, 4, 2, stage.q === 'low' ? 700 : 1600, 3) };
   }
   paper(res) { const cv = document.createElement('canvas'); cv.width = cv.height = res; const g = cv.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, res, res); g.globalCompositeOperation = 'lighter'; const tex = new THREE.CanvasTexture(cv); tex.anisotropy = 4; tex.flipY = false; tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping; return { cv, g, tex }; }
   sand(tex, size, x, z) {
     const u = { tP: { value: tex }, uP: { value: new THREE.Vector3(size, x, z) } }, m = new THREE.MeshLambertMaterial({ color: 0xffffff });
     m.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, { tS: { value: A.tex.g_sand }, tM: { value: A.tex.g_macro } }, u);
+      Object.assign(s.uniforms, { tS: { value: A.tex.g_sand }, tM: { value: A.tex.g_macro }, tSn: { value: A.tex.g_snow }, tJ: { value: A.tex.g_jungle }, tV: { value: A.tex.g_valley }, tB: { value: this.bio } }, u);
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 wp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nwp = (modelMatrix*vec4(position,1.)).xz;');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 wp; uniform sampler2D tS,tM,tP; uniform vec3 uP;').replace('#include <map_fragment>', `
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 wp; uniform sampler2D tS,tM,tP,tSn,tJ,tV,tB; uniform vec3 uP;').replace('#include <map_fragment>', `
         vec3 mA = texture2D(tM, wp/118.).rgb, mB = texture2D(tM, wp.yx/37.+.3).rgb, mC = texture2D(tM, wp.yx/410.+.17).rgb;
         vec3 s1 = texture2D(tS, wp/11.).rgb, s2 = texture2D(tS, wp.yx/27.+.37).rgb;
         vec3 c = mix(s1, s2, smoothstep(.38,.62,mB.r)); float lum = dot(c, vec3(.33));
         c *= mix(vec3(.76,.70,.64), vec3(1.16,1.12,1.04), smoothstep(.2,.85,mA.r*.65+mB.g*.35));
         c = mix(c, c*vec3(1.02,.90,.76), smoothstep(.5,.78,mA.g)*.6);
         c = mix(c, c*vec3(1.03,.86,.70), smoothstep(.52,.7,mC.r)*.55); c *= .92+.18*smoothstep(.35,.7,mB.b);
+        vec3 W = texture2D(tB, (wp+(mB.rg-.5)*46.+(s1.rg-.3)*8.)/1152.+.5).rgb; W = smoothstep(.34,.66,W); vec3 dry = c; float wg = min(1.,W.g+W.b);
+        if (W.r > .001) { vec3 q = mix(texture2D(tSn, wp/15.).rgb, texture2D(tSn, wp.yx/41.+.2).rgb, .42); q *= mix(vec3(.80,.85,.95), vec3(1.02), smoothstep(.25,.75,mA.r*.6+mB.g*.4)); c = mix(c, q, W.r); }
+        if (W.g > .001) { vec3 q = mix(texture2D(tJ, wp/13.).rgb, texture2D(tJ, wp.yx/33.+.4).rgb, smoothstep(.35,.65,mB.r)); c = mix(c, q*mix(.62,1.25,smoothstep(.2,.8,mA.g)), W.g); }
+        if (W.b > .001) { vec3 q = mix(texture2D(tV, wp/14.).rgb, texture2D(tV, wp.yx/37.+.4).rgb, smoothstep(.35,.65,mB.r)); q = mix(q, q*vec3(1.25,1.08,.62), smoothstep(.5,.75,mC.r)); c = mix(c, q*mix(.72,1.2,smoothstep(.2,.8,mA.r)), W.b); }
         vec3 P = texture2D(tP, (wp-uP.yz)/uP.x+.5).rgb; float n = (lum-.33)*1.6+(mB.g-.5)*.5;
-        float road = smoothstep(.12,.62,P.r+n*.5*step(.02,P.r)); c = mix(c, c*vec3(1.14,1.08,.98)+.012, road*.8);
+        float road = smoothstep(.12,.62,P.r+n*.5*step(.02,P.r)); c = mix(c, dry*mix(vec3(.92,.88,.84), vec3(.62,.55,.46), W.g), road*wg*.82); c = mix(c, vec3(.36,.36,.38)*(.7+lum), road*W.r*.6); c = mix(c, c*vec3(1.14,1.08,.98)+.012, road*.8);
         float dirt = smoothstep(.15,.75,P.g+n*.6*step(.02,P.g)); c = mix(c, c*vec3(.60,.50,.41), dirt);
-        float trk = smoothstep(.10,.8,P.b); c *= 1.-trk*.46;
-        float gry = dot(c,vec3(.33)); c = mix(vec3(gry), c, .80); diffuseColor.rgb = c*1.02;`);
+        float trk = smoothstep(.10,.8,P.b); c *= 1.-trk*(.46-.2*W.r);
+        float gry = dot(c,vec3(.33)); c = mix(vec3(gry), c, .80+.12*wg); diffuseColor.rgb = c*1.02;`);
     }; return { mat: m, u };
   }
   /** Repite los trazos que tocan una zona sobre un lienzo de resolución `res`. */
@@ -51,7 +55,7 @@ export class Ground {
     return P;
   }
   tracks(pts, rnd = Math.random, gap = 0.95) { const P = smooth(pts, rnd); for (const s of [-gap, gap]) this.stroke(offset(P, s, rnd, 0), 0.34, 'rgb(0,0,110)', 0.05); }
-  flush() { const w = this.wide; this.paint(w.g, 2048, SIZE, 0, 0); w.tex.onUpdate = () => { w.cv.width = w.cv.height = 1; w.tex.onUpdate = null; }; w.tex.needsUpdate = true; }
+  flush() { const w = this.wide; this.paint(w.g, 3072, SIZE, 0, 0); w.tex.onUpdate = () => { w.cv.width = w.cv.height = 1; w.tex.onUpdate = null; }; w.tex.needsUpdate = true; }
   /** Prepara como mucho una zona por llamada, primero la más cercana al centro de la vista. */
   update(x, z, reach, all) {
     this.clock++; let best = null, bd = 1e9; const near = [];

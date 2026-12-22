@@ -4,7 +4,7 @@ import { mesh, Pool, A } from '../engine/assets.js';
 import { CrowdType, Anim } from '../engine/crowd.js';
 import { HALF, CELL, N } from './nav.js';
 import { SECTORS, NESTS, HQ } from './map.js';
-import { UNITS as OWN, ALLIES, BANDITS, ZOMBIES, POWERS, CARDS, DIFF, HQ_LEVELS } from './data.js'; import { Frontier } from './frontier.js';
+import { UNITS as OWN, ALLIES, BANDITS, ZOMBIES, POWERS, CARDS, DIFF, HQ_LEVELS } from './data.js'; import { Frontier } from './frontier.js'; import { Industry, LAUNCH } from './industry.js'; import { biomeAt, BIOMES } from './biomes.js';
 const UNITS = { ...OWN, ...ALLIES };
 
 const SC = 1.42, rnd = Math.random, G = 4, GN = Math.ceil(HALF * 2 / G), TAU = Math.PI * 2;
@@ -21,11 +21,11 @@ export class Game {
     this.stats = { kills: 0, best: 0, lost: 0, nests: 0, arty: 0, built: 0 }; this.powers = { mortar: 0, air: 0 };
     this.sectors = SECTORS.map((s) => ({ ...s, p: 0, own: false, contested: false })); this.nests = NESTS.map((n, i) => this.makeNest(n, i));
     this.hq = map.hq; this.hq.maxHp = this.hq.hp = 4200 * (1 + 0.2 * (pk.hq || 0)); this.hq.level = 0; this.hq.cd = 0; this.hqGun = mesh('technical_turret'); this.hqGun.position.set(HQ.x - 5.5, 1.6, HQ.z + 6); this.scene.add(this.hqGun);
-    this.crowd = {}; for (const z of Object.values(ZOMBIES)) this.crowd[z.ch] = new CrowdType(this.scene, z.ch, z.heavy ? 90 : 420); for (const u of Object.values(UNITS)) if (u.ch) this.crowd[u.ch] = new CrowdType(this.scene, u.ch, 90); for (const u of Object.values(BANDITS)) if (u.ch) this.crowd[u.ch] = new CrowdType(this.scene, u.ch, 130);
+    this.crowd = {}; for (const z of Object.values(ZOMBIES)) this.crowd[z.ch] = new CrowdType(this.scene, z.ch, z.heavy ? 90 : 640); for (const u of Object.values(UNITS)) if (u.ch) this.crowd[u.ch] = new CrowdType(this.scene, u.ch, 90); this.crowd.c_sci = new CrowdType(this.scene, 'c_sci', 20); for (const u of Object.values(BANDITS)) if (u.ch) this.crowd[u.ch] = new CrowdType(this.scene, u.ch, 130);
     this.head = new Int32Array(GN * GN).fill(-1); this.next = new Int32Array(2400); this.cratePool = new Pool(this.scene, 'crate', 32); this.crates = []; this.rockets = new Pool(this.scene, 'rocket', 60); this.bombs = new Pool(this.scene, 'bomb', 30); this.shells = new Pool(this.scene, 'mortar', 30);
     this.wave = 0; this.nextWave = 1e9; this.flowT = 0; this.flowN = 0; this.phase = 'intro'; this.combo = { n: 0, t: 0 }; this.artyKills = 0; this.noiseCd = 0; this.danger = 0; this.lastAlert = { x: HQ.x, z: HQ.z };
     for (let i = 0; i < 10; i++) this.dropCrate();
-    this.bandits = []; this.populate(); this.initFrontier(); this.computeFlow(); this.nav.work(400);
+    this.bandits = []; this.populate(); this.initFrontier(); this.initIndustry(); this.computeFlow(); this.nav.work(400);
   }
   emit(k, ...a) { (this.on[k] || []).forEach((f) => f(...a)); }
   listen(k, f) { (this.on[k] ||= []).push(f); }
@@ -33,12 +33,12 @@ export class Game {
   sfx(n, x, z, o) { this.audio?.play(n, x, z, o); }
 
   // ---------- creación ----------
-  makeNest(n, i) { const m = mesh('nest'); m.position.set(n.x, 0, n.z); this.scene.add(m); this.nav.rect(n.x, n.z, 9, 9, 1, true, 200 + i); const main = i === NESTS.length - 1, H = (main ? 15000 : 10000) * this.diff.hp; return { ...n, i, id: 200 + i, mesh: m, hp: H, maxHp: H, alive: true, cd: 6, r: 5, nest: true, pulse: rnd() * 6 }; }
+  makeNest(n, i) { const m = mesh('nest'); m.position.set(n.x, 0, n.z); this.scene.add(m); const main = !!n.mother, far = i > 3; this.nav.rect(n.x, n.z, main ? 11 : 9, main ? 11 : 9, 1, true, 900 + i); const H = (main ? 15000 : 10000) * this.diff.hp; return { ...n, i, far, big: main ? 1.32 : 1, bio: biomeAt(n.x, n.z), id: 900 + i, mesh: m, hp: H, maxHp: H, alive: true, cd: 6, r: 5, nest: true, pulse: rnd() * 6 }; }
   populate() {
     const put = (x, z, n, r, mix) => { for (let i = 0; i < n; i++) { const a = rnd() * TAU, d = Math.sqrt(rnd()) * r, p = this.nav.free(x + Math.cos(a) * d, z + Math.sin(a) * d, 6); this.zed(pick(mix), p[0], p[1], false); } };
     const c = ['man', 'woman', 'man', 'woman', 'man', 'runner'], k = this.diff.horde;
     put(30, 68, 13 * k, 12, c); put(-46, 98, 34 * k, 13, [...c, 'bloat']); put(92, 6, 30 * k, 14, [...c, 'runner']); put(-58, 22, 48 * k, 14, [...c, 'bloat', 'runner']); put(22, -50, 60 * k, 15, [...c, 'scream', 'bloat', 'runner']);
-    for (const n of this.nests) { put(n.x, n.z, 42 * k, 17, [...c, 'runner', 'bloat']); this.zed('brute', n.x + 9, n.z + 9, false); } this.zed('brute', 26, -46, false); this.zed('scream', -60, 28, false);
+    for (const n of this.nests) if (!n.far) { put(n.x, n.z, 42 * k, 17, [...c, 'runner', 'bloat']); this.zed('brute', n.x + 9, n.z + 9, false); } this.zed('brute', 26, -46, false); this.zed('scream', -60, 28, false);
     put(-94, 80, 8, 10, c); put(10, 104, 8, 12, c); put(96, -28, 10, 12, c); put(-50, -46, 9, 12, c); put(24, 20, 10, 10, c);
     put(206, 12, 24 * k, 13, [...c, 'runner']); put(34, 236, 30 * k, 15, [...c, 'bloat']); put(-196, 84, 46 * k, 17, [...c, 'runner', 'bloat', 'scream']); for (const [x, z] of this.map.hamlets) put(x, z, 7, 13, c);
   }
@@ -58,18 +58,18 @@ export class Game {
   addMember(s, i) { const o = this.slot(s, i), hp = s.d.hp * this.mod.hp * (1 + s.rank * 0.15); s.members.push({ i, x: s.x + o[0] * 0.5, z: s.z + o[1] * 0.5, y: 0, yaw: s.yaw, hp, maxHp: hp, an: new Anim(s.d.ch, 'idle'), cd: rnd(), fl: 0, fire: 0, tgt: null }); }
   slot(s, i) { const n = s.d.n, a = i / n * TAU + s.id, r = i === 0 && n > 3 ? 0 : 1.75 + (i % 2) * 0.5; return [Math.cos(a) * r, Math.sin(a) * r]; }
   zed(type, x, z, hunt = true) {
-    if (this.zeds.length > 860) return null; const d = ZOMBIES[type]; const h = 0.92 + rnd() * 0.16, t = d.heavy ? 1 : 0.75 + rnd() * 0.5, w = rnd() - 0.5;
-    const o = { type, d, x, z, y: 0, yaw: rnd() * TAU, hp: d.hp * this.diff.hp * (1 + this.wave * 0.06), sp: d.speed * (0.85 + rnd() * 0.3), hunt, an: new Anim(d.ch, hunt ? d.clip : 'idle'), cd: rnd(), think: rnd() * 0.3, dx: 0, dz: 0, tgt: null, fl: 0, burn: 0, rage: 0, s: h * SC, r: t * (1 + w * 0.2), g: t, b: t * (1 - w * 0.25), hx: x, hz: z, sc: 5 + rnd() * 8, dead: false, kx: 0, kz: 0 };
+    if (this.zeds.length > 1300) return null; const d = ZOMBIES[type]; const h = 0.92 + rnd() * 0.16, t = d.heavy ? 1 : 0.75 + rnd() * 0.5, w = rnd() - 0.5;
+    const o = { type, d, x, z, y: 0, yaw: rnd() * TAU, hp: d.hp * this.diff.hp * (1 + this.wave * 0.045 + (this.evo || 0) * 0.6) * (this.tech?.antigeno ? 0.82 : 1), sp: d.speed * (0.85 + rnd() * 0.3), hunt, an: new Anim(d.ch, hunt ? d.clip : 'idle'), cd: rnd(), think: rnd() * 0.3, dx: 0, dz: 0, tgt: null, fl: 0, burn: 0, rage: 0, s: h * SC, r: t * (1 + w * 0.2), g: t, b: t * (1 - w * 0.25), hx: x, hz: z, sc: 5 + rnd() * 8, dead: false, kx: 0, kz: 0 };
     o.max = o.hp; o.an.speed = d.clip === 'run' ? 1.1 : 1.05 + rnd() * 0.25; this.zeds.push(o); return o;
   }
-  dropCrate(x, z) { if (this.crates.length >= 28) return; let p; if (x === undefined) { do p = rnd() < 0.5 ? [(rnd() - 0.5) * 230, (rnd() - 0.5) * 230] : [(rnd() - 0.5) * 530, (rnd() - 0.5) * 530]; while (Math.hypot(p[0] - HQ.x, p[1] - HQ.z) < 30 || this.nav.isBlocked(...p)); } else p = this.nav.free(x, z); const used = new Set(this.crates.map((c) => c.i)); let i = 0; while (used.has(i)) i++; this.cratePool.m.count = Math.max(this.cratePool.m.count, i + 1); this.cratePool.set(i, p[0], 0, p[1], rnd() * 6, 1.4); this.crates.push({ i, x: p[0], z: p[1], v: 45 + (rnd() * 5 | 0) * 10 }); }
+  dropCrate(x, z) { if (this.crates.length >= 28) return; let p; if (x === undefined) { do p = rnd() < 0.5 ? [(rnd() - 0.5) * 230, (rnd() - 0.5) * 230] : [(rnd() - 0.5) * (rnd() < 0.5 ? 530 : 1080), (rnd() - 0.5) * (rnd() < 0.5 ? 530 : 1080)]; while (Math.hypot(p[0] - HQ.x, p[1] - HQ.z) < 30 || this.nav.isBlocked(...p)); } else p = this.nav.free(x, z); const used = new Set(this.crates.map((c) => c.i)); let i = 0; while (used.has(i)) i++; this.cratePool.m.count = Math.max(this.cratePool.m.count, i + 1); this.cratePool.set(i, p[0], 0, p[1], rnd() * 6, 1.4); this.crates.push({ i, x: p[0], z: p[1], v: 45 + (rnd() * 5 | 0) * 10 }); }
 
   // ---------- consultas ----------
-  get popCap() { return 9 + this.mod.pop + this.sectors.filter((s) => s.own).length * 2 + [0, 2, 5][this.hq.level]; }
+  get popCap() { return 9 + this.mod.pop + this.sectors.filter((s) => s.own).length * 2 + [0, 2, 5][this.hq.level] + Math.floor((this.people || 0) / 5); }
   get pop() { return this.squads.reduce((a, s) => a + s.d.pop, 0) + this.queue.reduce((a, q) => a + UNITS[q.type].pop, 0); }
   get income() { return (1.7 + this.mod.income + this.sectors.reduce((a, s) => a + (s.own ? s.income : 0), 0)) * (this.short ? 0.35 : 1); }
   has(sector) { return !sector || this.sectors.some((s) => s.id === sector && s.own); }
-  cost(type) { return Math.round(UNITS[type].cost * (type === 'turret' ? this.mod.turretCost : 1)); }
+  cost(type) { return Math.round(UNITS[type].cost * (type === 'turret' ? this.mod.turretCost * (1 + 0.07 * this.squads.filter((s) => s.type === 'turret' && !s.mine).length) : 1)); }
   hash() { const h = this.head, nx = this.next; h.fill(-1); this.zeds.forEach((z, i) => { const c = Math.max(0, Math.min(GN - 1, (z.x + HALF) / G | 0)) + GN * Math.max(0, Math.min(GN - 1, (z.z + HALF) / G | 0)); z.c = c; nx[i] = h[c]; h[c] = i; }); }
   near(x, z, r, f) {
     const a0 = Math.max(0, (x - r + HALF) / G | 0), a1 = Math.min(GN - 1, (x + r + HALF) / G | 0), b0 = Math.max(0, (z - r + HALF) / G | 0), b1 = Math.min(GN - 1, (z + r + HALF) / G | 0), R = r * r;
@@ -77,7 +77,7 @@ export class Game {
   }
   count(x, z, r) { let n = 0; this.near(x, z, r, () => n++); return n; }
   rectDist(b, x, z) { return Math.hypot(Math.max(0, Math.abs(x - b.x) - b.w / 2), Math.max(0, Math.abs(z - b.z) - b.d / 2)); }
-  range(s) { return s.d.range * (s.d.arty ? 1 : this.mod.range * (s.garrison ? 1.35 : 1) * (1 + s.rank * 0.05)); }
+  range(s) { return s.d.range * (s.d.arty ? 1 : this.mod.range * (s.garrison ? 1.35 : 1) * (1 + s.rank * 0.05) * this.sightMul(s)); }
   strength(s) { return s.veh ? s.hp / s.maxHp : s.members.reduce((a, m) => a + m.hp, 0) / (s.d.n * s.d.hp * this.mod.hp * (1 + s.rank * 0.15)); }
 
   // ---------- órdenes ----------
@@ -106,8 +106,8 @@ export class Game {
     this.supply -= c; this.queue.push({ type, t: d.time, max: d.time }); this.sfx('click'); return true;
   }
   cancel(i) { const q = this.queue[i]; if (q) { this.supply += this.cost(q.type); this.queue.splice(i, 1); } }
-  canPlace(x, z) { return !this.nav.isBlocked(x, z) && (Math.hypot(x - HQ.x, z - HQ.z) < 46 || this.sectors.some((s) => s.own && Math.hypot(x - s.x, z - s.z) < 28)); }
-  place(x, z) { const c = this.cost('turret'); if (this.supply < c) return this.emit('deny', 'Faltan suministros'), false; if (!this.canPlace(x, z)) return this.emit('deny', 'Solo cerca de tu base o de un sector tuyo'), false; this.supply -= c; const s = this.squad('turret', x, z, 3.9); this.nav.rect(x, z, 2, 2, 2, false, 5000 + s.id); this.fx.dust(x, z, 8, 1.4); this.sfx('build', x, z); this.emit('placed', s); return true; }
+  canPlace(x, z) { return !this.nav.isBlocked(x, z) && (Math.hypot(x - HQ.x, z - HQ.z) < 46 || this.sectors.some((s) => s.own && Math.hypot(x - s.x, z - s.z) < 28) || [...this.sites, this.map.pad].some((s) => Math.hypot(x - s.x, z - s.z) < 28)); }
+  place(x, z) { const c = this.cost('turret'); if (this.supply < c) return this.emit('deny', 'Faltan suministros'), false; if (!this.canPlace(x, z)) return this.emit('deny', 'Solo cerca de tu base, una mina o un sector tuyo'), false; this.supply -= c; const s = this.squad('turret', x, z, 3.9); this.nav.rect(x, z, 2, 2, 2, false, 5000 + s.id); this.fx.dust(x, z, 8, 1.4); this.sfx('build', x, z); this.emit('placed', s); return true; }
   upgradeHQ() { const l = HQ_LEVELS[this.hq.level]; if (!l) return false; if (this.supply < l.cost) return this.emit('deny', 'Faltan suministros'), false; this.supply -= l.cost; this.hq.level++; this.hq.maxHp *= 1.35; this.hq.hp = this.hq.maxHp; if (this.hq.level === 2) this.mod.reload *= 0.8; this.sfx('build', HQ.x, HQ.z); this.fx.dust(HQ.x, HQ.z, 20, 4); this.emit('toast', `Base mejorada a nivel ${this.hq.level + 1}`, 'good'); return true; }
   power(id, x, z) {
     const p = POWERS[id]; if (this.powers[id] > 0 || !this.has(p.req)) return false; this.powers[id] = p.cd * this.mod.powerCd; this.emit('power', id);
@@ -121,7 +121,7 @@ export class Game {
   noise(x, z, r) { this.near(x, z, r, (q) => { if (!q.hunt) { q.hunt = true; q.think = rnd() * 0.8; } }); }
   hitZed(q, dmg, s, kx = 0, kz = 0) { if (q.dead) return; q.hp -= dmg; q.fl = 0.6; q.hunt = true; if (!q.d.heavy) { q.kx += kx; q.kz += kz; } if (q.hp <= 0) this.killZed(q, s); }
   killZed(q, s, blast) {
-    if (q.dead) return; if (q.d.veh) return this.killRaider(q, s); q.dead = true; const d = q.d; this.stats.kills++; this.supply += d.sup * 0.4; this.addXp(d.xp); if (s && s.alive) { s.kills += d.heavy ? 8 : 1; const need = [25, 70, 150][s.rank]; if (need && s.kills >= need && !s.d.arty && !s.d.fixed) this.promote(s); }
+    if (q.dead) return; if (q.d.veh) return this.killRaider(q, s); q.dead = true; const d = q.d; this.stats.kills++; this.supply += d.sup * 0.4 / (1 + this.wave * 0.09) * (BIOMES[q.bio]?.sup || 1); this.addXp(d.xp); if (s && s.alive) { s.kills += d.heavy ? 8 : 1; const need = [25, 70, 150][s.rank]; if (need && s.kills >= need && !s.d.arty && !s.d.fixed) this.promote(s); }
     if (this.blast) { this.combo.n++; this.combo.t = 0.9; } this.ground.blood(q.x, q.z, d.heavy ? 2.6 : 0.9 + rnd() * 0.7); this.fx.bloodHit(q.x, 1.4, q.z, d.heavy ? 2.4 : 1.3);
     if (this.mod.chain && q.burn > 0) this.near(q.x, q.z, 3.4, (o) => { if (o !== q) { o.burn = 3; } });
     if (d.gas) { this.gas.push({ x: q.x, z: q.z, r: 5, t: 7, cd: 0 }); this.sfx('gas', q.x, q.z); this.near(q.x, q.z, 3, (o) => { if (o !== q) o.hp -= 30; }); for (let i = 0; i < 6; i++) this.fx.bloodHit(q.x + rnd() * 2 - 1, 1 + rnd(), q.z + rnd() * 2 - 1, 2); }
@@ -134,10 +134,10 @@ export class Game {
   take(c) { this.cards[c.id] = (this.cards[c.id] || 0) + 1; c.f(this.mod, this); this.pending = Math.max(0, this.pending - 1); this.sfx('card'); }
   healAll() { for (const s of this.squads) { if (s.veh) { const m = s.d.hp * this.mod.vehHp * 1.12 ** s.rank; s.maxHp = m; s.hp = m; } else for (const m of s.members) { m.maxHp = s.d.hp * this.mod.hp * 1.12 ** s.rank; m.hp = m.maxHp; } } }
   hurtSquad(s, m, dmg) {
-    if (!s.alive) return; s.hurt = 1; if (s.convoy) this.convoyHit(s); if (!s.sel || rnd() < 0.05) this.alert(s.x, s.z, s);
+    if (!s.alive) return; s.hurt = 1; dmg *= this.gearHurt(s); if (s.convoy) this.convoyHit(s); if (!s.sel || rnd() < 0.05) this.alert(s.x, s.z, s);
     if (s.veh) { s.hp -= dmg * (s.type === 'apc' ? 0.7 : 1); if (s.hp <= 0) this.wreck(s); return; }
     m ||= pick(s.members); if (!m) return; m.hp -= dmg; m.fl = 0.6; this.fx.bloodHit(m.x, m.y + 1.5, m.z, 0.8);
-    if (m.hp <= 0) { s.members.splice(s.members.indexOf(m), 1); m.dead = true; m.t = 0; m.vy = 0; m.s = SC; m.d = s.d; m.r = m.g = m.b = 1; m.an.play('die_a'); this.corpses.push(m); this.ground.blood(m.x, m.z, 1.2); this.stats.lost++; this.sfx('man_down', m.x, m.z); if (!s.members.length) this.dropSquad(s); }
+    if (m.hp <= 0) { s.members.splice(s.members.indexOf(m), 1); m.dead = true; m.t = 0; m.vy = 0; m.s = SC; m.d = s.d; m.r = m.g = m.b = 1; m.an.play('die_a'); this.corpses.push(m); this.ground.blood(m.x, m.z, 1.2); if (s.d.civil) this.civilDown(s); else this.stats.lost++; this.sfx('man_down', m.x, m.z); if (!s.members.length) this.dropSquad(s); }
   }
   dropSquad(s) { s.alive = false; s.sel = false; if (s.garrison) s.garrison.squads = s.garrison.squads.filter((q) => q !== s); this.squads.splice(this.squads.indexOf(s), 1); if (s.d.npc) { if (s.type === 'truck') this.convoyLoss(s); } else this.emit('lost', s); }
   wreck(s) { const { x, z } = s; this.dropSquad(s); if (s.marker) s.marker.t = 0; if (s.d.fixed) this.nav.clear(5000 + s.id); this.explode(x, z, 5, 90, { medium: 0.8 }); if (s.turret) { s.obj.remove(s.turret); } s.obj.traverse((o) => { if (o.isMesh) { o.material = this.burnt ||= new THREE.MeshLambertMaterial({ color: 0x1c1815 }); } }); this.fx.burn(x, z, 26, 1.5, 0.8); this.after(40, () => this.scene.remove(s.obj)); if (!s.d.npc) this.stats.lost++; }
@@ -148,7 +148,7 @@ export class Game {
     this.blast = false; if (o.arty) { this.stats.arty += kills; if (this.mod.reaper) { this.artyKills += kills; while (this.artyKills >= 40) { this.artyKills -= 40; for (const s of this.squads) if (s.d.arty) s.reload = Math.max(0, s.reload - 10); } } }
     const ff = o.ff ?? 0.45; for (const s of [...this.squads]) { if (s.garrison) continue; if (s.veh) { const d = Math.hypot(s.x - x, s.z - z); if (d < r + 1.5) this.hurtSquad(s, null, dmg * ff * (1 - d / (r + 1.6))); } else for (const m of [...s.members]) { const d = Math.hypot(m.x - x, m.z - z); if (d < r) this.hurtSquad(s, m, dmg * ff * 0.6 * (1 - d / r)); } }
     for (const n of this.nests) if (n.alive) { const d = Math.max(0, Math.hypot(n.x - x, n.z - z) - 4); if (d < r) this.hurtNest(n, dmg * (1 - d / r * 0.7) * (r > 12 ? 0.75 : 1)); }
-    for (const b of this.map.buildings) { if (!b.alive || b === this.hq) continue; const d = this.rectDist(b, x, z); if (d < r) this.damageBuilding(b, dmg * (1 - d / r * 0.75) * (r > 12 ? 1.9 : 0.5)); }
+    for (const b of this.map.buildings) { if (!b.alive || b === this.hq || b.ind) continue; const d = this.rectDist(b, x, z); if (d < r) this.damageBuilding(b, dmg * (1 - d / r * 0.75) * (r > 12 ? 1.9 : 0.5)); }
     for (const w of this.map.walls) if (w.alive && Math.hypot(w.x - x, w.z - z) < r * 0.8 + 1.5) { this.map.breakWall(w); this.fx.debris(w.x, w.z, 3, 0.6); }
     for (const p of this.map.props) if (p.alive && Math.hypot(p.x - x, p.z - z) < r * 0.85) this.breakProp(p, x, z, r);
     this.ground.scorch(x, z, r * 0.95, 0.85); if (r > 3) this.ground.crater(x, z, r > 12 ? r * 0.46 : r * 0.5); this.noise(x, z, r * 5 + 14);
@@ -164,19 +164,21 @@ export class Game {
     if (!b.alive) return; const was = b.hp; if (this.map.hurtBuilding(b, dmg)) { this.fx.collapse(b.x, b.z, b.w, b.d, b.h || 4); this.sfx('collapse', b.x, b.z, { far: true }); if (this.stage.onScreen(b.x, b.z, 1.3)) this.stage.shake += 0.7; for (const s of [...b.squads]) { this.leave(s); for (const m of [...s.members]) if (rnd() < 0.6) this.hurtSquad(s, m, 999); } b.squads = []; this.near(b.x, b.z, Math.max(b.w, b.d) * 0.62, (q) => this.killZed(q)); this.emit('collapse', b); }
     else if (b.squads.length && was > b.maxHp * 0.35 && b.hp <= b.maxHp * 0.35) this.emit('toast', '¡El edificio está a punto de caer!', 'bad');
   }
-  hurtNest(n, dmg) { if (!n.alive) return; n.hp -= dmg; n.fl = 1; n.hitT = this.t; this.wakeNest(n); if (n.hp > 0) return; n.alive = false; this.stats.nests++; this.scene.remove(n.mesh); const m = mesh('nest_dead'); m.position.set(n.x, 0, n.z); this.scene.add(m); this.nav.clear(n.id); this.fx.huge(n.x, n.z, 0.62); this.stage.shake += 1; this.sfx('nest_die', n.x, n.z, { far: true }); this.near(n.x, n.z, 20, (q) => this.killZed(q)); this.supply += 150; this.addXp(40); this.emit('nest', n, this.nests.filter((q) => q.alive).length); if (!this.nests.some((q) => q.alive)) this.startTide(); }
-  wakeNest(n) { if (n.woke && this.t - n.woke < 22) return; n.woke = this.t; this.spawnPack(n.x, n.z, (20 + this.wave * 2) * this.diff.horde, 7); this.noise(n.x, n.z, 34); this.sfx('scream', n.x, n.z); }
+  hurtNest(n, dmg) { if (!n.alive) return; n.hp -= dmg; n.fl = 1; n.hitT = this.t; this.wakeNest(n); if (n.hp > 0) return; this.stats.nests++; this.fallNest(n); this.fx.huge(n.x, n.z, 0.62); this.stage.shake += 1; this.sfx('nest_die', n.x, n.z, { far: true }); this.near(n.x, n.z, 20, (q) => this.killZed(q)); this.supply += 150; this.addXp(n.mother ? 80 : 40); if (n.mother) this.samples[n.mother] = 1; this.emit('nest', n, this.nests.filter((q) => q.alive && q.mother).length); }
+  fallNest(n) { n.alive = false; this.scene.remove(n.mesh); const m = mesh('nest_dead'); m.position.set(n.x, 0, n.z); m.scale.setScalar(n.big); this.scene.add(m); this.nav.clear(n.id); }
+  refund(type) { this.supply += this.cost(type); }
+  wakeNest(n) { if (n.woke && this.t - n.woke < 22) return; n.woke = this.t; this.spawnPack(n.x, n.z, Math.min(60, 20 + this.wave * 2) * this.diff.horde * BIOMES[n.bio].horde, 7); this.noise(n.x, n.z, 34); this.sfx('scream', n.x, n.z); }
 
   // ---------- hordas ----------
-  mix() { const w = this.wave, m = ['man', 'man', 'man', 'woman', 'woman', 'man', 'woman']; if (w >= 1) m.push('runner'); if (w >= 2) m.push('bloat', 'runner'); if (w >= 4) m.push('runner', 'scream'); if (w >= 6) m.push('bloat', 'runner'); return m; }
-  spawnPack(x, z, n, r = 9) { const m = this.mix(); for (let i = 0; i < n; i++) { const a = rnd() * TAU, d = 5 + Math.sqrt(rnd()) * r, p = this.nav.free(x + Math.cos(a) * d, z + Math.sin(a) * d, 8); const q = this.zed(pick(m), p[0], p[1]); if (q && i % 2) q.siege = true; } }
+  mix(b) { const w = this.wave, m = ['man', 'man', 'man', 'woman', 'woman', 'man', 'woman']; if (w >= 1) m.push('runner'); if (w >= 2) m.push('bloat', 'runner'); if (w >= 4) m.push('runner', 'scream'); if (w >= 6) m.push('bloat', 'runner'); if (b === 'selva') m.push('runner', 'runner', 'bloat'); return m; }
+  spawnPack(x, z, n, r = 9) { const m = this.mix(biomeAt(x, z)); for (let i = 0; i < n; i++) { const a = rnd() * TAU, d = 5 + Math.sqrt(rnd()) * r, p = this.nav.free(x + Math.cos(a) * d, z + Math.sin(a) * d, 8); const q = this.zed(pick(m), p[0], p[1]); if (q && i % 2) q.siege = true; } }
   startWaves(t = 45) { if (this.phase === 'intro') { this.phase = 'war'; this.nextWave = this.t + t; } }
   launchWave() {
-    this.wave++; const w = this.wave, alive = this.nests.filter((n) => n.alive), size = Math.min(230, (30 + w * 15 + w * w * 0.8) * this.diff.horde), near = [...alive].sort((a, b) => Math.hypot(a.x - HQ.x, a.z - HQ.z) - Math.hypot(b.x - HQ.x, b.z - HQ.z)).slice(0, w < 5 ? 2 : 3), src = w < 3 ? [pick(near)] : w % 4 === 0 ? alive : [pick(near), pick(near)]; if (!alive.length) return;
-    src.forEach((n) => { const k = size / src.length, waves = Math.ceil(k / 22); for (let i = 0; i < waves; i++) this.after(i * 2.2, () => this.spawnPack(n.x, n.z, k / waves, 9)); if (w >= 3) this.after(1, () => { for (let i = 0; i < Math.ceil((w - 2) / 3 / src.length); i++) this.zed('brute', n.x + 9, n.z + 8); }); });
-    this.nextWave = this.t + Math.max(80, 104 - w * 1.4) * this.diff.gap; this.sfx('horn', undefined, undefined, { v: 0.9 }); this.emit('wave', w, Math.round(size), src);
+    this.wave++; const w = this.wave, alive = this.nests.filter((n) => n.alive), size = Math.min(380, (30 + w * 13 + Math.min(200, w * w * 0.7)) * (1 + this.evo * 0.5) * this.diff.horde), near = [...alive].sort((a, b) => Math.hypot(a.x - HQ.x, a.z - HQ.z) - Math.hypot(b.x - HQ.x, b.z - HQ.z)).slice(0, w < 5 ? 2 : 3), src = w < 3 ? [pick(near)] : w % 4 === 0 ? near : [pick(near), pick(near)]; if (!alive.length) { this.wave--; this.nextWave = this.t + 60; return; } const out = new Map(src.map((n) => { const D = Math.hypot(n.x - HQ.x, n.z - HQ.z), k = Math.min(1, 270 / D); return [n, this.nav.free(HQ.x + (n.x - HQ.x) * k, HQ.z + (n.z - HQ.z) * k, 20)]; }));
+    src.forEach((n) => { const k = size / src.length * BIOMES[n.bio].horde, [X, Z] = out.get(n), waves = Math.ceil(k / 22); for (let i = 0; i < waves; i++) this.after(i * 2.2, () => this.spawnPack(X, Z, k / waves, 9)); if (w >= 3) this.after(1, () => { for (let i = 0; i < Math.min(5, Math.ceil((w - 2) / 3 / src.length)); i++) this.zed('brute', X + 9, Z + 8); }); });
+    this.nextWave = this.t + Math.max(88, 112 - w * 1.2) * this.diff.gap; this.sfx('horn', undefined, undefined, { v: 0.9 }); this.emit('wave', w, Math.round(size), src);
   }
-  startTide() { this.phase = 'tide'; this.tideEnd = this.t + 95; this.nextWave = 1e9; this.emit('tide'); this.sfx('horn'); const E = [[-60, 90], [-20, -50], [96, -92], [230, -10], [246, 190], [70, 240]]; for (let k = 0; k < 11; k++) this.after(3 + k * 7.6, () => { for (let j = 0; j < 2; j++) { const [x, z] = E[(k + j * 3) % 6]; this.spawnPack(x, z, 30 * this.diff.horde, 10); if (k % 2) this.zed('brute', x, z); } }); }
+  startTide() { this.phase = 'tide'; const id = this.tideId = this.uid++; this.tideEnd = this.t + LAUNCH; this.nextWave = 1e9; this.emit('tide'); this.sfx('horn'); const E = [[-90, 110], [-30, -70], [96, -112], [250, 0], [244, 206], [60, 332]].map(([x, z]) => this.nav.free(x, z, 20)); for (let k = 0; k < 18; k++) this.after(3 + k * 7.6, () => { if (this.tideId !== id || this.over) return; for (let j = 0; j < 2; j++) { const [x, z] = E[(k + j * 3) % 6]; this.spawnPack(x, z, (36 + this.evo * 34) * this.diff.horde, 10); if (k % 2) this.zed('brute', x, z); } }); }
   finish(win) { if (this.over) return; this.over = win ? 'win' : 'lose'; const nests = this.stats.nests, m = Math.round(((this.stats.kills / 250) + nests * 3 + (win ? 10 : 0) + this.wave * 0.5) * this.diff.medal); this.medals = Math.max(1, m); this.sfx(win ? 'win' : 'lose'); if (win) { for (const q of [...this.zeds]) this.killZed(q); } else { this.explode(HQ.x, HQ.z, 20, 900, { huge: 0.8 }); } this.after(win ? 3.5 : 4, () => this.emit('end', win)); }
 
   // ---------- paso ----------
@@ -184,10 +186,10 @@ export class Game {
     if (this.slow > 0) { this.slow -= raw; this.scale += (0.22 - this.scale) * Math.min(1, raw * 14); } else this.scale += (1 - this.scale) * Math.min(1, raw * 5);
     const dt = Math.min(0.05, raw) * this.scale; this.dt = dt; this.t += dt; this.fr = (this.fr || 0) + 1; this.zeds = this.zeds.filter((z) => !z.dead); this.hash(); this.nav.work(2.5);
     for (let i = this.timers.length - 1; i >= 0; i--) { const t = this.timers[i]; if ((t.t -= dt) <= 0) { this.timers.splice(i, 1); t.f(); } }
-    this.flowT -= dt; if (this.flowT <= 0) { this.flowT = 0.9; this.computeFlow(); }
-    if (!this.over) { this.supply += this.income * dt; for (const k in this.powers) this.powers[k] = Math.max(0, this.powers[k] - dt); this.stepQueue(dt); this.stepStock(dt); if (this.t >= this.nextWave) this.launchWave(); if (this.phase === 'tide' && this.t > this.tideEnd) this.finish(true); if (this.endless) this.wave = Math.max(this.wave, 0); }
-    if (this.combo.t > 0) { this.combo.t -= dt; if (this.combo.t <= 0) { const n = this.combo.n; if (n >= 12) { const bonus = Math.round(n * 0.5); this.supply += bonus; this.stats.best = Math.max(this.stats.best, n); this.emit('combo', n, bonus); } this.combo.n = 0; } }
-    for (const s of [...this.squads]) if (s.alive) (s.veh ? this.stepVeh(s, dt) : this.stepInf(s, dt));
+    this.flowT -= dt; if (this.flowT <= 0) { this.flowT = 1.4; this.computeFlow(); }
+    if (!this.over) { this.supply += this.income * dt; for (const k in this.powers) this.powers[k] = Math.max(0, this.powers[k] - dt); this.stepQueue(dt); this.stepStock(dt); if (this.t >= this.nextWave) this.launchWave(); this.stepIndustry(dt); }
+    if (this.combo.t > 0) { this.combo.t -= dt; if (this.combo.t <= 0) { const n = this.combo.n; if (n >= 12) { const bonus = Math.min(40, Math.round(n * 0.5)); this.supply += bonus; this.stats.best = Math.max(this.stats.best, n); this.emit('combo', n, bonus); } this.combo.n = 0; } }
+    for (const s of [...this.squads]) if (s.alive) (s.veh ? this.stepVeh(s, dt) : s.d.civil ? this.stepCivil(s, dt) : this.stepInf(s, dt));
     this.stepHQ(dt); this.stepSectors(dt); this.stepNests(dt); let near = 0; this.stepBands(dt); this.stepConvoy(dt); this.stepFog(dt);
     // los que están lejos de la cámara se simulan a saltos: los dormidos uno de cada 8 fotogramas, los que cazan uno de cada 2
     const cam = this.stage.target, reach = this.stage.reach, fr = this.fr; for (let i = 0; i < this.zeds.length; i++) { const z = this.zeds[i]; if (z.dead) continue; const off = Math.hypot(z.x - cam.x, z.z - cam.z) > reach; z.off = off; if (z.d.bandit) { this.stepBandit(z, dt); if (z.tgt) near += 2; continue; } if (off) { const k = z.hunt || z.burn > 0 ? 1 : 7; if (((fr + i) & k) !== 0) { if (z.tgt) near++; continue; } this.stepZed(z, dt * (k + 1)); } else this.stepZed(z, dt); if (z.tgt) near++; } this.danger += (Math.min(1, near / 45) - this.danger) * Math.min(1, dt * 0.8);
@@ -198,25 +200,27 @@ export class Game {
   }
   computeFlow() {
     const src = [], ring = (b, cost) => { for (let x = b.x - b.w / 2 - 1; x <= b.x + b.w / 2 + 1; x += CELL) for (const z of [b.z - b.d / 2 - 1, b.z + b.d / 2 + 1]) add(x, z, cost); for (let z = b.z - b.d / 2 - 1; z <= b.z + b.d / 2 + 1; z += CELL) for (const x of [b.x - b.w / 2 - 1, b.x + b.w / 2 + 1]) add(x, z, cost); }, add = (x, z, cost) => { const i = this.nav.i(x, z); if (this.nav.block[i] !== 1) src.push({ i, cost, id: 1 }); };
-    const done = new Set(); for (const s of this.squads) { if (s.garrison) { if (!done.has(s.garrison)) { done.add(s.garrison); ring(s.garrison, 0); } } else add(s.x, s.z, 0); } if (this.hq.alive) ring(this.hq, 0);
-    if (this.flowN++ % 4 === 0 && this.hq.alive) { const all = src.splice(0); ring(this.hq, 0); this.nav.request('siege', src.splice(0)); src.push(...all); }
+    const done = new Set(); for (const s of this.squads) { if (s.garrison) { if (!done.has(s.garrison)) { done.add(s.garrison); ring(s.garrison, 0); } } else add(s.x, s.z, 0); } if (this.hq.alive) ring(this.hq, 0); for (const b of this.sites) if (!b.broken) ring(b, b.dep ? 60 : 0);
+    if (this.flowN++ % 4 === 0 && this.hq.alive) { const all = src.splice(0); ring(this.hq, 0); if (this.phase === 'tide') ring(this.map.pad, 0); this.nav.request('siege', src.splice(0)); src.push(...all); }
     for (const s of this.sectors) if (s.own) add(s.x, s.z, 120); this.nav.request('flow', src);
   }
-  stepQueue(dt) { const q = this.queue[0]; if (!q) return; q.t -= dt * (this.short ? 0.5 : 1); if (q.t > 0) return; this.queue.shift(); const s = this.squad(q.type, HQ.x - 10 + rnd() * 3, HQ.z - 12 + rnd() * 3, 3.9); this.move(s, HQ.x - 16 + rnd() * 14, HQ.z - 18 + rnd() * 8); this.sfx('ready'); this.emit('ready', s); }
+  stepQueue(dt) { const q = this.queue[0]; if (!q) return; q.t -= dt * (this.short ? 0.5 : 1); if (q.t > 0) return; this.queue.shift(); const R = this.rally?.own ? this.rally : null, s = this.squad(q.type, (R ? R.x : HQ.x - 10) + rnd() * 3, (R ? R.z : HQ.z - 12) + rnd() * 3, 3.9); this.move(s, (R ? R.x - 6 : HQ.x - 16) + rnd() * 14, (R ? R.z : HQ.z - 18) + rnd() * 8); this.sfx('ready'); this.emit('ready', s); }
   acquire(s, r) {
     const T = []; const g = s.garrison?.id ?? -1, sx = s.x, sz = s.z; this.near(sx, sz, r, (q, d) => { const p = d * (s.d.elite && (q.d.heavy || q.d.scream || q.d.gas) ? 0.1 : q.type === 'runner' ? 0.7 : 1); if (T.length < 7 || p < T[T.length - 1][1]) { T.push([q, p]); T.sort((a, b) => a[1] - b[1]); if (T.length > 7) T.pop(); } });
     const out = []; for (const [q] of T) if (this.nav.los(sx, sz, q.x, q.z, g)) { out.push(q); if (out.length >= 5) break; }
     if (!out.length) for (const n of this.nests) if (n.alive && Math.hypot(n.x - sx, n.z - sz) < r + 3) out.push(n); return out;
   }
   shoot(s, m, q, x, y, z, w = 0.12) {
-    const d = s.d, M = this.mod, dist = Math.hypot(q.x - x, q.z - z), dmg = d.dmg * M.dmg * (1 + s.rank * 0.15) * (s.type === 'turret' ? M.turret : 1), hit = q.nest || rnd() < 0.95 - dist / (this.range(s) * 3.2) - (s.speed > 1 && !s.veh ? 0.2 : 0);
+    const d = s.d, M = this.mod, dist = Math.hypot(q.x - x, q.z - z), dmg = d.dmg * M.dmg * this.gearDmg(s) * (1 + s.rank * 0.15) * (s.type === 'turret' ? M.turret : 1), hit = q.nest || rnd() < 0.95 - dist / (this.range(s) * 3.2) - (s.speed > 1 && !s.veh ? 0.2 : 0);
     const a = Math.atan2(q.x - x, q.z - z), mx = x + Math.sin(a) * 1.1, mz = z + Math.cos(a) * 1.1, ex = q.x + (hit ? 0 : (rnd() - 0.5) * 3), ez = q.z + (hit ? 0 : (rnd() - 0.5) * 3);
-    this.fx.tracer({ x: mx, y, z: mz }, { x: ex, y: hit ? 1.3 : 0.1, z: ez }, s.veh ? [1, 0.62, 0.2] : [1, 0.75, 0.35], w * 1.7, s.veh ? 11 : 8); this.fx.muzzle(mx, y, mz, w * 7); this.noise(x, z, 26);
+    this.fx.tracer({ x: mx, y, z: mz }, { x: ex, y: hit ? 1.3 : 0.1, z: ez }, s.gear?.w === 2 ? [0.4, 0.95, 1] : s.veh ? [1, 0.62, 0.2] : [1, 0.75, 0.35], w * 1.7, s.veh ? 11 : 8); this.fx.muzzle(mx, y, mz, w * 7); this.noise(x, z, 26);
     if (!hit) { if (rnd() < 0.4) this.fx.dust(ex, ez, 1, 0.5); return; }
     if (q.nest) { this.hurtNest(q, dmg * 0.3); if (rnd() < 0.3) this.fx.bloodHit(q.x + rnd() * 5 - 2.5, 2 + rnd() * 2, q.z + 4, 1.6); return; }
     this.fx.bloodHit(q.x, 1.4, q.z, 0.8); if (M.burn && rnd() < M.burn) q.burn = 3; const kb = d.elite ? 5 : 0.5; this.hitZed(q, dmg, s, Math.sin(a) * kb, Math.cos(a) * kb);
     if (d.splash || (M.boom && rnd() < M.boom)) { const r = d.splash || 2.6; this.fx.puff(q.x, 1, q.z, { r: 1, g: 0.75, b: 0.45, s0: 1, s1: r * 1.6, life: 0.4, al: 0.8 }); this.fx.muzzle(q.x, 1, q.z, 2.2); this.near(q.x, q.z, r, (o) => { if (o !== q) this.hitZed(o, dmg * 0.6, s); }); }
   }
+  /** Marcha rápida: sin enemigos cerca y con camino por delante se avanza más deprisa. */
+  march(s, dt) { const a = s.path.length > 1 || (s.path[0] && Math.hypot(s.path[0].x - s.x, s.path[0].z - s.z) > 30), go = a && !s.targets.length && !(s.hurt > 0) && !s.convoy; s.haste = (s.haste || 1) + ((go ? 1.6 : 1) - (s.haste || 1)) * Math.min(1, dt * (go ? 0.7 : 5)); return s.haste; }
   stepMove(s, dt, speed) {
     const p = s.path[0]; if (!p) { s.speed = 0; if (s.state === 'move') { s.state = 'idle'; if (s.goBuilding) this.enter(s, s.goBuilding); } return false; }
     const dx = p.x - s.x, dz = p.z - s.z, d = Math.hypot(dx, dz), v = speed * dt; if (d <= v + 0.05) { s.x = p.x; s.z = p.z; s.path.shift(); } else { s.x += dx / d * v; s.z += dz / d * v; s.want = Math.atan2(dx, dz); } s.speed = speed; return true;
@@ -225,15 +229,15 @@ export class Game {
     const d = s.d, M = this.mod; s.hurt = Math.max(0, s.hurt - dt); s.think -= dt; const R = this.range(s), g = s.garrison;
     if (s.attack) { if (!s.attack.alive) { s.attack = null; s.path = []; } else if (Math.hypot(s.attack.x - s.x, s.attack.z - s.z) < R - 1) s.path = []; }
     if (s.think <= 0) { s.think = 0.28; s.targets = this.acquire(s, R); } else s.targets = s.targets.filter((q) => (q.nest ? q.alive : !q.dead));
-    const lag = s.members.reduce((a, m) => Math.max(a, Math.hypot(m.x - s.x, m.z - s.z)), 0), moving = !g && this.stepMove(s, dt, d.speed * M.speed * (lag > 6 ? 0.45 : 1)); if (!g && s.want !== undefined) s.yaw = angTo(s.yaw, s.want, dt * 6);
+    const lag = s.members.reduce((a, m) => Math.max(a, Math.hypot(m.x - s.x, m.z - s.z)), 0), moving = !g && this.stepMove(s, dt, d.speed * M.speed * this.march(s, dt) * (lag > 6 ? 0.45 : 1)); if (!g && s.want !== undefined) s.yaw = angTo(s.yaw, s.want, dt * 6);
     if (s.d.heal) this.healAround(s, dt); this.reinforce(s, dt); const can = s.targets.length && !(moving && d.still);
     for (const m of s.members) {
       m.fl = Math.max(0, m.fl - dt * 5); let run = false;
-      if (!g) { const o = this.slot(s, m.i), tx = s.x + o[0], tz = s.z + o[1], dx = tx - m.x, dz = tz - m.z, D = Math.hypot(dx, dz); if (D > (moving ? 0.3 : 0.5)) { const v = Math.min(D, d.speed * M.speed * 1.3 * dt), nx = m.x + dx / D * v, nz = m.z + dz / D * v; if (!this.nav.isBlocked(nx, nz) || D > 5) { m.x = nx; m.z = nz; run = true; } else if (!this.nav.isBlocked(nx, m.z)) { m.x = nx; run = true; } else if (!this.nav.isBlocked(m.x, nz)) { m.z = nz; run = true; } if (run) m.yaw = angTo(m.yaw, Math.atan2(dx, dz), dt * 11); } }
+      if (!g) { const o = this.slot(s, m.i), tx = s.x + o[0], tz = s.z + o[1], dx = tx - m.x, dz = tz - m.z, D = Math.hypot(dx, dz); if (D > (moving ? 0.3 : 0.5)) { const v = Math.min(D, d.speed * M.speed * (s.haste || 1) * 1.3 * dt), nx = m.x + dx / D * v, nz = m.z + dz / D * v; if (!this.nav.isBlocked(nx, nz) || D > 5) { m.x = nx; m.z = nz; run = true; } else if (!this.nav.isBlocked(nx, m.z)) { m.x = nx; run = true; } else if (!this.nav.isBlocked(m.x, nz)) { m.z = nz; run = true; } if (run) m.yaw = angTo(m.yaw, Math.atan2(dx, dz), dt * 11); } }
       m.fire = Math.max(0, m.fire - dt); m.cd -= dt;
       if (can && (!run || !d.still)) {
         if (!m.tgt || m.tgt.dead || m.tgt.alive === false || !s.targets.includes(m.tgt)) m.tgt = s.targets[(m.i + (rnd() * 2 | 0)) % s.targets.length]; const q = m.tgt, a = Math.atan2(q.x - m.x, q.z - m.z); if (!run) m.yaw = angTo(m.yaw, a, dt * 12);
-        if (m.cd <= 0) { m.cd = (1 / (d.rate * M.rate * (run ? 0.55 : 1))) * (0.7 + rnd() * 0.6); m.fire = 0.6; if (s.type === 'flame') this.flameShot(s, m, a); else { this.shoot(s, m, q, m.x, m.y + (d.pose && !g ? 0.5 : 1.75), m.z, d.elite ? 0.22 : 0.12); this.sfx(d.elite ? 'sniper' : d.ch === 's_mg' ? 'mg' : 'rifle', m.x, m.z); } }
+        if (m.cd <= 0) { m.cd = (1 / (d.rate * M.rate * (run ? 0.55 : 1) * (s.cold > 0.55 ? 0.72 : 1))) * (0.7 + rnd() * 0.6); m.fire = 0.6; if (s.type === 'flame') this.flameShot(s, m, a); else { this.shoot(s, m, q, m.x, m.y + (d.pose && !g ? 0.5 : 1.75), m.z, d.elite ? 0.22 : 0.12); this.sfx(d.elite ? 'sniper' : d.ch === 's_mg' ? 'mg' : 'rifle', m.x, m.z); } }
       } else m.tgt = null;
       m.an.play(run ? 'run' : m.fire > 0 ? (d.pose && !g ? 'prone' : m.i % 2 && !g ? 'kneel' : 'fire') : d.pose && !g && s.targets.length ? 'prone' : s.healing && s.type === 'medic' ? 'heal' : 'idle'); m.an.step(dt);
     }
@@ -242,16 +246,16 @@ export class Game {
   healAround(s, dt) { s.healing = false; for (const o of this.squads) if (!o.veh && Math.hypot(o.x - s.x, o.z - s.z) < 13) for (const m of o.members) if (m.hp < m.maxHp) { m.hp = Math.min(m.maxHp, m.hp + s.d.heal * dt); s.healing = true; } }
   /** Repone bajas cerca de la base, el hospital, médicos o blindados. */
   reinforce(s, dt) {
-    if (s.d.npc) return; const hosp = this.sectors[1], close = (x, z, r) => Math.hypot(s.x - x, s.z - z) < r, safe = (!this.short && close(HQ.x, HQ.z, 34)) || (hosp.own && close(hosp.x, hosp.z, 24)), sup = safe || this.mod.regen || this.squads.some((o) => (o.d.reinforce || o.type === 'medic') && o !== s && close(o.x, o.z, 14)); if (!sup) return;
+    if (s.d.npc) return; const hosp = this.sectors[1], close = (x, z, r) => Math.hypot(s.x - x, s.z - z) < r, safe = (!this.short && close(HQ.x, HQ.z, 34)) || (hosp.own && close(hosp.x, hosp.z, 24)) || this.sectors.some((q) => q.fwd && q.own && close(q.x, q.z, 26)), sup = safe || this.mod.regen || this.squads.some((o) => (o.d.reinforce || o.type === 'medic') && o !== s && close(o.x, o.z, 14)); if (!sup) return;
     if (safe) for (const m of s.members) m.hp = Math.min(m.maxHp, m.hp + 4 * dt); if (s.members.length >= s.d.n) { s.regen = 0; return; } s.regen += dt / (safe ? 4.5 : this.mod.regen ? 9 : 6); if (s.regen >= 1 && this.supply >= 10) { s.regen = 0; this.supply -= 10; const used = new Set(s.members.map((m) => m.i)); let i = 0; while (used.has(i)) i++; this.addMember(s, i); if (s.garrison) { const m = s.members.at(-1), b = s.garrison; m.x = b.x + (rnd() - 0.5) * (b.w - 4); m.z = b.z + b.d / 2 - 1.3; m.y = b.h; } }
   }
   stepVeh(s, dt) {
     const d = s.d, M = this.mod, o = s.obj; s.hurt = Math.max(0, s.hurt - dt); if (s.reload > 0) { s.reload -= dt; if (s.reload <= 0) { s.reload = 0; if (s.missile) s.missile.visible = true; this.sfx('ready'); this.emit('loaded', s); } }
-    if (Math.hypot(s.x - HQ.x, s.z - HQ.z) < 34) s.hp = Math.min(s.maxHp, s.hp + s.maxHp * 0.02 * dt);
+    if (Math.hypot(s.x - HQ.x, s.z - HQ.z) < 34 || (!d.npc && this.sectors.some((q) => q.fwd && q.own && Math.hypot(s.x - q.x, s.z - q.z) < 26))) s.hp = Math.min(s.maxHp, s.hp + s.maxHp * 0.02 * dt);
     if (!d.fixed && s.state !== 'deploy') {
       for (const o of this.squads) if (o !== s && o.veh) { const ax = s.x - o.x, az = s.z - o.z, D = Math.hypot(ax, az) || 0.1, m = d.radius + o.d.radius + 0.6; if (D < m) { const k = Math.min(1, dt * 2.2) * (m - D) / D, x = s.x + ax * k, z = s.z + az * k; if (!this.nav.isBlocked(x, z)) { s.x = x; s.z = z; } } }
       const p = s.path[0]; if (s.attack && (!s.attack.alive || Math.hypot(s.attack.x - s.x, s.attack.z - s.z) < this.range(s) * (d.arty ? 0.9 : 1) - 2)) { s.path = []; if (!s.attack.alive) s.attack = null; }
-      if (p) { const a = Math.atan2(p.x - s.x, p.z - s.z); let e = Math.abs(a - s.yaw) % TAU; if (e > Math.PI) e = TAU - e; s.yaw = angTo(s.yaw, a, dt * (2.6 + (e > 1 ? 1.2 : 0))); const vm = d.speed * (d.npc ? s.pace ?? 1 : M.speed) * (e > 1.1 ? 0.12 : e > 0.45 ? 0.5 : 1), left = Math.hypot(p.x - s.x, p.z - s.z); s.v = (s.v || 0) + (vm * (s.path.length === 1 && left < 5 ? 0.45 : 1) - (s.v || 0)) * Math.min(1, dt * 2.6); const x = s.v * dt; if (left < Math.max(0.6, x)) s.path.shift(); else { const k = e < 0.45 ? 1 : 0; const dirx = k ? (p.x - s.x) / left : Math.sin(s.yaw), dirz = k ? (p.z - s.z) / left : Math.cos(s.yaw); const nx = s.x + dirx * x, nz = s.z + dirz * x; if (!this.nav.isBlocked(nx, nz) || k) { s.x = nx; s.z = nz; } } s.speed = s.v; s.dust = (s.dust || 0) - dt; if (s.dust <= 0 && s.v > 3) { s.dust = 0.09; this.fx.dust(s.x - Math.sin(s.yaw) * 2.6, s.z - Math.cos(s.yaw) * 2.6, 1, 1.35); } s.eng = (s.eng || 0) - dt; if (s.eng <= 0) { s.eng = 0.5; this.sfx('engine', s.x, s.z, { v: 0.35 }); } if (d.crush && s.v > 4) this.near(s.x + Math.sin(s.yaw) * 1.5, s.z + Math.cos(s.yaw) * 1.5, d.radius, (q) => { if (q.d.heavy) return; q.vx = Math.sin(s.yaw) * s.v * 1.1; q.vz = Math.cos(s.yaw) * s.v * 1.1; q.vy = 4 + rnd() * 4; this.hitZed(q, 30 + s.v * d.crush * 2.4, s); s.v *= 0.965; this.sfx('crush', q.x, q.z); }); }
+      if (p) { const a = Math.atan2(p.x - s.x, p.z - s.z); let e = Math.abs(a - s.yaw) % TAU; if (e > Math.PI) e = TAU - e; s.yaw = angTo(s.yaw, a, dt * (2.6 + (e > 1 ? 1.2 : 0))); const vm = d.speed * (d.npc ? s.pace ?? 1 : M.speed * this.march(s, dt)) * (s.convoy ? 1 : BIOMES[s.bio || 'desierto'].veh) * (e > 1.1 ? 0.12 : e > 0.45 ? 0.5 : 1), left = Math.hypot(p.x - s.x, p.z - s.z); s.v = (s.v || 0) + (vm * (s.path.length === 1 && left < 5 ? 0.45 : 1) - (s.v || 0)) * Math.min(1, dt * 2.6); const x = s.v * dt; if (left < Math.max(0.6, x)) s.path.shift(); else { const k = e < 0.45 ? 1 : 0; const dirx = k ? (p.x - s.x) / left : Math.sin(s.yaw), dirz = k ? (p.z - s.z) / left : Math.cos(s.yaw); const nx = s.x + dirx * x, nz = s.z + dirz * x; if (!this.nav.isBlocked(nx, nz) || k) { s.x = nx; s.z = nz; } } s.speed = s.v; s.dust = (s.dust || 0) - dt; if (s.dust <= 0 && s.v > 3) { s.dust = 0.09; this.fx.dust(s.x - Math.sin(s.yaw) * 2.6, s.z - Math.cos(s.yaw) * 2.6, 1, 1.35); } s.eng = (s.eng || 0) - dt; if (s.eng <= 0) { s.eng = 0.5; this.sfx('engine', s.x, s.z, { v: 0.35 }); } if (d.crush && s.v > 4) this.near(s.x + Math.sin(s.yaw) * 1.5, s.z + Math.cos(s.yaw) * 1.5, d.radius, (q) => { if (q.d.heavy) return; q.vx = Math.sin(s.yaw) * s.v * 1.1; q.vz = Math.cos(s.yaw) * s.v * 1.1; q.vy = 4 + rnd() * 4; this.hitZed(q, 30 + s.v * d.crush * 2.4, s); s.v *= 0.965; this.sfx('crush', q.x, q.z); }); }
       else { s.v = 0; s.speed = 0; if (s.state === 'move') s.state = 'idle'; }
       const tilt = Math.min(0.05, Math.abs(s.v || 0) * 0.004); o.position.set(s.x, Math.abs(Math.sin(this.t * 13 + s.id)) * 0.02 * (s.v || 0) / 6, s.z); o.rotation.set(-tilt * Math.sin(this.t * 7), s.yaw, tilt * 0.5 * Math.sin(this.t * 9 + 2));
     }
@@ -311,7 +315,7 @@ export class Game {
       if (s.id === 'hospital' && s.own) for (const q of this.squads) if (!q.veh && Math.hypot(q.x - s.x, q.z - s.z) < 24) for (const m of q.members) m.hp = Math.min(m.maxHp, m.hp + 5 * dt);
     }
   }
-  stepNests(dt) { for (const n of this.nests) if (n.alive) { n.pulse += dt; if (this.t - (n.hitT || -99) > 9) n.hp = Math.min(n.maxHp, n.hp + 45 * dt); n.fl = Math.max(0, (n.fl || 0) - dt * 4); n.mesh.scale.set(1 + Math.sin(n.pulse * 1.7) * 0.012 + n.fl * 0.02, 1 + Math.sin(n.pulse * 1.7 + 0.6) * 0.03, 1 + Math.sin(n.pulse * 1.7) * 0.012 + n.fl * 0.02); n.cd -= dt; if (n.cd <= 0) { n.cd = 11; if (this.count(n.x, n.z, 24) < 30 * this.diff.horde) { const p = this.nav.free(n.x + 7, n.z + 7); this.zed(pick(this.mix()), p[0], p[1], false); } } } }
+  stepNests(dt) { for (const n of this.nests) if (n.alive) { n.pulse += dt; if (this.t - (n.hitT || -99) > 9) n.hp = Math.min(n.maxHp, n.hp + (n.bio === 'valle' ? 70 : 45) * dt); n.fl = Math.max(0, (n.fl || 0) - dt * 4); n.mesh.scale.set(1 + Math.sin(n.pulse * 1.7) * 0.012 + n.fl * 0.02, 1 + Math.sin(n.pulse * 1.7 + 0.6) * 0.03, 1 + Math.sin(n.pulse * 1.7) * 0.012 + n.fl * 0.02).multiplyScalar(n.big); n.cd -= dt; if (n.cd <= 0) { n.cd = 11; if (n.far && !this.squads.some((s) => !s.d.npc && Math.hypot(s.x - n.x, s.z - n.z) < 130)) continue; if (this.count(n.x, n.z, 24) < 30 * this.diff.horde) { const p = this.nav.free(n.x + 7, n.z + 7); this.zed(pick(this.mix(n.bio)), p[0], p[1], false); } } } }
 
   // ---------- zombis ----------
   stepZed(q, dt) {
@@ -319,7 +323,7 @@ export class Game {
     if (q.burn > 0) { q.burn -= dt; q.hp -= 17 * dt * (d.heavy ? 2.4 : 1); if (rnd() < dt * 9) this.fx.flame(q.x, 1.4, q.z, { s0: 1, s1: 2, life: 0.4, vy: 1.6 }); if (q.hp <= 0) return this.killZed(q); }
     if (q.busy > 0) { q.busy -= dt; q.an.step(dt); return; }
     if (q.think <= 0) { q.think = 0.22 + rnd() * 0.16; this.thinkZed(q); }
-    let sp = 0; if (q.hunt && !q.hit) sp = q.sp * (q.off && !q.tgt && this.nav.flow[this.nav.i(q.x, q.z)] > 1150 ? 1.9 : 1) * (q.rage > 0 ? 1.65 : 1) * (q.fl > 0.3 && !d.heavy ? 0.6 : 1); else if (!q.hunt && q.wander) sp = q.sp * 0.4;
+    let sp = 0; if (q.hunt && !q.hit) sp = q.sp * (BIOMES[q.bio]?.zed || 1) * (q.off && !q.tgt && this.nav.flow[this.nav.i(q.x, q.z)] > 1150 ? 1.9 : 1) * (q.rage > 0 ? 1.65 : 1) * (q.fl > 0.3 && !d.heavy ? 0.6 : 1); else if (!q.hunt && q.wander) sp = q.sp * 0.4;
     let vx = q.dx * sp, vz = q.dz * sp, n = 0; const R = d.r + 0.42; // separación con vecinos
     for (let i = this.head[q.c]; i >= 0 && n < 5; i = this.next[i]) { const o = this.zeds[i]; if (o === q || o.dead) continue; const ax = q.x - o.x, az = q.z - o.z, D = ax * ax + az * az, m = R + o.d.r * 0.6; if (D < m * m && D > 1e-5) { const l = Math.sqrt(D), f = (m - l) / l * (o.d.heavy ? 5 : 2.8); vx += ax * f; vz += az * f; n++; } }
     vx += q.kx; vz += q.kz; const f = Math.exp(-dt * 6); q.kx *= f; q.kz *= f; const nx = q.x + vx * dt, nz = q.z + vz * dt; q.wall = null;
@@ -330,10 +334,11 @@ export class Game {
     q.an.step(dt * (q.an.clip === 'walk' ? Math.max(0.7, sp / 2.1) : 1));
   }
   thinkZed(q) {
-    const d = q.d; q.hit = null; q.tgt = null; let best = null, bd = 1e9;
+    const d = q.d; q.hit = null; q.tgt = null; q.bio = biomeAt(q.x, q.z); let best = null, bd = 1e9;
     for (const s of this.squads) { const g = s.garrison; if (g) { const D = this.rectDist(g, q.x, q.z); if (D < bd && D < 20) { bd = D; best = { s, g, x: g.x, z: g.z, D }; } continue; } const D0 = Math.hypot(s.x - q.x, s.z - q.z); if (D0 > (q.siege ? 9 : 24)) continue; if (s.veh) { const D = Math.max(0, D0 - s.d.radius); if (D < bd) { bd = D; best = { s, x: s.x, z: s.z, D }; } } else for (const m of s.members) { const D = Math.hypot(m.x - q.x, m.z - q.z); if (D < bd) { bd = D; best = { s, m, x: m.x, z: m.z, D }; } } }
     for (const b of this.bandits) { const D = Math.hypot(b.x - q.x, b.z - q.z); if (D < 11 && D < bd && !b.dead && !b.tower) { bd = D; best = { b, m: b, x: b.x, z: b.z, D }; } }
     if (this.hq.alive) { const D = this.rectDist(this.hq, q.x, q.z); if (D < bd && D < 20) { bd = D; best = { hq: 1, x: HQ.x, z: HQ.z, D }; } }
+    for (const b of this.sites) if (b.alive && !b.broken) { const D = this.rectDist(b, q.x, q.z); if (D < 15 && D < bd) { bd = D; best = { g: b, x: b.x, z: b.z, D }; } }
     if (!q.hunt) { if (best && best.D < 13 && this.nav.los(q.x, q.z, best.x, best.z, best.g?.id)) { q.hunt = true; this.noise(q.x, q.z, 9); if (rnd() < 0.4) this.sfx('growl', q.x, q.z); } else { if (rnd() < 0.05) { q.wander = rnd() < 0.5; const a = Math.atan2(q.hz - q.z, q.hx - q.x) + (rnd() - 0.5) * 3; q.dx = Math.cos(a); q.dz = Math.sin(a); } return; } }
     if (rnd() < 0.012) this.sfx('growl', q.x, q.z, { v: 0.5 });
     if (d.scream && best && (q.sc -= 0.3) <= 0) { q.sc = 13; q.busy = 1.5; q.an.play('scream', true); this.sfx('scream', q.x, q.z); this.near(q.x, q.z, 26, (o) => { o.rage = 8; o.hunt = true; }); this.noise(q.x, q.z, 70); this.emit('scream', q); for (let i = 0; i < 10; i++) { const a = i / 10 * TAU; this.fx.puff(q.x, 1.6, q.z, { r: 0.8, g: 0.25, b: 0.2, al: 0.35, s0: 1, s1: 5, life: 0.8, vx: Math.cos(a) * 17, vz: Math.sin(a) * 17, drag: 1.5 }); } return; }
@@ -346,11 +351,11 @@ export class Game {
   // ---------- dibujo ----------
   draw() {
     const C = this.crowd, st = this.stage, R = st.reach + 6, on = (q) => Math.abs(q.x - st.target.x) < R && Math.abs(q.z - st.target.z) < R; for (const k in C) C[k].begin();
-    for (const q of this.guards) if (on(q)) { q.an.step(this.dt); C[q.ch].push(q.x, 0, q.z, q.yaw, q.an, SC, 1, 1, 1, 0); }
+    this.drawIndustry(C, on); for (const q of this.guards) if (on(q)) { q.an.step(this.dt); C[q.ch].push(q.x, 0, q.z, q.yaw, q.an, SC, 1, 1, 1, 0); }
     for (const q of this.zeds) if (!q.dead && q.d.ch && on(q)) C[q.d.ch].push(q.x, q.y, q.z, q.yaw, q.an, q.s, q.r + (q.rage > 0 ? 0.35 : 0), q.g, q.b, q.fl * 0.35 + (q.burn > 0 ? 0.25 : 0));
     for (const q of this.corpses) { if (!on(q)) continue; const k = q.char ? 0.28 : 0.85; C[q.d.ch].push(q.x, q.y, q.z, q.yaw, q.an, q.s, q.r * k, q.g * k, q.b * k, q.fl * 0.3); }
-    for (const s of this.squads) if (!s.veh) for (const m of s.members) C[s.d.ch].push(m.x, m.y, m.z, m.yaw, m.an, SC, 1, 1, 1, m.fl * 0.4);
+    for (const s of this.squads) if (!s.veh) for (const m of s.members) if (on(m)) C[s.d.ch].push(m.x, m.y, m.z, m.yaw, m.an, SC, 1, 1, 1, m.fl * 0.4);
     for (const k in C) C[k].end();
   }
 }
-Object.assign(Game.prototype, Object.fromEntries(Object.entries(Frontier)));
+for (const M of [Frontier, Industry]) Object.defineProperties(Game.prototype, Object.getOwnPropertyDescriptors(M));

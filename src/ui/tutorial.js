@@ -7,10 +7,12 @@ export class Tutorial {
       { k: 'Avanza', at: () => sec('mercado'), text: () => 'Pulsa <b>E</b> para seleccionar tus tropas y <b>haz clic derecho en el Mercado</b>.', ok: () => g.squads.some((s) => !s.d.arty && s.path.length && Math.hypot(s.path.at(-1).x - 30, s.path.at(-1).z - 68) < 24) || sec('mercado').p > 0 },
       { k: 'Captura', at: () => sec('mercado'), text: () => 'Limpia el círculo de infectados y quédate dentro hasta que sea tuyo. Cada sector da ingresos y desbloquea algo.', ok: () => sec('mercado').own },
       { k: 'Recluta', text: () => 'Gasta suministros en la barra de abajo: una <b>Ametralladora</b> parada frena hordas enteras.', ok: () => g.queue.length > 0 || g.stats.built > 5 },
+      { k: 'Mineros', at: () => g.deps[0], text: () => 'Con metal se fabrican mejores armas. <b>Haz clic en el yacimiento de hierro</b>, al este de la base, para enviar mineros.', ok: () => g.deps.some((d) => d.state !== 'free'), max: 60 },
+      { k: 'Industria', text: () => 'Abre la <b>Industria con N</b>: abre también cobre y carbón, y el laboratorio armará solo a cada escuadra que pase por la base.', ok: () => app.hud.factory.open, max: 40 },
       { k: 'Guarnece', text: () => `Selecciona una escuadra de infantería y haz clic derecho en un <b>edificio</b>: dispara más lejos y los zombis tienen que derribarlo.`, ok: () => this.gar, max: 45 },
       { k: 'Reservas', text: () => 'La base gasta <b>reservas</b> y solo las repone un convoy del cuartel. Cuando salga uno, cúbrelo: los bandidos lo esperan en la carretera. <b>V</b> te lleva hasta él.', ok: () => g.delivered > 0, max: 22 },
-      { k: 'Explora', text: () => 'El desierto está por descubrir: hay petróleo, una granja y campamentos de bandidos. <b>M</b> abre el mapa.', ok: () => false, max: 14 },
-      { k: 'Objetivo', at: () => g.nests.find((n) => n.alive), text: () => 'Destruye los <b>cuatro nidos</b>. La artillería es la mejor llave: captura el Depósito para tener lanzacohetes.', ok: () => false, max: 14 },
+      { k: 'Explora', text: () => 'Hay <b>nieve</b> al norte, <b>selva</b> al oeste, <b>valle</b> al sur y dunas al este. Cada bioma ayuda y castiga a su manera. <b>M</b> abre el mapa.', ok: () => false, max: 14 },
+      { k: 'Objetivo', text: () => 'El <b>Proyecto Aurora</b> acabará con la plaga: levanta la industria, arranca una muestra al nido madre de cada bioma, monta el cohete y defiéndelo. Tu progreso está a la izquierda.', ok: () => false, max: 14 },
     ]; }
   update(dt) { const s = this.steps[this.i], a = this.app; if (!s) { a.hud.hint(null); this.at = null; this.done = true; return; } this.t += dt; this.u = (this.u || 0) - dt; if (this.u <= 0) { this.u = 0.5; a.hud.hint(a.ctl.enabled ? s.text() : null, s.k); } this.at = a.ctl.enabled ? s.at?.() : null; if (s.ok() || (s.max && this.t > s.max)) { this.i++; this.t = 0; this.u = 0; a.audio.play('tick'); if (this.i >= this.steps.length) { a.save.tut = true; a.store(); } } }
 }

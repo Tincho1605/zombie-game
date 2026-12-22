@@ -33,4 +33,14 @@ def splats(n=256):
         g = np.clip(.75+.25*spec(n, 1.2, 3), .3, 1.3); A[:n, i*n:(i+1)*n, :3] = rgb('#5e1510')*g[..., None]; A[:n, i*n:(i+1)*n, 3] = k*215*np.clip(1.2-d, 0, 1)
         ray = np.interp(an, np.linspace(-np.pi, np.pi, 49), np.r_[(r_ := rng.uniform(.5, 1, 48)), r_[0]]); k = np.clip(1.15*(1-d/ray)+z*.12, 0, 1)**1.2; A[n:, i*n:(i+1)*n, :3] = rgb('#17110d'); A[n:, i*n:(i+1)*n, 3] = np.clip(k*300, 0, 225)*(d < .97)
     Image.fromarray(np.clip(A, 0, 255).astype('u1'), 'RGBA').save(f'{OUT}/g_splats.webp', quality=85, method=6)
-sand(); macro(); splats()
+def snow(n=1024):
+    """Nieve con crestas de viento, huellas hundidas y brillo azulado en las sombras."""
+    h = spec(n, 1.9, 2); rip = spec(n, 1.4, 14, 46, (.5, 2.6)); mask = 1/(1+np.exp(-3*(spec(n, 2.2, 1, 7)))); g = spec(n, .1, 160); L = light(h*4+rip*mask*2.4+g*.25, .22); t = np.clip(.5+h*.16, 0, 1)[..., None]
+    c = rgb('#c3d2e6')*(1-t)+rgb('#eef4fb')*t; c = c*(L[..., None]*.75+.25); shade = np.clip(1-L, 0, 1)[..., None]; c = c*(1-shade*.35)+rgb('#8ea8cc')*shade*.35; Image.fromarray(np.clip(c, 0, 255).astype('u1')).save(f'{OUT}/g_snow.webp', quality=88, method=6)
+def grass(name, cols, blades, seed_mud, n=1024):
+    """Pradera o suelo de selva: briznas cortas sobre tierra, con claros."""
+    h = spec(n, 1.8, 2); fine = spec(n, .35, 60, 420, (1.2, 2.2)); fine2 = spec(n, .35, 60, 420, (2.6, 2.2)); mix = 1/(1+np.exp(-4*spec(n, 1.6, 4, 30))); b = fine*mix+fine2*(1-mix); clump = spec(n, 1.3, 10, 90); L = light(h*2.4+clump*1.3+b*blades, .26); t = np.clip(.5+h*.13+clump*.16+b*.10, 0, 1)[..., None]
+    c = rgb(cols[0])*(1-t)+rgb(cols[1])*t; mud = 1/(1+np.exp(-7*(spec(n, 1.7, 2, 40)-seed_mud)))[..., None]; c = c*(1-mud)+(rgb(cols[2])*(1-t*.5)+rgb(cols[3])*t*.5)*mud; c = c*L[..., None]; Image.fromarray(np.clip(c, 0, 255).astype('u1')).save(f'{OUT}/{name}.webp', quality=86, method=6)
+import sys
+if len(sys.argv) < 2: sand(); macro(); splats()
+snow(); grass('g_jungle', ('#2f4a22', '#5c7d35', '#4a3a26', '#6e5a3c'), .5, .9); grass('g_valley', ('#5f7a32', '#a3ad55', '#8a7348', '#b39a66'), .5, 1.25)

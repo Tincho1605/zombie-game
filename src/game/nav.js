@@ -1,11 +1,11 @@
 // Rejilla de navegación: obstáculos, visibilidad, A* para las órdenes y campos de flujo repartidos entre fotogramas para la horda.
-export const CELL = 2, N = 288, HALF = CELL * N / 2;
+export const CELL = 2, N = 576, HALF = CELL * N / 2;
 const D8 = [[1, 0, 10], [-1, 0, 10], [0, 1, 10], [0, -1, 10], [1, 1, 14], [1, -1, 14], [-1, 1, 14], [-1, -1, 14]], OFF = Int32Array.from(D8, ([a, b]) => b * N + a), FAR = 1e9;
 export class Nav {
   constructor() {
-    const n = N * N; this.block = new Uint8Array(n); this.tall = new Uint8Array(n); this.owner = new Int16Array(n).fill(-1); this.near = new Uint8Array(n); this.own = new Map();
+    const n = N * N; this.block = new Uint8Array(n); this.tall = new Uint8Array(n); this.owner = new Int32Array(n).fill(-1); this.near = new Uint8Array(n); this.own = new Map();
     this.flow = new Int32Array(n).fill(FAR); this.siege = new Int32Array(n).fill(FAR); this.spare = new Int32Array(n); this.g = new Float32Array(n); this.par = new Int32Array(n); this.stamp = new Uint32Array(n); this.dn = new Uint32Array(n); this.sid = 0;
-    this.hf = new Float32Array(1 << 18); this.hi = new Int32Array(1 << 18); this.hn = 0; this.buckets = Array.from({ length: 256 }, () => []); this.jobs = []; this.job = null;
+    this.hf = new Float32Array(1 << 20); this.hi = new Int32Array(1 << 20); this.hn = 0; this.buckets = Array.from({ length: 256 }, () => []); this.jobs = []; this.job = null;
     for (let i = 0; i < N; i++) for (const c of [i, (N - 1) * N + i, i * N, i * N + N - 1]) this.near[c] = 1;
   }
   cx(x) { return Math.max(0, Math.min(N - 1, Math.floor((x + HALF) / CELL))); }
@@ -36,7 +36,7 @@ export class Nav {
   path(sx, sz, tx, tz, wide = false) {
     [sx, sz] = this.free(sx, sz, 6); const [gx, gz] = this.free(tx, tz, 14, wide), S = this.i(sx, sz), T = this.i(gx, gz); if (S === T) return [{ x: gx, z: gz }];
     // en trayectos largos se tolera un camino algo peor a cambio de explorar muchas menos celdas
-    const id = ++this.sid, { g, par, stamp, block, near, dn } = this, tc = T % N, tr = (T / N) | 0, far = Math.hypot(S % N - tc, ((S / N) | 0) - tr) > 60 ? 1.25 : 1, h = (i) => { const a = Math.abs(i % N - tc), b = Math.abs(((i / N) | 0) - tr); return ((a + b) * 10 - 6 * Math.min(a, b)) * far; };
+    const id = ++this.sid, { g, par, stamp, block, near, dn } = this, tc = T % N, tr = (T / N) | 0, far = Math.hypot(S % N - tc, ((S / N) | 0) - tr) > 60 ? (Math.hypot(S % N - tc, ((S / N) | 0) - tr) > 170 ? 1.7 : 1.25) : 1, h = (i) => { const a = Math.abs(i % N - tc), b = Math.abs(((i / N) | 0) - tr); return ((a + b) * 10 - 6 * Math.min(a, b)) * far; };
     this.hn = 0; g[S] = 0; par[S] = -1; stamp[S] = id; this.push(h(S), S); let best = S, bh = h(S);
     while (this.hn) {
       const i = this.pop(); if (dn[i] === id) continue; dn[i] = id; if (i === T) { best = T; break; } const c = i % N, r = (i / N) | 0;

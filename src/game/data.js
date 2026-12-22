@@ -9,12 +9,16 @@ export const UNITS = {
   apc: { name: 'Blindado', icon: 'apc', veh: ['apc', 'apc_turret', [0, 2.25, 0.2]], n: 1, hp: 1700, speed: 8.5, range: 34, dmg: 40, rate: 3.2, splash: 2.4, cost: 320, time: 18, pop: 2, radius: 2.7, crush: 3, reinforce: true, req: 'deposito', desc: 'Cañón automático. Repone escuadras cercanas.' },
   mlrs: { name: 'Lanzacohetes', icon: 'mlrs', veh: ['mlrs', 'mlrs_turret', [0, 1.6, -1.6]], n: 1, hp: 420, speed: 8.5, range: 125, min: 32, arty: 'rockets', shots: 12, spread: 12, blast: 6.2, dmg: 260, reload: 24, cost: 340, time: 16, pop: 2, radius: 2.7, req: 'deposito', desc: 'Salva de 12 cohetes sobre una zona.' },
   tel: { name: 'Misil balístico', icon: 'missile', veh: ['tel', null, null], n: 1, hp: 420, speed: 6.5, range: 400, min: 42, arty: 'missile', shots: 1, spread: 2, blast: 21, dmg: 3000, reload: 62, cost: 700, time: 28, pop: 3, radius: 3, req: 'radio', desc: 'Borra una manzana entera. Recarga lenta.' },
-  turret: { name: 'Torreta', icon: 'turret', veh: ['sandbags', 'technical_turret', [0, 0.55, 0]], n: 1, hp: 750, speed: 0, range: 34, dmg: 21, rate: 7, cost: 130, time: 0, pop: 0, radius: 1.8, fixed: true, desc: 'Defensa fija. Colócala cerca de tu base o de un sector tuyo.' },
+  turret: { name: 'Torreta', icon: 'turret', veh: ['sandbags', 'technical_turret', [0, 0.55, 0]], n: 1, hp: 750, speed: 0, range: 34, dmg: 21, rate: 7, cost: 130, time: 0, pop: 0, radius: 1.8, fixed: true, desc: 'Defensa fija. Colócala cerca de tu base, de una mina o de un sector tuyo.' },
 };
 /** Tropas del cuartel: no se controlan. */
 export const ALLIES = {
   truck: { name: 'Camión de suministros', icon: 'supply', veh: ['truck', null, null], n: 1, hp: 1150, speed: 7.2, range: 0, npc: true, unarmed: true, pop: 0, radius: 2.4, crush: 3 },
   escort: { name: 'Escolta', icon: 'truck', veh: ['technical', 'technical_turret', [0, 1.12, -1.35]], n: 1, hp: 620, speed: 7.6, range: 30, dmg: 8, rate: 6, npc: true, pop: 0, radius: 1.9, crush: 4 },
+  miner: { name: 'Mineros', icon: 'pick', ch: 'c_miner', n: 3, hp: 85, speed: 5.6, range: 0, npc: true, civil: true, unarmed: true, pop: 0 },
+  civ: { name: 'Supervivientes', icon: 'people', ch: 'c_civ', n: 3, hp: 90, speed: 6, range: 0, npc: true, civil: true, unarmed: true, pop: 0 },
+  civ2: { name: 'Supervivientes', icon: 'people', ch: 'c_civ2', n: 3, hp: 90, speed: 6, range: 0, npc: true, civil: true, unarmed: true, pop: 0 },
+  dumper: { name: 'Volquete', icon: 'truck', veh: ['dumper', null, null], n: 1, hp: 780, speed: 10.5, range: 0, npc: true, unarmed: true, pop: 0, radius: 2.2, crush: 3 },
 };
 export const BUILD_ORDER = ['rifle', 'mg', 'technical', 'medic', 'sniper', 'flame', 'apc', 'mlrs', 'tel'];
 
@@ -49,7 +53,7 @@ export const CARDS = [
   { id: 'veh', r: 0, max: 3, icon: 'apc', name: 'Planchas soldadas', text: '+30 % de vida de vehículos y torretas, y reparación completa', f: (m, g) => { m.vehHp *= 1.3; g.healAll(); } },
   { id: 'range', r: 0, max: 3, icon: 'sniper', name: 'Ópticas nuevas', text: '+12 % de alcance', f: (m) => { m.range *= 1.12; } },
   { id: 'inc', r: 0, max: 5, icon: 'supply', name: 'Ruta de contrabando', text: '+1,2 suministros por segundo', f: (m) => { m.income += 1.2; } },
-  { id: 'cash', r: 0, max: 9, icon: 'crate', name: 'Lanzamiento en paracaídas', text: '+260 suministros ahora mismo', f: (m, g) => { g.supply += 260; } },
+  { id: 'cash', r: 0, max: 99, icon: 'crate', name: 'Lanzamiento en paracaídas', text: '+260 suministros ahora mismo', f: (m, g) => { g.supply += 260; } },
   { id: 'mortar', r: 0, max: 3, icon: 'mortar', name: 'Batería ampliada', text: 'Morteros: +4 proyectiles', f: (m) => { m.mortarN += 4; } },
   { id: 'cd', r: 0, max: 3, icon: 'radio', name: 'Enlace por radio', text: 'Los poderes recargan un 20 % antes', f: (m) => { m.powerCd *= 0.8; } },
   { id: 'reload', r: 0, max: 4, icon: 'mlrs', name: 'Cargadores expertos', text: 'La artillería recarga un 20 % antes', f: (m) => { m.reload *= 0.8; } },

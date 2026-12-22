@@ -1,11 +1,12 @@
 // El mundo: el pueblo en el centro y, alrededor, el desierto con el cuartel, los campamentos de bandidos, aldeas y carreteras.
 import { FieldPool, mesh } from '../engine/assets.js';
-import { Nav } from './nav.js';
+import { Nav, HALF } from './nav.js'; import { biomeAt } from './biomes.js';
 
 export const FOOT = { // ancho, fondo, altura de azotea, vida, plazas
   apt_a: [26, 12, 15.6, 3600, 2, 'apt_a_ruin'], apt_b: [22.5, 11.5, 18.6, 3800, 2, 'apt_b_ruin'], house_a: [11.6, 9.6, 6.3, 1300, 1, 'house_a_ruin'], house_b: [9.6, 8.6, 3.2, 1000, 1, 'house_b_ruin'],
   hut: [5.2, 4.2, 0, 300, 0, null], bunker: [16, 14, 0, 4200, 0, null], hospital: [8, 15, 0, 1e9, 0, null], fuel: [15, 12, 0, 1e9, 0, null], barracks: [9, 16, 0, 1e9, 0, null], radio: [12, 6, 0, 1e9, 0, null],
   shack: [7.4, 5.4, 0, 700, 0, null], watchtower: [3.6, 3.6, 0, 520, 0, null], miltent: [6, 9, 0, 1e9, 0, null], cont_1: [2.4, 6, 0, 1400, 0, null], cont_2: [2.4, 6, 0, 1400, 0, null], pumpjack: [3.4, 9, 0, 1e9, 0, null], tank: [7, 7, 0, 1e9, 0, null], windmill: [2.4, 2.4, 0, 500, 0, null],
+  lab: [15, 11, 0, 3600, 0, null], smelter: [13, 10, 0, 3200, 0, null], shelter: [13, 7, 0, 3000, 0, null], pad: [15, 15, 0, 1e9, 0, null], polar: [12, 12, 0, 1e9, 0, null], sawmill: [13, 9, 0, 1e9, 0, null], barn: [9, 12, 0, 1e9, 0, null], drill: [5.6, 5.6, 0, 1300, 0, null], refinery: [13, 9, 0, 1e9, 0, null], ruin: [8, 8, 0, 1e9, 0, null],
 };
 export function rng(seed) { let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
@@ -18,8 +19,26 @@ export const SECTORS = [
   { id: 'control', name: 'Puesto de control', x: 206, z: 12, r: 12, income: 0.8, gives: 'Más escolta para los convoyes' },
   { id: 'granja', name: 'Granja', x: 34, z: 240, r: 13, income: 1.2, gives: 'Las reservas de la base duran más' },
   { id: 'pozos', name: 'Pozos de petróleo', x: -196, z: 84, r: 14, income: 2.8, gives: 'Muchos más suministros' },
+  { id: 'estacion', name: 'Estación polar', x: -20, z: -372, r: 14, income: 1, fwd: true, gives: 'Base avanzada · calor y reclutas en la nieve' },
+  { id: 'aserradero', name: 'Aserradero', x: -386, z: 26, r: 14, income: 1, fwd: true, gives: 'Base avanzada en la selva' },
+  { id: 'granero', name: 'Granja del valle', x: 30, z: 384, r: 14, income: 1.6, fwd: true, gives: 'Base avanzada en el valle' },
+  { id: 'refineria', name: 'Refinería', x: 396, z: 48, r: 14, income: 2.4, fwd: true, gives: 'Base avanzada · muchos suministros' },
 ];
-export const NESTS = [{ x: -112, z: -30, name: 'Nido oeste' }, { x: 92, z: -106, name: 'Nido norte' }, { x: -146, z: 186, name: 'Nido sur' }, { x: -212, z: -196, name: 'Colmena madre' }];
+export const NESTS = [{ x: -112, z: -30, name: 'Nido oeste' }, { x: 92, z: -106, name: 'Nido norte' }, { x: -146, z: 186, name: 'Nido sur' }, { x: -212, z: -196, name: 'Colmena madre', mother: 'desierto' },
+  { x: 130, z: -400, name: 'Nido helado' }, { x: -150, z: -490, name: 'Madre de hielo', mother: 'nieve' }, { x: -430, z: -150, name: 'Nido de raíces' }, { x: -496, z: 176, name: 'Madre verde', mother: 'selva' },
+  { x: 190, z: 440, name: 'Nido del arroyo' }, { x: -160, z: 494, name: 'Madre del valle', mother: 'valle' }, { x: 480, z: -140, name: 'Nido de las dunas' }];
+/** Yacimientos: qué se extrae y dónde. Los de cerca de la base bastan para empezar; los raros están en cada bioma. */
+export const DEPOSITS = [
+  { ore: 'hierro', x: 162, z: 118 }, { ore: 'cobre', x: 36, z: 160 }, { ore: 'carbon', x: 158, z: 14 }, { ore: 'hierro', x: -170, z: 132 }, { ore: 'cobre', x: 172, z: -116 },
+  { ore: 'uranio', x: 452, z: -44 }, { ore: 'uranio', x: 440, z: 160 }, { ore: 'hierro', x: 350, z: 140 }, { ore: 'cobre', x: 380, z: -110 },
+  { ore: 'titanio', x: -90, z: -410 }, { ore: 'titanio', x: 60, z: -480 }, { ore: 'carbon', x: 66, z: -350 }, { ore: 'hierro', x: -210, z: -400 },
+  { ore: 'resina', x: -396, z: -56 }, { ore: 'resina', x: -430, z: 104 }, { ore: 'cobre', x: -350, z: 120 }, { ore: 'carbon', x: -500, z: -40 },
+  { ore: 'litio', x: 90, z: 440 }, { ore: 'litio', x: -60, z: 430 }, { ore: 'hierro', x: 150, z: 366 }, { ore: 'carbon', x: -110, z: 370 },
+].map((d, i) => ({ ...d, i }));
+/** Industria de la base y plataforma de la Aurora. */
+export const BASE = { lab: { x: 100, z: 134 }, smelter: { x: 80, z: 133 }, shelter: { x: 120, z: 136 }, pad: { x: 100, z: 172 }, dock: { x: 82, z: 122 } };
+/** Grupos de supervivientes escondidos. */
+export const HIDEOUTS = [[-6, 98, 3], [44, -72, 4], [-222, -56, 4], [-236, 214, 5], [252, 206, 4], [-156, -110, 4], [116, 256, 4], [90, -300 - 60, 4], [-110, -340, 5], [180, -470, 4], [-330, -90, 4], [-450, 30, 5], [-360, 200, 4], [110, 340, 5], [-60, 340, 5], [250, 470, 5], [-20, 500, 5], [340, -40, 4], [500, 60, 4], [360, 240, 5]];
 /** Campamentos de bandidos: de aquí salen los asaltos a la base y las emboscadas a los convoyes. */
 export const CAMPS = [{ x: 168, z: -52, name: 'El Desguace' }, { x: 196, z: 236, name: 'La Cantera' }, { x: -58, z: 236, name: 'Los Cuervos' }];
 export const FORT = { x: 236, z: -206, name: 'Cuartel Centinela' };
@@ -34,7 +53,8 @@ export class GameMap {
   constructor(stage, ground, seed = 11) {
     this.stage = stage; this.scene = stage.scene; this.ground = ground; this.nav = new Nav(); this.R = rng(seed); this.buildings = []; this.walls = []; this.props = []; this.roads = []; this.way = []; this.view = {};
     const P = (n, max, cast) => new FieldPool(this.scene, n, max, cast);
-    this.pool = { wall_1: P('wall_1', 620), wall_2: P('wall_2', 620), wall_broken: P('wall_broken', 900), trench: P('trench', 40), palm_1: P('palm_1', 220), palm_2: P('palm_2', 220), palm_3: P('palm_3', 220), bush: P('bush', 620, false), stall_1: P('stall_1', 12), stall_2: P('stall_2', 12), stall_3: P('stall_3', 12), car_1: P('car_1', 24), car_2: P('car_2', 24), car_3: P('car_3', 24), car_wreck: P('car_wreck', 110), barrel: P('barrel', 110), crate: P('crate', 80), sandbags: P('sandbags', 90), pole: P('pole', 90), lamp: P('lamp', 30), rocks: P('rocks', 460), flag: P('flag', 14), hut: P('hut', 30), scrapwall: P('scrapwall', 140), hesco: P('hesco', 90), campfire: P('campfire', 8), mesa_1: P('mesa_1', 60), mesa_2: P('mesa_2', 60), mesa_3: P('mesa_3', 90) };
+    this.pool = { wall_1: P('wall_1', 900), wall_2: P('wall_2', 900), wall_broken: P('wall_broken', 900), trench: P('trench', 40), palm_1: P('palm_1', 220), palm_2: P('palm_2', 220), palm_3: P('palm_3', 220), bush: P('bush', 1100, false), stall_1: P('stall_1', 12), stall_2: P('stall_2', 12), stall_3: P('stall_3', 12), car_1: P('car_1', 24), car_2: P('car_2', 24), car_3: P('car_3', 24), car_wreck: P('car_wreck', 190), barrel: P('barrel', 160), crate: P('crate', 160), sandbags: P('sandbags', 130), pole: P('pole', 90), lamp: P('lamp', 30), rocks: P('rocks', 900), flag: P('flag', 20), hut: P('hut', 60), scrapwall: P('scrapwall', 140), hesco: P('hesco', 90), campfire: P('campfire', 40), mesa_1: P('mesa_1', 170), mesa_2: P('mesa_2', 170), mesa_3: P('mesa_3', 190), pine_1: P('pine_1', 420), pine_2: P('pine_2', 420), pine_3: P('pine_3', 120), snowrock: P('snowrock', 200), drift: P('drift', 260, false), giant_1: P('giant_1', 340), giant_2: P('giant_2', 420), fern: P('fern', 900, false), broad: P('broad', 520, false), oak_1: P('oak_1', 260), oak_2: P('oak_2', 110), poplar: P('poplar', 180), tuft: P('tuft', 1100, false), bale: P('bale', 90) };
+    for (const k of 'nsv') for (const i of [1, 2]) this.pool[`cliff_${k}${i}`] = P(`cliff_${k}${i}`, 170); for (const k of new Set(DEPOSITS.map((d) => d.ore))) this.pool['ore_' + k] = P('ore_' + k, 8);
     this.build();
   }
   building(type, x, z, ry = 0) {
@@ -42,8 +62,9 @@ export class GameMap {
     m.position.set(x, 0, z); m.rotation.y = ry; this.scene.add(m); m.matrixAutoUpdate = false; m.updateMatrix();
     const b = { id, type, x, z, ry, w: W, d: D, h, hp, maxHp: hp, slots, squads: [], ruin, mesh: m, alive: true, building: true }; this.buildings.push(b); this.nav.rect(x, z, W, D, 1, true, id); this.ground.blob(x, z, Math.max(W, D) * 0.75, 'rgb(0,60,0)'); return b;
   }
-  wall(x, z, ry) {
-    const k = this.R() < 0.5 ? 'wall_1' : 'wall_2', broken = this.R() < 0.07, id = 1000 + this.walls.length, i = this.pool[broken ? 'wall_broken' : k].add(x, z, ry), w = { id, k, i, x, z, ry, hp: 160, alive: !broken, wall: true }; this.walls.push(w);
+  /** Tramo de muro; firm marca los que levanta el jugador, reforzados con acero. */
+  wall(x, z, ry, firm) {
+    const k = this.R() < 0.5 ? 'wall_1' : 'wall_2', broken = !firm && this.R() < 0.07, id = 1000 + this.walls.length, i = this.pool[broken ? 'wall_broken' : k].add(x, z, ry), w = { id, k, i, x, z, ry, firm, hp: firm ? 620 : 160, alive: !broken, wall: true }; this.walls.push(w);
     if (!broken) { const v = Math.abs(Math.sin(ry)) > 0.5; this.nav.rect(x, z, v ? 1.4 : 4, v ? 4 : 1.4, 2, false, id); }
   }
   /** Recinto amurallado con accesos; gates: [lado(n,s,e,o), posición 0..1] */
@@ -57,10 +78,11 @@ export class GameMap {
   onRoad(x, z, d) { return this.way.some((p) => Math.abs(p[0] - x) < d && Math.abs(p[1] - z) < d); }
   /** Valla de un material sobre un rectángulo, con huecos; bloquea el paso y no se puede derribar a mano. */
   fence(k, x0, z0, x1, z1, gaps) { const run = (ax, az, bx, bz, ry) => { const n = Math.round(Math.hypot(bx - ax, bz - az) / 4); for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, x = ax + (bx - ax) * t, z = az + (bz - az) * t; if (gaps.some((g) => Math.hypot(g[0] - x, g[1] - z) < g[2])) continue; this.prop(k, x, z, ry, 1, [4, 1.6]); } }; run(x0, z0, x1, z0, 0); run(x0, z1, x1, z1, Math.PI); run(x0, z0, x0, z1, Math.PI / 2); run(x1, z0, x1, z1, -Math.PI / 2); }
-  mesa(k, x, z, ry, s) { const R = [0, 9, 6.5, 4.5][k] * s, id = 300 + (this.mesas = (this.mesas || 0) + 1); this.pool['mesa_' + k].add(x, z, ry, s); const c = Math.abs(Math.cos(ry)), n = Math.abs(Math.sin(ry)), L = k === 2 ? 1.5 : 1, a = R * (1 + (L - 1) * c), b = R * (1 + (L - 1) * n); this.nav.rect(x, z, a * 1.9, b * 1.2, 1, true, id); this.nav.rect(x, z, a * 1.2, b * 1.9, 1, true, id); this.ground.blob(x, z, Math.max(a, b) * 1.7, 'rgb(0,50,0)'); }
-  cull(st) { const v = this.view, x = st.target.x, z = st.target.z, r = st.reach + 16, move = !v.r || Math.hypot(v.x - x, v.z - z) > 7 || Math.abs(v.r - r) > 5; if (move) Object.assign(v, { x, z, r }); for (const k in this.pool) { const p = this.pool[k]; if (move || p.dirty) p.cull(v.x, v.z, v.r + 8); } }
+  mesa(k, x, z, ry, s) { const R = [0, 9, 6.5, 4.5][k] * s, id = 10000 + (this.mesas = (this.mesas || 0) + 1); this.pool['mesa_' + k].add(x, z, ry, s); const c = Math.abs(Math.cos(ry)), n = Math.abs(Math.sin(ry)), L = k === 2 ? 1.5 : 1, a = R * (1 + (L - 1) * c), b = R * (1 + (L - 1) * n); this.nav.rect(x, z, a * 1.9, b * 1.2, 1, true, id); this.nav.rect(x, z, a * 1.2, b * 1.9, 1, true, id); this.ground.blob(x, z, Math.max(a, b) * 1.7, 'rgb(0,50,0)'); }
+  /** Las construcciones lejanas no se dibujan. */
+  cull(st) { const v = this.view, x = st.target.x, z = st.target.z, r = st.reach + 16, move = !v.r || Math.hypot(v.x - x, v.z - z) > 7 || Math.abs(v.r - r) > 5; if (move) { Object.assign(v, { x, z, r }); for (const b of this.buildings) b.mesh.visible = Math.hypot(b.x - x, b.z - z) < r + 26; } for (const k in this.pool) { const p = this.pool[k]; if (move || p.dirty) p.cull(v.x, v.z, v.r + 8); } }
   palms(x0, z0, x1, z1, n) { for (let i = 0; i < n; i++) { const x = x0 + this.R() * (x1 - x0), z = z0 + this.R() * (z1 - z0); if (this.nav.isBlocked(x, z)) continue; const k = 'palm_' + (1 + (this.R() * 3 | 0)), s = 0.8 + this.R() * 0.35, ry = this.R() * 6.28; this.props.push({ kind: 'palm', k, i: this.pool[k].add(x, z, ry, s), x, z, ry, s, alive: true }); this.ground.blob(x, z, 2.5, 'rgb(0,45,0)'); } }
-  prop(k, x, z, ry = 0, s = 1, block) { const p = { kind: k.startsWith('car') ? 'car' : k.startsWith('stall') ? 'stall' : k, k, i: this.pool[k].add(x, z, ry, s), x, z, ry, s, alive: true, id: 3000 + this.props.length }; this.props.push(p); if (block) { const v = Math.abs(Math.sin(ry)) > 0.7; this.nav.rect(x, z, v ? block[1] : block[0], v ? block[0] : block[1], 1, false, p.id); } return p; }
+  prop(k, x, z, ry = 0, s = 1, block) { const p = { kind: k.startsWith('car') ? 'car' : k.startsWith('stall') ? 'stall' : k, k, i: this.pool[k].add(x, z, ry, s), x, z, ry, s, alive: true, id: 20000 + this.props.length }; this.props.push(p); if (block) { const v = Math.abs(Math.sin(ry)) > 0.7; this.nav.rect(x, z, v ? block[1] : block[0], v ? block[0] : block[1], 1, false, p.id); } return p; }
   build() {
     const g = this.ground, R = this.R, H = Math.PI / 2;
     // --- red de pistas ---
@@ -107,7 +129,7 @@ export class GameMap {
     for (let i = 0; i < 20; i++) { const x = -20 - R() * 110, z = (R() - 0.5) * 240; if (!this.nav.isBlocked(x, z)) g.crater(x, z, 1.3 + R() * 2.4); } for (let i = 0; i < 24; i++) g.blood((R() - 0.5) * 220, (R() - 0.5) * 220, 1 + R() * 1.6, 0.6);
     // el nido corrompe el suelo a su alrededor
     for (const n of NESTS) { for (let i = 0; i < 14; i++) g.blob(n.x + (R() - 0.5) * 26, n.z + (R() - 0.5) * 26, 5 + R() * 7, 'rgb(0,95,0)'); for (let i = 0; i < 9; i++) g.blood(n.x + (R() - 0.5) * 24, n.z + (R() - 0.5) * 24, 2 + R() * 2.4, 0.8); }
-    this.frontier(); g.flush();
+    this.frontier(); this.wilds(); g.flush();
   }
   /** Todo lo que rodea al pueblo. */
   frontier() {
@@ -129,7 +151,7 @@ export class GameMap {
     // --- aldeas abandonadas ---
     this.hamlets = [[-222, -56], [-60, -196], [150, -222], [252, 206], [-236, 214], [116, 256], [-156, -110], [20, -196], [-200, 0], [-208, 144], [-92, -244], [-250, -120]]; this.hamlets.forEach(([x, z], i) => { const a = (k) => 1 + (R() * k | 0); this.compound(x - 14, z - 12, x + 14, z + 12, [['n', a(5)], ['s', a(5)], ['e', a(4)], ['o', a(4)]]); this.building(i % 3 ? 'house_b' : 'house_a', x - 5, z - 4, i % 2 ? H : 0); if (i % 2) this.building('hut', x + 8, z + 6, 0); this.palms(x, z + 2, x + 11, z + 10, 6); this.prop(i % 2 ? 'car_wreck' : 'car_' + (1 + i % 3), x + 18, z + R() * 10 - 5, R() * 3, 1.08, [2.2, 4.8]); });
     // --- relieve: peñascos lejos de carreteras y lugares ---
-    const spots = [...SECTORS, ...NESTS, ...CAMPS, FORT, ...this.hamlets.map(([x, z]) => ({ x, z }))], clear = (x, z, m) => (Math.abs(x) > 150 + m || Math.abs(z) > 146 + m) && !this.onRoad(x, z, 9 + m) && !spots.some((q) => Math.hypot(q.x - x, q.z - z) < (q === FORT ? 58 : 34) + m);
+    const spots = this.spots = [...SECTORS, ...NESTS, ...CAMPS, FORT, ...DEPOSITS, ...Object.values(BASE), ...HIDEOUTS.map(([x, z]) => ({ x, z })), ...this.hamlets.map(([x, z]) => ({ x, z }))], clear = (x, z, m) => (Math.abs(x) > 150 + m || Math.abs(z) > 146 + m) && !this.onRoad(x, z, 9 + m) && !spots.some((q) => Math.hypot(q.x - x, q.z - z) < (q === FORT ? 58 : 34) + m);
     for (let i = 0, n = 0; i < 1400 && n < 150; i++) { const x = (R() - 0.5) * 562, z = (R() - 0.5) * 562, k = R() < 0.35 ? 1 : R() < 0.5 ? 2 : 3, s = 0.75 + R() * 0.75; if (!clear(x, z, [0, 10, 9, 5][k] * s) || this.nav.isBlocked(x, z)) continue; this.mesa(k, x, z, Math.round(R() * 4) * H + (R() - 0.5) * 0.3, s); n++; if (R() < 0.4) { const a = R() * 6.28; box.rocks.add(x + Math.cos(a) * 14 * s, z + Math.sin(a) * 14 * s, R() * 6, 1.4 + R()); } }
     for (let i = 0; i < 14; i++) { const x = (R() - 0.5) * 540, z = (R() - 0.5) * 540; if (clear(x, z, -10)) this.palms(x - 9, z - 9, x + 9, z + 9, 9); }
     const out = (x, z) => Math.max(Math.abs(x), Math.abs(z)) > 146 && !this.nav.isBlocked(x, z);
@@ -137,8 +159,46 @@ export class GameMap {
     for (let i = 0; i < 90; i++) { const x = (R() - 0.5) * 560, z = (R() - 0.5) * 560; if (out(x, z)) g.blob(x, z, 6 + R() * 16, `rgb(0,${20 + R() * 45 | 0},0)`); } for (let i = 0; i < 34; i++) { let a = R() * 6.28, x = (R() - 0.5) * 540, z = (R() - 0.5) * 540; const q = [[x, z]]; for (let k = 0; k < 8; k++) { a += (R() - 0.5) * 0.8; x += Math.cos(a) * 18; z += Math.sin(a) * 18; q.push([x, z]); } g.tracks(q, R, 0.75 + R() * 0.4); }
     for (let i = 0; i < 26; i++) { const w = this.way[R() * this.way.length | 0], x = w[0] + 5 + R() * 2, z = w[1] + R() * 3; if (out(x, z) && !this.onRoad(x, z, 3.4)) this.prop('car_wreck', x, z, R() * 3, 1.08, [2.2, 4.8]); } ROUTES[0].pts.slice(1, -2).forEach(([x, z]) => { if (!this.nav.isBlocked(x + 7, z)) box.pole.add(x + 7, z, 0); });
   }
+  /** Las tres regiones que rodean al desierto y las dunas del este: caminos, avanzadas, bosques y montañas. */
+  wilds() {
+    this.fires = []; const R = this.R, H = Math.PI / 2, g = this.ground, box = this.pool, S = (id) => SECTORS.find((q) => q.id === id), U = (a, b) => a + R() * (b - a);
+    // --- base: industria y refugio ---
+    this.lab = this.building('lab', BASE.lab.x, BASE.lab.z); this.smelter = this.building('smelter', BASE.smelter.x, BASE.smelter.z); this.shelter = this.building('shelter', BASE.shelter.x, BASE.shelter.z); this.pad = this.building('pad', BASE.pad.x, BASE.pad.z); for (const b of [this.lab, this.smelter, this.shelter]) b.ind = true;
+    this.road([[122, 100], [112, 122], [92, 124], [70, 122], [61, 110]], 5); this.road([[100, 142], [100, 158]], 5);
+    // --- caminos ---
+    this.road([[-30, -284], [-14, -326], [-20, -362], [-52, -420], [-108, -462], [-140, -480]], 6); this.road([[-14, -326], [40, -350], [90, -384], [122, -396]], 6); this.road([[-52, -420], [0, -462], [56, -474]], 5);
+    this.road([[-284, 78], [-332, 48], [-372, 32], [-420, 60], [-460, 120], [-486, 164]], 6); this.road([[-372, 32], [-392, -30], [-404, -90], [-424, -138]], 6); this.road([[-420, 60], [-470, 10], [-500, -30]], 5);
+    this.road([[60, 206], [52, 270], [38, 330], [30, 372], [-20, 420], [-90, 462], [-150, 486]], 6); this.road([[30, 372], [80, 412], [130, 430], [180, 438]], 6); this.road([[38, 330], [-40, 350], [-104, 366]], 5);
+    this.road([[284, 128], [334, 104], [384, 62], [424, 6], [444, -36], [474, -128]], 7); this.road([[334, 104], [350, 134], [400, 150], [438, 156]], 5); this.road([[424, 6], [392, -60], [380, -104]], 5);
+    // --- avanzadas ---
+    const e = S('estacion'), a = S('aserradero'), v = S('granero'), f = S('refineria'); this.building('polar', e.x - 14, e.z - 12); this.building('miltent', e.x + 15, e.z - 9); this.building('cont_1', e.x + 15, e.z + 7, H); for (const [x, z] of [[-6, 6], [7, -3], [12, 13]]) { box.campfire.add(e.x + x, e.z + z); this.fires.push([e.x + x, e.z + z]); }
+    this.building('sawmill', a.x + 4, a.z - 17); this.building('hut', a.x - 14, a.z + 3, H); this.building('cont_2', a.x + 15, a.z + 6); this.building('ruin', a.x - 34, a.z - 26); this.building('barn', v.x - 16, v.z - 12); this.building('windmill', v.x + 15, v.z - 13); this.building('house_a', v.x + 17, v.z + 10); this.building('refinery', f.x - 2, f.z - 18); this.building('tank', f.x + 17, f.z - 6); this.building('tank', f.x + 17, f.z + 4); this.building('pumpjack', f.x - 18, f.z - 3); this.building('pumpjack', f.x + 14, f.z + 20);
+    for (const s of [e, a, v, f]) { box.flag.add(s.x + 1.5, s.z - 3.5); for (const [x, z, r] of [[-8, 11, 0], [8, 11, 0], [-12, 0, H]]) box.sandbags.add(s.x + x, s.z + z, r); for (let i = 0; i < 5; i++) box.crate.add(s.x + U(-9, 9), s.z + U(-9, 2), R()); for (let i = 0; i < 5; i++) g.blob(s.x + U(-18, 18), s.z + U(-16, 16), U(6, 12), 'rgb(0,60,0)'); }
+    for (const [x, z] of [[-26, -40], [40, 30]]) this.building('ruin', -430 + x * 2, 0 + z * 2 + 20); for (let i = 0; i < 26; i++) { const x = v.x + U(-60, 70), z = v.z + U(-40, 50); if (!this.nav.isBlocked(x, z) && !this.onRoad(x, z, 4)) box.bale.add(x, z, R() * 6, U(0.9, 1.15)); } for (let k = 0; k < 4; k++) { const x = v.x + [-52, 44, -44, 56][k], z = v.z + [-6, -34, 34, 28][k]; for (let i = 0; i < 9; i++) g.stroke([[x - 14, z - 12 + i * 3], [x + 14, z - 12 + i * 3]], 1.4, 'rgb(0,120,0)', 0.3); }
+    // --- escondites de supervivientes, nidos y yacimientos ---
+    for (const [x, z] of HIDEOUTS) { const b = biomeAt(x, z); if (Math.max(Math.abs(x), Math.abs(z)) > 290) { this.building(b === 'nieve' ? 'miltent' : b === 'selva' ? 'hut' : 'house_b', x - 7, z - 5, R() < 0.5 ? H : 0); if (R() < 0.6) this.building('hut', x + 7, z - 4, 0); this.prop('car_' + (1 + (R() * 3 | 0)), x + 9, z + 6, R() * 3, 1.08, [2.2, 4.8]); for (let i = 0; i < 3; i++) box.crate.add(x + U(-4, 5), z + U(-2, 3), R()); } box.campfire.add(x, z + 2); this.fires.push([x, z + 2]); g.blob(x, z, 13, 'rgb(0,70,0)'); }
+    for (const n of NESTS) if (Math.max(Math.abs(n.x), Math.abs(n.z)) > 290) { for (let i = 0; i < 14; i++) g.blob(n.x + U(-14, 14), n.z + U(-14, 14), U(5, 12), 'rgb(0,95,0)'); }
+    for (const d of DEPOSITS) { box['ore_' + d.ore].add(d.x, d.z, R() * 6, 1.15); for (let i = 0; i < 5; i++) g.blob(d.x + U(-6, 6), d.z + U(-6, 6), U(5, 9), 'rgb(0,85,0)'); }
+    // --- cordillera que cierra el mundo y relieve interior ---
+    const wall = (x, z, s) => { const b = biomeAt(x, z), k = R() < 0.6 ? 1 : 2; if (b === 'desierto') this.mesa(k, x, z, Math.round(R() * 4) * H + U(-0.15, 0.15), s); else this.cliff(b[0], k, x, z, Math.round(R() * 4) * H + U(-0.15, 0.15), s); };
+    for (let t = -HALF + 6; t < HALF; t += 15) for (const [x, z] of [[t, -HALF + 7], [t, HALF - 7], [-HALF + 7, t], [HALF - 7, t]]) wall(x + U(-3, 3), z + U(-4, 4), U(1.05, 1.6));
+    const clear = (x, z, m) => !this.onRoad(x, z, 8 + m) && !this.spots.some((q) => Math.hypot(q.x - x, q.z - z) < 30 + m), out = (x, z) => Math.max(Math.abs(x), Math.abs(z)) > 288, any = () => U(-HALF + 16, HALF - 16);
+    for (let i = 0, n = 0; i < 2600 && n < 190; i++) { const x = any(), z = any(), s = U(0.7, 1.35); if (!out(x, z) || !clear(x, z, 9 * s) || this.nav.isBlocked(x, z)) continue; wall(x, z, s); n++; }
+    // --- vegetación: arboledas densas con claros ---
+    const grove = (x, z) => Math.sin(x * 0.042 + 1.3) * Math.sin(z * 0.037 + x * 0.013) + 0.5 * Math.sin(x * 0.09 - z * 0.071), tree = (k, x, z, s) => { const ry = R() * 6.28; this.props.push({ kind: 'palm', k, i: this.pool[k].add(x, z, ry, s), x, z, ry, s, alive: true }); g.blob(x, z, 3, 'rgb(0,60,0)'); };
+    for (let i = 0; i < 9000; i++) {
+      const x = any(), z = any(), b = biomeAt(x, z); if (b === 'desierto' && !out(x, z)) continue; if (this.nav.isBlocked(x, z)) continue; const q = grove(x, z), r = R(), far = !this.onRoad(x, z, 5) && !this.spots.some((p) => Math.abs(p.x - x) < 21 && Math.abs(p.z - z) < 19);
+      if (b === 'desierto') { if (i % 3 === 0) (r < 0.45 ? box.bush : box.rocks).add(x, z, R() * 6, U(0.7, 2)); else if (q > 0.75 && far && r < 0.4) tree('palm_' + (1 + (R() * 3 | 0)), x, z, U(0.8, 1.15)); }
+      else if (b === 'nieve') { if (q > -0.1 && far && r < 0.62) tree(r < 0.06 ? 'pine_3' : r < 0.34 ? 'pine_1' : 'pine_2', x, z, U(0.75, 1.3)); else if (r > 0.86) box.drift.add(x, z, R() * 6, U(0.7, 1.7)); else if (r > 0.78) box.snowrock.add(x, z, R() * 6, U(0.6, 1.5)); }
+      else if (b === 'selva') { if (q > -0.45 && far && r < 0.6) tree(r < 0.26 ? 'giant_1' : 'giant_2', x, z, U(0.75, 1.2)); else if (far) (r < 0.8 ? box.fern : box.broad).add(x, z, R() * 6, U(0.8, 1.7)); }
+      else if (q > 0.25 && far && r < 0.5) tree(r < 0.24 ? 'oak_1' : r < 0.36 ? 'oak_2' : 'poplar', x, z, U(0.8, 1.25)); else if (r > 0.3) box.tuft.add(x, z, R() * 6, U(0.8, 1.6)); else if (r > 0.26) box.rocks.add(x, z, R() * 6, U(0.5, 1.2));
+    }
+    for (let i = 0; i < 60; i++) { let q = R() * 6.28, x = any(), z = any(); if (!out(x, z)) continue; const p = [[x, z]]; for (let k = 0; k < 8; k++) { q += U(-0.4, 0.4); x += Math.cos(q) * 18; z += Math.sin(q) * 18; p.push([x, z]); } g.tracks(p, R, U(0.75, 1.15)); }
+    for (let i = 0; i < 34; i++) { const w = this.way[R() * this.way.length | 0], x = w[0] + U(5, 7), z = w[1] + R() * 3; if (out(x, z) && !this.nav.isBlocked(x, z) && !this.onRoad(x, z, 3.4) && !this.spots.some((q) => Math.hypot(q.x - x, q.z - z) < 24)) this.prop('car_wreck', x, z, R() * 3, 1.08, [2.2, 4.8]); }
+  }
+  cliff(b, k, x, z, ry, s) { const r = [0, 8.5, 5.5][k] * s, id = 10000 + (this.mesas = (this.mesas || 0) + 1); this.pool[`cliff_${b}${k}`].add(x, z, ry, s); const c = Math.abs(Math.cos(ry)), n = Math.abs(Math.sin(ry)), L = k === 2 ? 1.4 : 1, a = r * (1 + (L - 1) * c), d = r * (1 + (L - 1) * n); this.nav.rect(x, z, a * 1.8, d * 1.2, 1, true, id); this.nav.rect(x, z, a * 1.2, d * 1.8, 1, true, id); this.ground.blob(x, z, Math.max(a, d) * 1.6, 'rgb(0,60,0)'); }
   /** Daño a un edificio; al caer lo sustituye por su ruina horneada. Devuelve true si se derrumba. */
-  hurtBuilding(b, dmg) { if (!b.alive || b.maxHp > 1e8) return false; b.hp -= dmg; if (b.hp > 0) return false; b.alive = false; this.scene.remove(b.mesh); this.nav.clear(b.id); if (b.ruin) { const m = mesh(b.ruin); m.position.set(b.x, 0, b.z); m.rotation.y = b.ry; this.scene.add(m); b.mesh = m; this.nav.rect(b.x, b.z, b.w * 0.7, b.d * 0.6, 1, false, b.id); } this.ground.scorch(b.x, b.z, Math.max(b.w, b.d) * 0.9, 0.6); return true; }
+  hurtBuilding(b, dmg) { if (!b.alive || b.maxHp > 1e8) return false; b.hp -= dmg; if (b.hp > 0) return false; if (b.ind) { b.hp = 0; b.broken = true; return false; } b.alive = false; this.scene.remove(b.mesh); this.nav.clear(b.id); if (b.ruin) { const m = mesh(b.ruin); m.position.set(b.x, 0, b.z); m.rotation.y = b.ry; this.scene.add(m); b.mesh = m; this.nav.rect(b.x, b.z, b.w * 0.7, b.d * 0.6, 1, false, b.id); } this.ground.scorch(b.x, b.z, Math.max(b.w, b.d) * 0.9, 0.6); return true; }
   breakWall(w) { if (!w.alive) return; w.alive = false; this.pool[w.k].hide(w.i); this.pool.wall_broken.add(w.x, w.z, w.ry + (Math.random() < 0.5 ? Math.PI : 0)); this.nav.clear(w.id); }
   wallById(id) { return this.walls[id - 1000]; }
 }

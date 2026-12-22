@@ -1,7 +1,7 @@
 // Mundo abierto: niebla de exploración, reservas de la base, convoyes del cuartel y bandidos.
 import * as THREE from 'three';
 import { mesh } from '../engine/assets.js'; import { Anim } from '../engine/crowd.js'; import { HALF } from './nav.js'; import { HQ, FORT, CAMPS, ROUTES } from './map.js'; import { BANDITS, STOCK } from './data.js';
-const rnd = Math.random, TAU = Math.PI * 2, pick = (a) => a[rnd() * a.length | 0], hyp = Math.hypot, E = 72, EC = HALF * 2 / E;
+const rnd = Math.random, TAU = Math.PI * 2, pick = (a) => a[rnd() * a.length | 0], hyp = Math.hypot, EC = 8, E = HALF * 2 / EC;
 const turn = (a, b, k) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return a + Math.max(-k, Math.min(k, d)); };
 const DROP = { x: 122, z: 95 };   // muelle de descarga, junto a la base
 
