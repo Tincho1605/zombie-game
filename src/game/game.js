@@ -4,7 +4,7 @@ import { mesh, Pool, A } from '../engine/assets.js';
 import { CrowdType, Anim } from '../engine/crowd.js';
 import { HALF, CELL, N } from './nav.js';
 import { SECTORS, NESTS, HQ } from './map.js';
-import { UNITS as OWN, ALLIES, BANDITS, ZOMBIES, POWERS, CARDS, DIFF, HQ_LEVELS } from './data.js'; import { Frontier } from './frontier.js'; import { Guerrilla } from './guerrilla.js'; import { Night } from './night.js'; import { Industry, LAUNCH } from './industry.js'; import { biomeAt, BIOMES } from './biomes.js'; import { Gore } from './gore.js'; import { Arsenal } from './arsenal.js'; import { Poblar } from './poblar.js'; import { Tactics } from './tactics.js';
+import { UNITS as OWN, ALLIES, BANDITS, ZOMBIES, POWERS, CARDS, DIFF, HQ_LEVELS } from './data.js'; import { Frontier } from './frontier.js'; import { Guerrilla } from './guerrilla.js'; import { Mando } from './mando.js'; import { Night } from './night.js'; import { Industry, LAUNCH } from './industry.js'; import { biomeAt, BIOMES } from './biomes.js'; import { Gore } from './gore.js'; import { Arsenal } from './arsenal.js'; import { Poblar } from './poblar.js'; import { Tactics } from './tactics.js';
 const UNITS = { ...OWN, ...ALLIES };
 
 const SC = 1.42, rnd = Math.random, G = 4, GN = Math.ceil(HALF * 2 / G), TAU = Math.PI * 2;
@@ -25,7 +25,7 @@ export class Game {
     this.head = new Int32Array(GN * GN).fill(-1); this.next = new Int32Array(3000); this.used = []; this.cratePool = new Pool(this.scene, 'crate', 32); this.crates = []; this.rockets = new Pool(this.scene, 'rocket', 60); this.bombs = new Pool(this.scene, 'bomb', 30); this.shells = new Pool(this.scene, 'mortar', 30);
     this.wave = 0; this.nextWave = 1e9; this.flowT = 0; this.flowN = 0; this.phase = 'intro'; this.combo = { n: 0, t: 0 }; this.artyKills = 0; this.noiseCd = 0; this.danger = 0; this.lastAlert = { x: HQ.x, z: HQ.z };
     for (let i = 0; i < 10; i++) this.dropCrate();
-    this.bandits = []; this.initTactics(); this.populate(); this.initFrontier(); this.initIndustry(); this.initGore(); this.initArsenal(); this.initPoblar(); this.initGuerrilla(); this.computeFlow(); this.nav.work(400);
+    this.bandits = []; this.initTactics(); this.populate(); this.initFrontier(); this.initIndustry(); this.initGore(); this.initArsenal(); this.initPoblar(); this.initGuerrilla(); this.initMando(); this.computeFlow(); this.nav.work(400);
   }
   emit(k, ...a) { (this.on[k] || []).forEach((f) => f(...a)); }
   listen(k, f) { (this.on[k] ||= []).push(f); }
@@ -197,7 +197,7 @@ export class Game {
     if (!this.over) { this.supply += this.income * dt; for (const k in this.powers) this.powers[k] = Math.max(0, this.powers[k] - dt); this.stepQueue(dt); this.stepStock(dt); if (this.t >= this.nextWave) this.launchWave(); this.stepNight(); this.stepIndustry(dt); }
     if (this.combo.t > 0) { this.combo.t -= dt; if (this.combo.t <= 0) { const n = this.combo.n; if (n >= 12) { const bonus = Math.min(40, Math.round(n * 0.5)); this.supply += bonus; this.stats.best = Math.max(this.stats.best, n); this.emit('combo', n, bonus); } this.combo.n = 0; } }
     for (const s of [...this.squads]) if (s.alive) (s.d.air ? this.stepHeli(s, dt) : s.veh ? this.stepVeh(s, dt) : s.d.civil ? this.stepCivil(s, dt) : this.stepInf(s, dt));
-    this.stepPoblar(dt); this.stepHQ(dt); this.stepIeds(dt); this.stepDrones(dt); this.stepMolo(dt); this.stepTunnels(dt); if (this.omens.length) this.omens = this.omens.filter((o) => (o.t -= dt) > 0); this.stepSectors(dt); this.stepNests(dt); let near = 0; this.stepBands(dt); this.stepConvoy(dt); this.stepFog(dt);
+    this.stepPoblar(dt); this.stepHQ(dt); this.stepMando(dt); this.stepIeds(dt); this.stepDrones(dt); this.stepMolo(dt); this.stepTunnels(dt); if (this.omens.length) this.omens = this.omens.filter((o) => (o.t -= dt) > 0); this.stepSectors(dt); this.stepNests(dt); let near = 0; this.stepBands(dt); this.stepConvoy(dt); this.stepFog(dt);
     // los que están lejos de la cámara se simulan a saltos: los dormidos uno de cada 8 fotogramas, los que cazan uno de cada 2
     const cam = this.stage.target, reach = this.stage.reach, fr = this.fr; for (let i = 0; i < this.zeds.length; i++) { const z = this.zeds[i]; if (z.dead) continue; const off = Math.hypot(z.x - cam.x, z.z - cam.z) > reach; z.off = off; if (z.d.bandit) { this.stepBandit(z, dt); if (z.tgt) near += 2; continue; } if (off) { const k = z.hunt || z.burn > 0 ? 1 : 7; if (((fr + i) & k) !== 0) { if (z.tgt) near++; continue; } this.stepZed(z, dt * (k + 1)); } else this.stepZed(z, dt); if (z.tgt) near++; } this.danger += (Math.min(1, near / 45) - this.danger) * Math.min(1, dt * 0.8);
     this.stepProj(dt); this.stepParts(dt); this.stepAir(dt); this.stepBurrows(dt); this.stepGibs(dt); this.stepGas(dt); this.stepCorpses(dt); this.stepSmokes(dt); this.marks = this.marks.filter((m) => (m.t -= dt) > 0);
@@ -222,7 +222,7 @@ export class Game {
     if (d.splash || (M.boom && rnd() < M.boom)) { const r = d.splash || 2.6; this.fx.puff(q.x, 1, q.z, { r: 1, g: 0.75, b: 0.45, s0: 1, s1: r * 1.6, life: 0.4, al: 0.8 }); this.fx.muzzle(q.x, 1, q.z, 2.2); this.near(q.x, q.z, r, (o) => { if (o !== q) this.hitZed(o, dmg * 0.6, s); }); }
   }
   /** Marcha rápida: sin enemigos cerca y con camino por delante se avanza más deprisa. */
-  march(s, dt) { const a = s.path.length > 1 || (s.path[0] && Math.hypot(s.path[0].x - s.x, s.path[0].z - s.z) > 30), go = a && !s.targets.length && !(s.hurt > 0) && !s.convoy; s.haste = (s.haste || 1) + ((go ? 1.6 : 1) - (s.haste || 1)) * Math.min(1, dt * (go ? 0.7 : 5)); return s.haste; }
+  march(s, dt) { const a = s.path.length > 1 || (s.path[0] && Math.hypot(s.path[0].x - s.x, s.path[0].z - s.z) > 30), go = a && !s.targets.length && !(s.hurt > 0) && !s.convoy; s.haste = (s.haste || 1) + ((go ? 1.6 : 1) - (s.haste || 1)) * Math.min(1, dt * (go ? 0.7 : 5)); return s.haste * (s.force ? s.pace ?? 1 : 1); }
   stepMove(s, dt, speed) {
     const p = s.path[0]; if (!p) { s.speed = 0; if (s.state === 'move') { s.state = 'idle'; if (s.goBuilding) this.enter(s, s.goBuilding); } return false; }
     const dx = p.x - s.x, dz = p.z - s.z, d = Math.hypot(dx, dz), v = speed * (this.nav.onRoad(s.x, s.z) ? 1.15 : 1) * dt; if (d <= v + 0.05) { s.x = p.x; s.z = p.z; s.path.shift(); } else { s.x += dx / d * v; s.z += dz / d * v; s.want = Math.atan2(dx, dz); } s.speed = speed; return true;
@@ -351,4 +351,4 @@ export class Game {
     for (const k in C) C[k].end();
   }
 }
-for (const M of [Frontier, Industry, Night, Gore, Arsenal, Misil, Poblar, Tactics, Guerrilla]) Object.defineProperties(Game.prototype, Object.getOwnPropertyDescriptors(M));
+for (const M of [Frontier, Industry, Night, Gore, Arsenal, Misil, Poblar, Tactics, Guerrilla, Mando]) Object.defineProperties(Game.prototype, Object.getOwnPropertyDescriptors(M));
