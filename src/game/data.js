@@ -5,6 +5,8 @@ export const UNITS = {
   sniper: { name: 'Tiradores', icon: 'sniper', ch: 's_sniper', n: 2, hp: 50, speed: 5.4, range: 54, dmg: 210, rate: 0.62, cost: 150, time: 10, pop: 1, still: true, pose: 'prone', elite: true, req: 'cuartel', desc: 'Alcance enorme. Busca brutos y aulladoras.' },
   flame: { name: 'Lanzallamas', icon: 'flame', ch: 's_flame', n: 3, hp: 90, speed: 5.4, range: 12, dmg: 62, rate: 6, cost: 160, time: 10, pop: 1, req: 'cuartel', desc: 'Quema todo a corta distancia.' },
   medic: { name: 'Médicos', icon: 'medic', ch: 's_medic', n: 2, hp: 60, speed: 5.8, range: 18, dmg: 11, rate: 1.6, cost: 100, time: 8, pop: 1, heal: 9, req: 'hospital', desc: 'Curan y reponen bajas a su alrededor.' },
+  sap: { name: 'Zapadores', icon: 'wrench', ch: 's_sap', n: 3, hp: 72, speed: 5.4, range: 25, dmg: 12.5, rate: 2.3, sapper: true, cost: 130, time: 9, pop: 1, desc: 'Ingenieros de combate: desactivan explosivos, reparan, levantan parapetos (T), abren brecha y derrumban túneles.' },
+  op: { name: 'Operadores', icon: 'nvg', ch: 's_op', n: 4, hp: 92, speed: 6.4, range: 29, dmg: 23, rate: 2.6, quiet: true, nvg: true, cost: 260, time: 14, pop: 2, req: 'comisaria', or: 'cuartel', desc: 'Fuerzas especiales: armas con silenciador, visión nocturna y los mejores limpiando edificios y túneles.' },
   technical: { name: 'Humvee', icon: 'truck', muzzle: [2.1, 3.0], heavyCal: true, veh: ['technical', 'technical_turret', [0, 1.95, 0.1]], n: 1, hp: 460, speed: 13, range: 32, dmg: 15, rate: 8, cost: 190, time: 10, pop: 1, radius: 1.9, crush: 5, desc: 'M1151 con ametralladora de 12,7 mm. Muy rápido: atropella y barre.' },
   apc: { name: 'Stryker', icon: 'apc', armor: 0.7, muzzle: [3.2, 3.0], veh: ['apc', 'apc_turret', [0, 2.1, 0.2]], n: 1, hp: 1700, speed: 8.5, range: 34, dmg: 40, rate: 3.2, splash: 2.4, cost: 320, time: 18, pop: 2, radius: 2.7, crush: 3, reinforce: true, req: 'deposito', desc: 'Blindado de ocho ruedas con cañón de 30 mm. Repone escuadras cercanas.' },
   mlrs: { name: 'HIMARS', icon: 'mlrs', veh: ['mlrs', 'mlrs_turret', [0, 1.5, -1.6]], n: 1, hp: 420, speed: 8.5, range: 125, min: 32, arty: 'rockets', shots: 12, spread: 12, blast: 6.2, dmg: 260, reload: 24, cost: 340, time: 16, pop: 2, radius: 2.7, req: 'deposito', desc: 'Artillería de cohetes: salva de 12 sobre una zona.' },
@@ -31,7 +33,7 @@ export const ALLIES = {
 };
 /** Pestañas de la barra: cada una con sus tarjetas, que responden a las teclas 1 a 7. */
 export const TABS = [
-  { id: 'inf', name: 'Infantería', icon: 'rifle', list: ['rifle', 'mg', 'medic', 'gren', 'sniper', 'flame', 'at'] },
+  { id: 'inf', name: 'Infantería', icon: 'rifle', list: ['rifle', 'mg', 'medic', 'sap', 'gren', 'sniper', 'flame', 'at', 'op'] },
   { id: 'veh', name: 'Vehículos', icon: 'tank', list: ['technical', 'apc', 'bradley', 'tank', 'mlrs', 'paladin', 'tel'] },
   { id: 'air', name: 'Aire y defensas', icon: 'apache', list: ['blackhawk', 'apache', 'a10', 'ac130', 'reaper', 'cram', 'claymore'] },
 ];
@@ -49,6 +51,10 @@ export const ZOMBIES = {
 export const BANDITS = {
   gun: { ch: 'b_gun', hp: 105, speed: 5.1, range: 25, dmg: 4.6, rate: 2.2, clip: 'run', xp: 3, sup: 8, r: 0.5, bandit: true, name: 'Bandido' },
   rpg: { ch: 'b_rpg', hp: 95, speed: 4.7, range: 31, dmg: 130, rate: 0.17, clip: 'run', xp: 6, sup: 14, r: 0.5, bandit: true, rocket: true, name: 'Lanzagranadas' },
+  mg: { ch: 'b_mg', hp: 130, speed: 4.4, range: 29, dmg: 4.2, rate: 6.5, sup2: 0.2, still: true, clip: 'run', xp: 5, sup: 12, r: 0.5, bandit: true, snd: 'mg', name: 'Ametrallador' },
+  snip: { ch: 'b_snip', hp: 80, speed: 4.6, range: 44, dmg: 48, rate: 0.24, sup2: 0.35, snipe: true, clip: 'run', xp: 7, sup: 16, r: 0.5, bandit: true, snd: 'sniper', name: 'Francotirador' },
+  sap: { ch: 'b_sap', hp: 110, speed: 5, range: 22, dmg: 4.6, rate: 2, clip: 'run', xp: 6, sup: 15, r: 0.5, bandit: true, name: 'Artificiero' },
+  bomb: { veh: true, boom: true, hp: 420, speed: 12.5, range: 1, dmg: 0, rate: 1, xp: 14, sup: 25, r: 2.1, bandit: true, heavy: true, name: 'Camioneta explosiva' },
   raider: { veh: true, hp: 620, speed: 11, range: 28, dmg: 8.5, rate: 6.5, xp: 16, sup: 40, r: 2.1, bandit: true, heavy: true, name: 'Camioneta bandida' },
 };
 /** Reservas de la base: bajan solas y solo las repone un convoy. */

@@ -19,7 +19,7 @@ export const Frontier = {
   explored(x, z) { const i = (x + HALF) / EC | 0, j = (z + HALF) / EC | 0; return i >= 0 && j >= 0 && i < E && j < E && this.seen[j * E + i] > 0; },
   stepFog(dt) {
     this.fogT -= dt; if (this.fogT > 0) return; this.fogT = 0.1; this.fogK = (this.fogK || 0) + 1;
-    if (this.fogK % 4 === 0) { for (const s of this.squads) this.reveal(s.x, s.z, s.d.npc ? 26 : s.d.elite ? 58 : 44); for (const s of this.sectors) if (s.own) this.reveal(s.x, s.z, 46); for (const p of this.proj) if (p.kind === 'plane') this.reveal(p.x, p.z, 40); for (const c of this.camps) if (!c.seen && this.explored(c.x, c.z)) { c.seen = true; if (c.alive) this.emit('campFound', c); } }
+    if (this.fogK % 4 === 0) { for (const s of this.squads) this.reveal(s.x, s.z, s.z > 1354 ? 25 : s.d.npc ? 26 : s.d.elite ? 58 : 44); for (const s of this.sectors) if (s.own) this.reveal(s.x, s.z, 46); for (const p of this.proj) if (p.kind === 'plane') this.reveal(p.x, p.z, 40); for (const c of this.camps) if (!c.seen && this.explored(c.x, c.z)) { c.seen = true; if (c.alive) this.emit('campFound', c); } }
     let k = false; const a = this.seen, b = this.fogPix; for (let i = 0; i < a.length; i++) if (b[i] < a[i]) { b[i] = Math.min(255, b[i] + 32); k = true; } if (k) this.fogMap.needsUpdate = true;
   },
   // ---------- reservas ----------
@@ -38,7 +38,7 @@ export const Frontier = {
   /** Los bandidos se adelantan al convoy y esperan junto a la carretera. */
   ambush(C, camps) {
     let best = null; const P = C.pts; for (let i = 1; i < P.length - 1; i++) for (let k = 0; k < 1; k += 0.25) { const x = P[i][0] + (P[i + 1][0] - P[i][0]) * k, z = P[i][1] + (P[i + 1][1] - P[i][1]) * k; if (hyp(x - HQ.x, z - HQ.z) < 62 || hyp(x - FORT.x, z - FORT.z) < 80) continue; for (const c of camps) { const d = hyp(c.x - x, c.z - z) + rnd() * 26; if (!best || d < best.d) best = { d, x, z, c }; } } if (!best) return;
-    const n = Math.round((8 + Math.min(9, this.wave * 0.7)) * this.diff.horde ** 0.6), b = this.band('convoy', best.c, n, this.wave >= 3 || this.diffId === 'hard' ? 1 + (this.wave > 9 ? 1 : 0) : 0); const a = rnd() * TAU; b.goal = { x: best.x + Math.cos(a) * 9, z: best.z + Math.sin(a) * 9 }; b.convoy = C; C.band = b;
+    const n = Math.round((8 + Math.min(9, this.wave * 0.7)) * this.diff.horde ** 0.6), b = this.band('convoy', best.c, n, this.wave >= 3 || this.diffId === 'hard' ? 1 + (this.wave > 9 ? 1 : 0) : 0); const a = rnd() * TAU; b.goal = { x: best.x + Math.cos(a) * 9, z: best.z + Math.sin(a) * 9 }; b.road = { x: best.x, z: best.z }; b.convoy = C; C.band = b;
   },
   stepConvoy(dt) {
     const C = this.convoy; if (!C) return; C.t += dt; const run = C.cars.filter((s) => s.alive && !s.done), near = this.bandits.some((q) => !q.dead && run.some((s) => hyp(q.x - s.x, q.z - s.z) < 30));
@@ -58,15 +58,16 @@ export const Frontier = {
   // ---------- bandidos ----------
   bandit(type, x, z, band) {
     const d = BANDITS[type], h = 0.95 + rnd() * 0.1, t = 0.8 + rnd() * 0.45; const q = { type, d, x, z, y: 0, yaw: rnd() * TAU, hp: d.hp * this.diff.hp * (1 + this.wave * 0.04), sp: d.speed * (0.92 + rnd() * 0.16), hunt: false, cd: rnd() * 1.5, think: rnd() * 0.4, dx: 0, dz: 0, tgt: null, fl: 0, burn: 0, rage: 0, s: h * 1.42, r: t, g: t, b: t, dead: false, kx: 0, kz: 0, band, i: band.n++, fire: 0, wall: null };
-    q.max = q.hp; if (d.veh) { const g = q.obj = new THREE.Group(), u = q.turret = mesh('raider_turret'); g.add(mesh('raider'), u); u.position.set(0, 1.12, 1.35); g.scale.setScalar(1.1); this.scene.add(g); q.tyaw = q.yaw; q.v = 0; } else q.an = new Anim(d.ch, 'idle'); this.zeds.push(q); band.men.push(q); return q;
+    q.max = q.hp; if (d.veh) { const g = q.obj = new THREE.Group(), u = q.turret = mesh('raider_turret'); g.add(mesh('raider')); if (d.boom) { const c = mesh('carga'); c.position.set(0, 1.0, -1.3); c.scale.setScalar(0.9); g.add(c); } else g.add(u); u.position.set(0, 1.12, 1.35); g.scale.setScalar(1.1); this.scene.add(g); q.tyaw = q.yaw; q.v = 0; } else q.an = new Anim(d.ch, 'idle'); this.zeds.push(q); band.men.push(q); return q;
   },
   band(goal, camp, n, cars = 0) {
     const b = { id: this.bandN++, kind: goal, camp, x: camp.x, z: camp.z, goal: { x: camp.x, z: camp.z }, path: [], rt: 0, men: [], n: 0, spot: false }; const put = (k) => { const p = this.nav.free(camp.x + rnd() * 14 - 7, camp.z + 2 + rnd() * 10 - 5, 8, k === 'raider'); this.bandit(k, p[0], p[1], b); };
-    for (let i = 0; i < n; i++) put(i % (goal === 'convoy' ? 3 : 5) === 2 ? 'rpg' : 'gun'); for (let i = 0; i < cars; i++) put('raider'); this.bands.push(b); return b;
+    const W = this.wave || 0, mix = goal === 'convoy' ? ['gun', 'sap', 'rpg', 'mg', 'gun', 'rpg', 'gun', 'gun', 'snip'] : goal === 'guard' ? ['gun', 'mg', 'gun', 'rpg', 'sap', 'gun', 'gun', 'snip'] : ['gun', 'gun', 'rpg', 'gun', W > 1 ? 'mg' : 'gun', 'gun', 'rpg', W > 1 ? 'sap' : 'gun', 'gun', 'gun', W > 3 ? 'snip' : 'gun', 'gun']; for (let i = 0; i < n; i++) put(mix[i % mix.length]); for (let i = 0; i < cars; i++) put('raider'); this.bands.push(b); return b;
   },
-  garrisonCamp(c) { const b = c.band = this.band('guard', c, Math.round(8 * this.diff.horde ** 0.5)); for (const w of this.map.towers[c.i]) { const q = this.bandit('gun', w.x, w.z, b); q.tower = w; q.y = 6.45 * 1; q.reach = 34; } },
+  garrisonCamp(c) { const b = c.band = this.band('guard', c, Math.round(8 * this.diff.horde ** 0.5)); for (const w of this.map.towers[c.i]) { const q = this.bandit(c.i % 2 ? 'snip' : 'gun', w.x, w.z, b); q.tower = w; q.y = 6.45 * 1; q.reach = 34; } },
   raid() {
-    const L = this.camps.filter((c) => c.alive); if (!L.length) return; const c = pick(L), n = Math.round((8 + Math.min(13, this.wave * 0.9)) * this.diff.horde ** 0.6), b = this.band('hq', c, n, this.wave >= 4 ? 1 + (this.wave >= 9 ? 1 : 0) : 0); b.goal = { x: HQ.x + (c.x > HQ.x ? 15 : -15), z: HQ.z + (c.z > HQ.z ? 14 : -14) }; this.emit('raid', c, n);
+    const e = rnd() < 0.5 && this.sallyPort(); if (e) { const n = Math.round((7 + Math.min(11, this.wave * 0.8)) * this.diff.horde ** 0.6), b = this.band('hq', { x: e.x, z: e.z, alive: false, name: e.net.name }, n); b.goal = { x: HQ.x + (e.x > HQ.x ? 15 : -15), z: HQ.z + (e.z > HQ.z ? 14 : -14) }; b.hole = e; return this.emit('raid', { x: e.x, z: e.z, name: e.net.name, tunnel: true }, n); }
+    const L = this.camps.filter((c) => c.alive); if (!L.length) return; const c = pick(L), n = Math.round((8 + Math.min(13, this.wave * 0.9)) * this.diff.horde ** 0.6), b = this.band('hq', c, n, this.wave >= 4 ? 1 + (this.wave >= 9 ? 1 : 0) : 0); b.goal = { x: HQ.x + (c.x > HQ.x ? 15 : -15), z: HQ.z + (c.z > HQ.z ? 14 : -14) }; if (this.wave >= 6 && rnd() < 0.5) { const p = this.nav.free(c.x, c.z + 4, 8, true); this.bandit('bomb', p[0], p[1], b); } this.emit('raid', c, n);
   },
   /** ¿Qué tiene a tiro un bandido? Tropas, convoyes, la base y también zombis cercanos. */
   sight(q) {
@@ -82,36 +83,23 @@ export const Frontier = {
     for (const b of this.bands) {
       b.men = b.men.filter((q) => !q.dead); if (!b.men.length) continue; b.rt -= dt; const C = b.convoy; let G = b.goal;
       if (C) { const v = C.cars.filter((s) => s.alive && !s.done); if (!v.length) { b.convoy = null; b.kind = b.men.length > 5 ? 'hq' : 'back'; b.goal = b.kind === 'hq' ? { x: HQ.x + 15, z: HQ.z - 14 } : { x: b.camp.x, z: b.camp.z }; G = b.goal; } else { const s = v.reduce((p, q) => (hyp(p.x - b.x, p.z - b.z) < hyp(q.x - b.x, q.z - b.z) ? p : q)); if (hyp(s.x - b.x, s.z - b.z) < 60 || b.spot) { b.spot = true; G = s; } } }
-      const busy = b.men.filter((q) => q.tgt && q.tgt.D < q.d.range * 0.82).length, eng = busy > b.men.length * 0.35;
-      if (b.kind === 'guard') { if (eng) b.hot = 6; b.hot = Math.max(0, (b.hot || 0) - dt); continue; }
+      const busy = b.men.filter((q) => q.tgt && q.tgt.D < q.d.range * 0.82).length, eng = b.kind !== 'back' && busy > b.men.length * 0.3; this.planBand(b, eng, dt);
+      if (b.kind === 'tunel') continue; if (b.kind === 'guard') { if (eng) b.hot = 6; b.hot = Math.max(0, (b.hot || 0) - dt); continue; }
       if (b.rt <= 0) { b.rt = 2.6; b.path = hyp(G.x - b.x, G.z - b.z) > 5 ? this.nav.path(b.x, b.z, G.x, G.z, b.men.some((q) => q.d.veh)) : []; }
       const lag = Math.max(0, ...b.men.map((q) => hyp(q.x - b.x, q.z - b.z)).filter((v) => v < 60)); let v = eng ? 0 : 4.9 * (lag > 26 ? 0.1 : lag > 14 ? 0.45 : 1) * (C && !b.spot ? 1.45 : 1); const p = b.path[0]; if (p && v) { const dx = p.x - b.x, dz = p.z - b.z, D = hyp(dx, dz); v *= dt; if (D <= v + 0.1) { b.x = p.x; b.z = p.z; b.path.shift(); } else { b.x += dx / D * v; b.z += dz / D * v; } }
-      if (b.kind === 'back' && hyp(b.x - b.camp.x, b.z - b.camp.z) < 12) { b.kind = 'guard'; b.x = b.camp.x; b.z = b.camp.z; if (b.camp.band && b.camp.band !== b) { for (const q of b.men) { q.band = b.camp.band; q.band.men.push(q); } b.men = []; } }
+      if (b.kind === 'back' && b.esc) { this.vanish(b); if (b.esc.dead) { b.esc = null; b.goal = { x: b.camp.x, z: b.camp.z }; } } else if (b.kind === 'back' && hyp(b.x - b.camp.x, b.z - b.camp.z) < 12) { b.kind = 'guard'; b.x = b.camp.x; b.z = b.camp.z; if (b.camp.alive && b.camp.band && b.camp.band !== b) { for (const q of b.men) { q.band = b.camp.band; q.band.men.push(q); } b.men = []; } }
     }
     this.bands = this.bands.filter((b) => b.men.length || (b.camp.alive && b.camp.band === b));
     for (const c of this.camps) if (c.alive) {
       const men = this.count(c.x, c.z, 27), ours = this.squads.some((s) => !s.d.npc && !s.d.fixed && hyp(s.x - c.x, s.z - c.z) < 25); c.foes = men; c.ours = ours; c.cd -= dt;
       if (ours && men === 0) { c.p += dt / 5; if (c.p >= 1) this.razeCamp(c); } else c.p = Math.max(0, c.p - dt / 8);
-      if (c.cd <= 0) { c.cd = 24; if (!ours && c.band.men.length < 8 * this.diff.horde ** 0.5) { if (!this.bands.includes(c.band)) this.bands.push(c.band); const p = this.nav.free(c.x, c.z + 6, 8); this.bandit(rnd() < 0.2 ? 'rpg' : 'gun', p[0], p[1], c.band); } }
+      if (c.cd <= 0) { c.cd = 24; if (!ours && c.band.men.length < 8 * this.diff.horde ** 0.5) { if (!this.bands.includes(c.band)) this.bands.push(c.band); const p = this.nav.free(c.x, c.z + 6, 8); this.bandit(pick(['gun', 'gun', 'mg', 'rpg', 'gun', 'sap']), p[0], p[1], c.band); } }
     }
   },
   razeCamp(c) { c.alive = false; c.p = 1; this.supply += 260; this.addXp(45); for (let i = 0; i < 4; i++) this.dropCrate(c.x + rnd() * 16 - 8, c.z + rnd() * 16 - 8); for (const b of this.map.buildings) if (b.type === 'shack' && b.alive && hyp(b.x - c.x, b.z - c.z) < 24) this.after(rnd() * 1.6, () => { this.fx.medium(b.x, b.z, 0.9); this.fx.burn(b.x, b.z, 45, 2, 1); this.sfx('boom', b.x, b.z); this.damageBuilding(b, 1e5); }); this.sfx('capture'); this.emit('camp', c, this.camps.filter((q) => q.alive).length); },
-  stepBandit(q, dt) {
-    const d = q.d, b = q.band; q.fl = Math.max(0, q.fl - dt * 5); q.fire = Math.max(0, q.fire - dt); q.cd -= dt; if (q.burn > 0) { q.burn -= dt; q.hp -= 17 * dt; if (rnd() < dt * 9) this.fx.flame(q.x, 1.4, q.z, { s0: 1, s1: 2, life: 0.4, vy: 1.6 }); if (q.hp <= 0) return this.killZed(q); }
-    if (q.tower && !q.tower.alive) return this.killZed(q); q.think -= dt; if (q.think <= 0) { q.think = 0.35 + rnd() * 0.2; q.tgt = this.sight(q); q.far = true; } if (!this.alive(q.tgt)) q.tgt = null; const T = q.tgt;
-    let tx, tz; if (b.kind === 'guard') { const a = q.i * 2.399, r = 4 + (q.i * 1.7) % 7; tx = b.camp.x + 1 + Math.cos(a) * r; tz = b.camp.z + 3 + Math.sin(a) * r; if (T && !T.o && T.D > d.range * 0.7) { tx = T.x; tz = T.z; } } else { const a = q.i * 2.399, r = d.veh ? 8 : 1.6 + Math.sqrt(q.i) * 1.5; tx = b.x + Math.cos(a) * r; tz = b.z + Math.sin(a) * r; }
-    if (d.veh) return this.stepRaider(q, dt, tx, tz); const dx = tx - q.x, dz = tz - q.z, D = hyp(dx, dz); let run = false;
-    if (!q.tower && !q.det?.length && D > (q.go ? 0.7 : 2.4) && !(T && T.D < d.range * 0.72 && D < 11)) { q.go = true; const v = Math.min(D, q.sp * (D > 9 ? 1.25 : 1) * dt), X = q.x + dx / D * v, Z = q.z + dz / D * v; run = true; if (!this.nav.isBlocked(X, Z)) { q.x = X; q.z = Z; } else if (!this.nav.isBlocked(X, q.z)) q.x = X; else if (!this.nav.isBlocked(q.x, Z)) q.z = Z; else run = false; } else q.go = false;
-    // si hay un muro de por medio, cada uno busca su propio camino
-    if (q.far && !q.tower) { q.far = false; if (D > 7 && !(T && T.D < d.range * 0.72) && !this.nav.walk(q, { x: tx, z: tz })) { if (!q.det || hyp(q.dtx - tx, q.dtz - tz) > 9) { q.det = this.nav.path(q.x, q.z, tx, tz); q.dtx = tx; q.dtz = tz; } } else q.det = null; }
-    if (q.det?.length) { const p = q.det[0], ax = p.x - q.x, az = p.z - q.z, L = hyp(ax, az) || 1, v = q.sp * dt; if (L < v + 0.3) q.det.shift(); else { q.x += ax / L * v; q.z += az / L * v; run = true; q.yaw = turn(q.yaw, Math.atan2(ax, az), dt * 9); } if (!q.det.length) q.det = null; } else if (run) q.yaw = turn(q.yaw, Math.atan2(dx, dz), dt * 9);
-    q.x += q.kx * dt; q.z += q.kz * dt; const f = Math.exp(-dt * 6); q.kx *= f; q.kz *= f; if (!q.tower && this.nav.block[this.nav.i(q.x, q.z)]) { const p = this.nav.free(q.x, q.z, 6); q.x += (p[0] - q.x) * 0.3; q.z += (p[1] - q.z) * 0.3; }
-    if (T && !this.over) { const x = T.s ? T.s.x : T.o ? T.o.x : T.x, z = T.s ? T.s.z : T.o ? T.o.z : T.z, a = Math.atan2(x - q.x, z - q.z); if (!run) q.yaw = turn(q.yaw, a, dt * 11); if (q.cd <= 0 && (!run || !d.rocket)) { q.cd = (1 / d.rate) * (0.7 + rnd() * 0.6) * (run ? 1.7 : 1); q.fire = 0.6; if (d.rocket) this.banditRocket(q, x, z, T.s?.alt > 3 ? T.s : null); else this.banditShot(q, T, q.x, q.y + 1.7, q.z, 0.12); } }
-    q.an.play(run ? 'run' : q.fire > 0 ? (q.i % 2 && !q.tower ? 'kneel' : 'fire') : 'idle'); q.an.step(dt);
-  },
   banditShot(q, T, x, y, z, w) {
-    const m = T.s && !T.s.veh ? pick(T.s.members) : null, tx = m ? m.x : T.s ? T.s.x : T.o ? T.o.x : HQ.x + rnd() * 10 - 5, tz = m ? m.z : T.s ? T.s.z : T.o ? T.o.z : HQ.z + rnd() * 8 - 4, hit = rnd() < (q.d.veh ? 0.62 : 0.72) - hyp(tx - x, tz - z) / 120, a = Math.atan2(tx - x, tz - z), g = T.s?.garrison; q.hunt = true;
-    this.fx.tracer({ x: x + Math.sin(a), y, z: z + Math.cos(a) }, { x: tx + (hit ? 0 : rnd() * 3 - 1.5), y: hit ? (m ? m.y : T.s?.alt || 0) + 1.3 : 0.2, z: tz + (hit ? 0 : rnd() * 3 - 1.5) }, [1, 0.42, 0.25], w * 1.7, 8); this.fx.muzzle(x + Math.sin(a) * 1.1, y, z + Math.cos(a) * 1.1, w * 7); this.sfx(q.d.veh ? 'hmg' : 'rifle', x, z, { v: 0.7 }); this.noise(x, z, 24); if (!hit) return;
+    const m = T.s && !T.s.veh ? pick(T.s.members.filter((o) => o.st !== 'down' || rnd() < 0.15)) || T.s.members[0] : null, tx = m ? m.x : T.s ? T.s.x : T.o ? T.o.x : HQ.x + rnd() * 10 - 5, tz = m ? m.z : T.s ? T.s.z : T.o ? T.o.z : HQ.z + rnd() * 8 - 4, hit = rnd() < ((q.d.veh ? 0.62 : q.d.snipe ? 1.05 : 0.72) - hyp(tx - x, tz - z) / 120) * (1 - (m?.cov || 0) * 0.6) * (1 - (q.sup || 0) * 0.55) * (this.smokes.length && this.smoked(x, z, tx, tz) ? 0.2 : 1), a = Math.atan2(tx - x, tz - z), g = T.s?.garrison; q.hunt = true; if (T.s) { T.s.shotT = this.t; T.s.sx = q.x; T.s.sz = q.z; if (m) m.sup = Math.min(1, m.sup + (q.d.sup2 || 0.09)); }
+    this.fx.tracer({ x: x + Math.sin(a), y, z: z + Math.cos(a) }, { x: tx + (hit ? 0 : rnd() * 3 - 1.5), y: hit ? (m ? m.y : T.s?.alt || 0) + 1.3 : 0.2, z: tz + (hit ? 0 : rnd() * 3 - 1.5) }, [1, 0.42, 0.25], w * 1.7, 8); this.fx.muzzle(x + Math.sin(a) * 1.1, y, z + Math.cos(a) * 1.1, w * 7); this.sfx(q.d.snd || (q.d.veh ? 'hmg' : 'rifle'), x, z, { v: 0.7 }); this.noise(x, z, 24); if (!hit) return;
     const k = q.d.dmg * (0.8 + rnd() * 0.4) * (1 + this.wave * 0.02); if (T.hq) this.hurtHQ(k * 0.7); else if (T.o) this.hitZed(T.o, k * 4, null); else if (g && rnd() < 0.55) this.damageBuilding(g, k * 1.6); else this.hurtSquad(T.s, m, k);
   },
   banditRocket(q, x, z, air) { const D = hyp(x - q.x, z - q.z), X = x + (rnd() - 0.5) * 5, Z = z + (rnd() - 0.5) * 5; this.proj.push({ kind: 'rpg', sx: q.x, sz: q.z, x: q.x, y: 1.9 + q.y, y0: 1.9 + q.y, z: q.z, tx: X, tz: Z, t: 0, T: 0.2 + D / 42, ...(air ? { air, y1: air.alt } : {}) }); this.sfx('rocket', q.x, q.z, { v: 0.6 }); this.fx.muzzle(q.x, q.y + 1.9, q.z, 2); for (let i = 0; i < 3; i++) this.fx.puff(q.x - (x - q.x) / D * 1.5, 1.6, q.z - (z - q.z) / D * 1.5, { s0: 0.8, s1: 3, life: 1, al: 0.6 }); this.noise(q.x, q.z, 40); },

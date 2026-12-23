@@ -8,6 +8,7 @@ export const BIOMES = {
   nieve: { name: 'Nieve', icon: 'snow', col: '#dfe9f5', rare: 'titanio', pro: 'Los zombis van un 32 % más lentos y son menos', con: 'Frío: la infantería se congela lejos del calor', range: 1, veh: 0.9, zed: 0.68, horde: 0.7 },
   selva: { name: 'Selva', icon: 'leaf', col: '#4f7a34', rare: 'resina', pro: 'Minas un 50 % más ricas; la tropa se cura y se cubre', con: 'Espesura: −28 % de alcance, más corredores y tóxicos', range: 0.72, veh: 0.8, zed: 1, horde: 1, mine: 1.5, heal: 1.4, cover: 0.75 },
   valle: { name: 'Valle', icon: 'wheat', col: '#a3ad55', rare: 'litio', pro: 'Fértil: más supervivientes y doble suministro por baja', con: 'Campo abierto: las hordas son un 40 % mayores', range: 1, veh: 1.05, zed: 1.05, horde: 1.4, sup: 2 },
+  bajo: { name: 'Subsuelo', icon: 'dig', col: '#5d4630', rare: 'uranio', pro: 'A cubierto de la intemperie y de las hordas; atajo entre dos puntos del mapa', con: 'Combate a quemarropa, trampas y poca luz: −25 % de alcance', range: 0.75, veh: 0.5, zed: 1, horde: 1, cover: 0.85 },
   ciudad: { name: 'Ciudad', icon: 'city', col: '#85878a', rare: 'circuitos', pro: 'Edificios donde cubrirse, botín en cada portal y suministro ×1,5 por baja', con: 'Combate cercano: −12 % de alcance, infectados dentro de las casas y francotiradores', range: 0.88, veh: 0.95, zed: 1, horde: 1.2, cover: 0.8, sup: 1.5 },
 };
 const { sin, abs, max } = Math;
@@ -21,7 +22,7 @@ export const GRID = HALF * 2 / 8, grid = new Uint8Array(GRID * GRID);
 for (let j = 0; j < GRID; j++) for (let i = 0; i < GRID; i++) grid[j * GRID + i] = bioIndex((i + 0.5) * 8 - HALF, (j + 0.5) * 8 - HALF);
 const c = (v) => max(0, Math.min(GRID - 1, (v + HALF) / 8 | 0));
 /** Bioma de un punto, por tabla: se consulta miles de veces por segundo. */
-export const biomeAt = (x, z) => BIO[grid[c(z) * GRID + c(x)]];
+export const biomeAt = (x, z) => z > 1354 ? 'bajo' : BIO[grid[c(z) * GRID + c(x)]];
 /** Mezcla suave de los pesos nieve, selva, valle y ciudad para teñir el suelo: dos pasadas de desenfoque sobre la tabla. */
 export function biomePixels() {
   const p = new Uint8Array(GRID * GRID * 4), t = new Float32Array(GRID * GRID), K = [1, 2, 3, 2, 1], q = (v) => max(0, Math.min(GRID - 1, v));
@@ -32,5 +33,5 @@ export function biomePixels() {
 export const MOOD = {
   desierto: { sun: [1, 0.91, 0.81, 4.0], sky: [0.71, 0.75, 0.88, 2.15], snow: 0, rain: 0, mist: 0 }, nieve: { sun: [0.92, 0.95, 1, 2.55], sky: [0.66, 0.78, 1, 1.75], snow: 1, rain: 0, mist: 0.16 },
   selva: { sun: [1, 0.96, 0.80, 3.3], sky: [0.66, 0.84, 0.78, 2.1], snow: 0, rain: 0.8, mist: 0.10 }, valle: { sun: [1, 0.94, 0.82, 3.9], sky: [0.72, 0.82, 0.94, 2.2], snow: 0, rain: 0, mist: 0 },
-  ciudad: { sun: [1, 0.93, 0.84, 3.5], sky: [0.70, 0.77, 0.90, 2.3], snow: 0, rain: 0, mist: 0.05 }, bajo: { sun: [1, 0.85, 0.6, 0.02], sky: [0.95, 0.80, 0.62, 0.42], snow: 0, rain: 0, mist: 0.02 },
+  ciudad: { sun: [1, 0.93, 0.84, 3.5], sky: [0.70, 0.77, 0.90, 2.3], snow: 0, rain: 0, mist: 0.05 }, bajo: { sun: [1, 0.85, 0.6, 0.02], sky: [0.95, 0.82, 0.68, 0.95], snow: 0, rain: 0, mist: 0.02 },
 };

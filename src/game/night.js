@@ -20,7 +20,7 @@ export const Night = {
   dropWall(w) { if (!w.alive) return; this.map.breakWall(w); if (!w.firm) return; this.fx.dust(w.x, w.z, 8, 2); if (this.t - (this.brT ?? -99) > 14) { this.brT = this.t; this.lastAlert = { x: w.x, z: w.z }; this.emit('breach', w); } for (const s of [...w.post.squads]) { this.leave(s); for (const m of [...s.members]) this.hurtSquad(s, m, 45); } w.post.squads = []; },
   // ---------- luces ----------
   drawLamps() {
-    const L = this.stage.lamps, n = this.nk || 0; L.begin(); this.stage.nite = n; if (n < 0.02) return; const T = this.t, st = this.stage, R = st.reach + 30, on = (q) => Math.abs(q.x - st.target.x) < R && Math.abs(q.z - st.target.z) < R, sweep = (x, z, i, len, k = 1.5) => L.add(x, z, len, k, COLD, 0.17, i * 2.1 + T * 0.22 * (i % 2 ? -1 : 1));
+    const L = this.stage.lamps, n = this.nk || 0; L.begin(); if (this.stage.target.z > 1354) { this.stage.nite = 1; return this.caveLamps(L); } this.stage.nite = n; if (n < 0.02) return; const T = this.t, st = this.stage, R = st.reach + 30, on = (q) => Math.abs(q.x - st.target.x) < R && Math.abs(q.z - st.target.z) < R, sweep = (x, z, i, len, k = 1.5) => L.add(x, z, len, k, COLD, 0.17, i * 2.1 + T * 0.22 * (i % 2 ? -1 : 1));
     if (this.hq.alive) { L.add(HQ.x, HQ.z, 40, 1, WARM); for (let i = 0; i < 3; i++) sweep(HQ.x, HQ.z, i, 88); }
     for (const b of this.sites) if (!b.broken && on(b)) { L.add(b.x, b.z, b.dep ? 19 : 22, b.type === 'lab' ? 1.1 : 1, b.type === 'lab' ? CYAN : b.type === 'smelter' ? FIRE : WARM); if (b.dep || b.type === 'pad') sweep(b.x, b.z, b.dep ? b.dep.i : 1, 46, 1.1); }
     if (!this.sites.includes(this.map.pad)) L.add(BASE.pad.x, BASE.pad.z, 24, 0.8, COLD);

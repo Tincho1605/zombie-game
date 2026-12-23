@@ -150,12 +150,12 @@ export const Industry = {
     for (const s of [...this.squads]) {
       const b = s.bio = biomeAt(s.x, s.z); s.lit = this.nk < 0.05 || this.isLit(s); if (s.veh || s.d.npc) continue; s.cold ||= 0;
       const warm = b !== 'nieve' || s.garrison || this.fires.some(([x, z]) => hyp(x - s.x, z - s.z) < 15) || this.sectors.some((q) => q.fwd && q.own && hyp(q.x - s.x, q.z - s.z) < 36) || this.sites.some((q) => q.dep && hyp(q.x - s.x, q.z - s.z) < 18) || hot.some((q) => hyp(q.x - s.x, q.z - s.z) < 9);
-      const c0 = s.cold; s.cold = Math.max(0, Math.min(1, s.cold + (warm ? -k / 7 : k / (T.termica ? 190 : 62)))); if (c0 < 0.55 && s.cold >= 0.55) this.emit('cold', s); if (s.cold >= 1) for (const m of [...s.members]) { m.hp -= 1.3; if (m.hp <= 0) this.hurtSquad(s, m, 1); }
-      if (b === 'selva' && !s.hurt && s.alive) for (const m of s.members) m.hp = Math.min(m.maxHp, m.hp + 1.6 * k);
+      const c0 = s.cold; s.cold = Math.max(0, Math.min(1, s.cold + (warm ? -k / 7 : k / (T.termica ? 190 : 62)))); if (c0 < 0.55 && s.cold >= 0.55) this.emit('cold', s); if (s.cold >= 1) for (const m of [...s.members]) { if (m.st !== 'down') m.hp -= 1.3; if (m.hp <= 0) this.hurtSquad(s, m, 1); }
+      if (b === 'selva' && !s.hurt && s.alive) for (const m of s.members) if (m.st === 'ok') m.hp = Math.min(m.maxHp, m.hp + 1.6 * k);
     }
   },
   /** Multiplicador de alcance por bioma y tormenta. */
-  sightMul(s) { const b = s.bio || 'desierto', B = BIOMES[b]; return (b === 'selva' && this.tech.machete ? 0.92 : B.range) * (b === 'desierto' && !this.tech.gafas ? 1 - 0.3 * this.storm : 1) * (s.gear?.w === 2 ? 1.15 : 1) * (this.nk > 0.05 && !s.lit ? 1 - 0.18 * this.nk : 1); },
+  sightMul(s) { const b = s.bio || 'desierto', B = BIOMES[b]; return (b === 'selva' && this.tech.machete ? 0.92 : B.range) * (b === 'desierto' && !this.tech.gafas ? 1 - 0.3 * this.storm : 1) * (s.gear?.w === 2 ? 1.15 : 1) * (this.nk > 0.05 && !s.lit && !s.d.nvg ? 1 - 0.18 * this.nk : 1); },
   gearDmg(s) { return [1, 1.4, 2.1][s.gear?.w || 0]; },
   gearHurt(s) { return (s.gear?.v ? (s.veh ? 0.6 : 0.62) : 1) * (s.bio === 'selva' && !s.veh ? 0.75 : 1); },
   /** Base avanzada tuya más cercana a un punto, o el cuartel general. */
