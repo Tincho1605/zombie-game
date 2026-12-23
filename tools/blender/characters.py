@@ -247,7 +247,7 @@ WC = [('idle', s_idle, 12, 3, 1), ('walk', s_walk, 16, 1.0, 1), ('run', s_run, 1
 ZC = [('idle', z_idle, 12, 2.6, 1), ('walk', z_walk, 18, 1.2, 1), ('walk_b', z_limp, 18, 1.35, 1), ('walk_c', z_reach, 18, 1.15, 1), ('run', z_run, 14, .62, 1), ('run_b', z_sprint, 14, .6, 1), ('attack', z_attack, 12, .9, 1), ('bite', z_bite, 14, 1.15, 1), ('hit_a', flinch(1), 7, .34, 0), ('hit_b', flinch(-1), 7, .34, 0),
       ('die_a', die_back, 13, .95, 0), ('die_b', die_front, 13, 1.05, 0), ('die_c', die_knees, 15, 1.35, 0), ('die_d', die_blast, 13, .9, 0), ('getup', z_getup, 18, 1.7, 0), ('rise', z_rise, 30, 2.5, 0), ('crawl', z_crawl, 16, 1.25, 1), ('crawl_bite', z_crawlbite, 10, .8, 1)]
 SC = [('idle', s_idle, 10, 3, 1), ('run', s_run, 16, .66, 1), ('fire', s_fire, 5, .2, 1), ('kneel', s_kneel, 5, .2, 1), ('prone', s_prone, 5, .2, 1), ('die_a', s_die, 14, .95, 0)]
-FREE = ('die_a', 'die_b', 'die_c', 'die_d', 'prone', 'getup', 'rise', 'crawl', 'crawl_bite', 'hurt')   # clips que no plantan los pies
+FREE = ('die_a', 'die_b', 'die_c', 'die_d', 'prone', 'getup', 'rise', 'crawl', 'crawl_bite', 'hurt', 'sleep')   # clips que no plantan los pies
 
 # ---------- modelos ----------
 SK = ['#8f9474', '#8a8468', '#7a8268', '#9a9080']; BL = '#4e0f0c'
@@ -438,8 +438,88 @@ def civil(kind):
         B.cyl('gun', G(0, -.12, 0), .02, .8, wd, (pi/2, 0, 0), 6); B.box('gun', G(0, -.5, 0), (.05, .14, .1), '#6a6d70')
     return J, B, 0
 
+# ---------- superviviente del modo Supervivencia: una sola persona, con lo que lleve en la mano ----------
+def arms(a, k, bend=-.5, base=0): return dict(uaL=(base-k*sin(a), 0, -.06), faL=(bend-k*.35*(1-sin(a)), 0, 0), uaR=(base+k*sin(a), 0, .06), faR=(bend-k*.35*(1+sin(a)), 0, 0))
+ALTO = dict(thL=(-.1, 0, .06), shL=(.12, 0, 0), thR=(.08, 0, -.08), shR=(.1, 0, 0)); ABAJO = dict(gunpos=(-.24, -.06, -.46), gun=(1.25, 0, 0))
+PASO = dict(thL=(-.42, 0, .05), shL=(.45, 0, 0), thR=(.30, 0, -.1), shR=(.26, 0, 0), ftR=(-.3, 0, -.3))
+def lleva(kind):
+    """Cómo se sostiene cada cosa al andar: largo con las dos manos, corto en la derecha, nada."""
+    if kind == 'mano': return {}
+    if kind == 'pist': return dict(handR=(-.02, .0, -.05), gunpos=(-.20, -.22, -.40), gun=(.95, 0, .1))
+    if kind == 'palo': return dict(handR=(0, .20, 0), gunpos=(-.25, -.14, -.38), gun=(-.95, 0, .25))
+    return None
+def v_idle(kind):
+    def f(t, _):
+        a = t*2*pi; L = lleva(kind)
+        if L is None: return s_idle(t, 0)
+        return dict(arms(0, 0, -.22), **L, spine=(.03+.015*sin(a), 0, -.03), head=(.02, 0, .20*sin(a)), **ALTO)
+    return f
+def v_move(kind, stride, knee, lift, duty, lean, sw):
+    def f(t, _):
+        a = t*2*pi; L = lleva(kind); run = sw > .5
+        if L is None: return s_run(t, 0) if run else s_walk(t, 0)
+        p = dict(arms(a, sw, -1.15 if run else -.25), root=(lean, .02*sin(a), .10*sin(a)*(1.3 if run else .6)), spine=(lean, 0, -.16*sin(a)), chest=(.04, 0, -.05*sin(a)), head=(-lean*1.3, 0, .1*sin(a)))
+        if L: L = dict(L); g = L['gunpos']; L['gunpos'] = (g[0], g[1]-.09*sw*sin(a)-(.05 if run else 0), g[2]+(.10 if run else 0)); p.update(L)
+        p.update(gait(t, stride, knee, lift, duty=duty, lean=lean)); return p
+    return f
+def v_sneak(kind, quieto=False):
+    """Agachado: rodillas dobladas y tronco bajo; quieto respira, andando desliza el pie."""
+    def f(t, _):
+        a = t*2*pi; L = lleva(kind); L = dict(GRIP, gunpos=(-.05, -.24, -.24), gun=(.55, 0, .5)) if L is None else L; m = 0 if quieto else 1
+        p = dict(arms(a, .22*m, -1.0, -.35), root=(.10, 0, .12*sin(a)*m), pos=(0, 0, -.26), spine=(.38+.02*sin(a), 0, -.08*sin(a)*m), chest=(.20, 0, 0), head=(-.42, 0, (.1 if m else .3)*sin(a))); p.update(L)
+        if 'gunpos' in L and kind != 'fusil': p['gunpos'] = (L['gunpos'][0], -.26, -.30)
+        p.update(gait(t, .40, .85, .04, duty=.62, lean=.1, bend=.78) if m else dict(thL=(-1.05, 0, .10), shL=(1.35, 0, 0), thR=(-.35, 0, -.14), shR=(1.35, 0, 0), ftR=(-.5, 0, 0))); return p
+    return f
+def v_golpe(t, _):
+    """Golpe a dos manos: carga atrás sobre el hombro, barre en diagonal y se recoge."""
+    H2 = dict(handR=(0, .20, 0), handL=(0, .06, 0)); a = dict(H2, gunpos=(-.16, -.26, -.10), gun=(-.9, 0, .2), root=(0, 0, .1), spine=(.05, 0, 0), chest=(0, 0, 0), head=(0, 0, 0), **PASO)
+    b = dict(a, gunpos=(-.24, -.06, .10), gun=(-1.75, .25, .5), root=(0, 0, -.35), spine=(-.10, 0, -.30), chest=(-.08, 0, -.40), head=(.05, 0, .7)); c = dict(a, gunpos=(.02, -.44, -.12), gun=(.10, .2, -.35), root=(.05, 0, .35), spine=(.30, 0, .22), chest=(.18, 0, .35), head=(-.15, 0, -.3)); d = dict(a, gunpos=(.16, -.34, -.34), gun=(.75, .2, -1.1), root=(.08, 0, .5), spine=(.36, 0, .30), chest=(.2, 0, .45), head=(-.2, 0, -.5))
+    return keys([(0, a), (.34, b), (.52, c), (.66, d), (1, a)], t)
+def v_tajo(t, _):
+    """Cuchillada corta de arriba abajo, con la otra mano por delante."""
+    a = dict(handR=(-.02, .0, -.05), gunpos=(-.22, -.24, -.18), gun=(.2, 0, .1), uaL=(-.9, 0, -.1), faL=(-1.1, 0, 0), root=(0, 0, .15), spine=(.10, 0, 0), chest=(0, 0, 0), head=(0, 0, 0), **PASO)
+    b = dict(a, gunpos=(-.24, -.10, .16), gun=(-.6, 0, .2), chest=(-.05, 0, -.35), spine=(0, 0, -.2)); c = dict(a, gunpos=(-.04, -.46, -.10), gun=(.55, 0, -.2), chest=(.2, 0, .3), spine=(.32, 0, .15), root=(.05, 0, .3)); return keys([(0, a), (.32, b), (.52, c), (.64, c), (1, a)], t)
+def v_empuja(t, _):
+    a = dict(uaL=(-.7, 0, -.1), faL=(-1.6, 0, 0), uaR=(-.7, 0, .1), faR=(-1.6, 0, 0), spine=(-.05, 0, 0), chest=(0, 0, 0), head=(0, 0, 0), **PASO); b = dict(a, uaL=(-1.45, 0, .05), faL=(-.12, 0, 0), uaR=(-1.45, 0, -.05), faR=(-.12, 0, 0), spine=(.30, 0, 0), chest=(.12, 0, 0), head=(-.3, 0, 0)); return keys([(0, a), (.3, b), (.55, b), (1, a)], t)
+PIS = dict(handR=(-.02, .0, -.05), handL=(.03, .01, -.075))
+def v_fire(kind):
+    if kind != 'pist': return s_fire
+    def f(t, _): r = rec(t); return dict(PIS, gunpos=(-.05, -.44+.03*r, .02+.02*r), gun=(-.16*r, 0, 0), root=(0, 0, .15), spine=(.12-.02*r, 0, -.05), chest=(.05, 0, -.08), head=(.04, .06, 0), **PASO)
+    return f
+def v_aimwalk(kind):
+    if kind != 'pist': return s_glide
+    def f(t, _):
+        a = t*2*pi; p = dict(PIS, gunpos=(-.05, -.44, .01+.006*sin(2*a)), gun=(0, 0, 0), root=(.05, 0, .12), pos=(0, 0, -.12), spine=(.20, 0, -.05*sin(a)), chest=(.08, 0, -.08), head=(-.05, .06, 0)); p.update(gait(t, .48, 1.0, .05, duty=.56, lean=.05, bend=.38)); return p
+    return f
+def v_recarga(kind):
+    if kind != 'pist': return s_reload
+    def f(t, _): k = sin(min(1, max(0, (t-.1)/.6))*pi); return dict(handR=(-.02, .0, -.05), handL=(.02+.05*k, .02, -.09-.22*k), gunpos=(-.05, -.32, -.10), gun=(-.35, .3, .1), spine=(.12, 0, 0), head=(.3, 0, 0), **PASO)
+    return f
+def v_busca(t, _):
+    """Rebuscar agachado: las dos manos delante, moviéndose cada una a su aire."""
+    a = t*2*pi; return dict(pos=(0, .05, -.44), spine=(.42, 0, .08*sin(a)), chest=(.2, 0, 0), head=(.12, 0, .22*sin(a)), uaL=(-.95+.2*sin(a*2), 0, -.05), faL=(-.75+.2*sin(a*2+1), 0, 0), uaR=(-.95+.2*sin(a*2+2.4), 0, .05), faR=(-.75+.2*sin(a*2+3), 0, 0), thL=(-1.4, 0, .1), shL=(1.5, 0, 0), thR=(-.1, 0, -.15), shR=(1.75, 0, 0), ftR=(.5, 0, 0))
+def v_duerme(t, _):
+    a = t*2*pi; s = sin(a); return dict(root=(-1.50, 0, 0), pos=(0, .15, -.86), spine=(.04+.02*s, 0, 0), chest=(.03+.02*s, 0, 0), head=(.10, 0, .25), uaL=(-.25, 0, -.35), faL=(-1.3, 0, 0), uaR=(-.05, 0, .22), faR=(-.2, 0, 0), thL=(-.25, 0, .1), shL=(.5, 0, 0), thR=(-.05, 0, -.1), shR=(.1, 0, 0), gunpos=(-.55, .1, -.3), gun=(0, 0, 0))
+def v_muere(t, _): p = die_back(t, .1); p.update(gunpos=(-.2-.4*ease(t), -.2-.1*t, -.3-.2*t), gun=(.4, 0, .6+1.2*t)); return p
+def VC(kind): return [('idle', v_idle(kind), 12, 3, 1), ('walk', v_move(kind, .44, .75, 0, .6, .05, .42), 16, 1.0, 1), ('run', v_move(kind, .74, 1.35, .08, .40, .14, .9), 16, .62, 1), ('sneak', v_sneak(kind), 16, 1.25, 1), ('low', v_sneak(kind, True), 8, 2.8, 1), ('attack', {'mano': v_empuja, 'palo': v_golpe, 'pist': v_tajo, 'fusil': v_empuja}[kind], 16, .62, 0), ('push', v_empuja, 10, .5, 0), ('fire', v_fire(kind), 5, .2, 1), ('aimwalk', v_aimwalk(kind), 14, .9, 1), ('reload', v_recarga(kind), 12, 1.9, 0), ('work', v_busca, 14, 1.5, 1), ('sleep', v_duerme, 6, 4, 1), ('hurt', s_hurt, 10, 2.2, 1), ('die_a', v_muere, 14, .95, 0)]
+def vivo(body, kind):
+    """Ropa de calle gastada, capucha o coleta, mochila con manta; el color de la ropa lo pone el juego para distinguir a cada jugador."""
+    w = body == 'w'; J = skeleton(.965 if w else 1.0, 1, .92 if w else 1.0); B = Body(J, 61+w); h = J['head']; u = J['uaL'].z; g = J['gun']; G = lambda x, y, z: g+Vector((x, y, z)); bk = '#262421'; wd = '#8a6238'; me = '#7d8084'; P = (pi/2, 0, 0)
+    sk, ch, pa, bo, ha = ('#c0906c', '#b9b4a6', '#47536a', '#3a2c20', '#4b2a18') if w else ('#a87c58', '#b4b0a4', '#4f5058', '#33271d', '#231a14')
+    torso(B, ch, pa, .95 if w else 1.02); B.limbs(sk, ch, pa, bo, .94 if w else 1.03, .8); head(B, sk, ha, jaw=False, blood=False)
+    if w: B.cap('head', h+Vector((0, .09, .20)), h+Vector((0, .15, .0)), .055, .03, ha); B.cap('head', h+Vector((0, -.02, .245)), h+Vector((0, .03, .245)), .098, .098, '#8e2f26', .95)
+    else: B.sph('head', h+Vector((0, .012, .215)), .118, '#3d4038', (.94, 1.05, .82)); B.cyl('head', h+Vector((0, .008, .19)), .116, .035, '#33362f', seg=14)
+    B.cap('chest', (0, .035, u+.05), (0, .01, u-.01), .105, .135, '#8b877a', .95, cloth=1); B.cap('chest', (0, -.05, u+.0), (0, -.09, u-.10), .045, .03, '#7a6a3c', 1)   # capucha caída y pañuelo
+    B.box('chest', (0, .205, u-.17), (.29, .17, .38), '#5c5136', bevel=.04); B.box('chest', (0, .305, u-.22), (.20, .05, .20), '#6d6142', bevel=.02); B.cyl('chest', (0, .21, u+.06), .072, .36, '#7c3f34', (0, pi/2, 0), 10); [B.cyl('chest', (x, .21, u+.06), .076, .02, '#2c2720', (0, pi/2, 0), 10) for x in (-.1, .1)]; B.cyl('chest', (.165, .20, u-.22), .036, .17, '#5f86a0', seg=9); [B.cap('chest', (s*.115, -.125, u-.02), (s*.125, -.10, u-.30), .021, .021, '#4a4230') for s in (-1, 1)]
+    for s in ('L', 'R'): B.box('sh'+s, J['sh'+s]+Vector((0, -.062, -.02)), (.11, .045, .13), '#5a5348', bevel=.02); B.cap('fa'+s, J['fa'+s].lerp(J['ha'+s], .25), J['fa'+s].lerp(J['ha'+s], .75), .052, .046, '#8f8a7c')
+    B.box('root', (0, -.005, J['root'].z+.07), (.29, .22, .045), '#2d251c', bevel=.01); B.box('root', (.13, -.06, J['root'].z+.02), (.06, .10, .12), '#54492f', bevel=.015)
+    if kind == 'palo': B.cyl('gun', G(0, -.22, 0), .020, .92, wd, P, 8, .034); B.cyl('gun', G(0, .19, 0), .023, .20, '#4b3a2a', P, 8); [B.rod('gun', G(0, -.58+.07*i, 0), G(.075*cos(i*2.1), -.58+.07*i, .075*sin(i*2.1)), .006, .003, '#b8b4aa', 4) for i in range(5)]
+    elif kind == 'pist': B.box('gun', G(0, -.10, .012), (.030, .20, .045), '#33343a', bevel=.004); B.box('gun', G(0, -.02, -.045), (.030, .050, .110), bk, (-.18, 0, 0), .004); B.box('gun', G(0, -.075, -.022), (.012, .05, .025), bk, bevel=0); B.cyl('gun', G(0, -.21, .015), .008, .03, bk, P, 6)
+    elif kind == 'fusil': B.box('gun', G(0, -.06, .0), (.045, .26, .075), me, bevel=.006); B.box('gun', G(0, .22, -.030), (.040, .30, .095), wd, (.10, 0, 0), .012); B.box('gun', G(0, .04, -.075), (.032, .05, .10), wd, (-.4, 0, 0)); B.cyl('gun', G(0, -.46, .020), .015, .56, bk, P, 8); B.cyl('gun', G(0, -.40, -.018), .013, .40, bk, P, 8); B.box('gun', G(0, -.36, -.018), (.050, .17, .050), wd, bevel=.012); [B.cyl('gun', G(.028, -.12+.035*i, .03), .010, .030, '#a5322a', P, 6) for i in range(4)]
+    return J, B, 0
+
 HL = [('heal', s_heal, 12, 1.6, 1)]
-MODELS = {**{'c_'+k: ((lambda k=k: civil(k)), 1300, WC) for k in ('miner', 'sci', 'civ', 'civ2')}, 'b_gun': (lambda: bandit('gun'), 1500, SC+HL+CB), 'b_rpg': (lambda: bandit('rpg'), 1500, SC+HL+CB), **{'b_'+k: ((lambda k=k: guer(k)), 1600, SC+HL+CB) for k in ('mg', 'snip', 'sap')},
+MODELS = {**{f'{b}_{k}': ((lambda b=b, k=k: vivo(b, k)), 1700, VC(k)) for b in ('v', 'w') for k in ('mano', 'palo', 'pist', 'fusil')}, **{'c_'+k: ((lambda k=k: civil(k)), 1300, WC) for k in ('miner', 'sci', 'civ', 'civ2')}, 'b_gun': (lambda: bandit('gun'), 1500, SC+HL+CB), 'b_rpg': (lambda: bandit('rpg'), 1500, SC+HL+CB), **{'b_'+k: ((lambda k=k: guer(k)), 1600, SC+HL+CB) for k in ('mg', 'snip', 'sap')},
           'z_man': (z_man, 1150, ZC), 'z_woman': (z_woman, 1100, ZC), 'z_runner': (z_runner, 1100, ZC), 'z_bloat': (z_bloat, 1300, ZC), 'z_brute': (z_brute, 1500, ZC+[('throw', z_throw, 16, 1.5, 0)]), 'z_scream': (z_scr, 1250, ZC+[('scream', z_scream, 12, 1.2, 1)]),
           **{'s_'+k: ((lambda k=k: soldier(k)), 2300, SC+HL+CB) for k in ('rifle', 'mg', 'sniper', 'flame', 'medic', 'gren', 'at', 'op', 'sap')}}
 
@@ -457,11 +537,11 @@ def build(name):
             if cname not in FREE: M = feet_plant(J, M, pose)
             A = np.array([np.array(M[b]) for b in BONES]); T = np.einsum('vb,bij->vij', W, A); P = np.einsum('vij,vj->vi', T, V4)[:, :3]
             if cname in FREE:
-                lo = P[:, 2].min(); k = 1 if cname in ('prone', 'crawl', 'crawl_bite', 'getup', 'hurt') else 0 if cname == 'rise' and t < .6 else ease((t-.6)/.4) if cname == 'rise' else ease(min(1, t/.7)); sh = lo if (lo < 0 and cname != 'rise') or k == 1 else lo*k; A[:, 2, 3] -= sh; P[:, 2] -= sh
+                lo = P[:, 2].min(); k = 1 if cname in ('prone', 'crawl', 'crawl_bite', 'getup', 'hurt', 'sleep') else 0 if cname == 'rise' and t < .6 else ease((t-.6)/.4) if cname == 'rise' else ease(min(1, t/.7)); sh = lo if (lo < 0 and cname != 'rise') or k == 1 else lo*k; A[:, 2, 3] -= sh; P[:, 2] -= sh
             T = np.einsum('vb,bij->vij', W, A); N_ = np.einsum('vij,vj->vi', T[:, :3, :3], Nn)
             feet.append([(A[BONES.index('ft'+s)] @ np.array([*(J['ft'+s]+Vector((0, -.03, -.085))), 1]))[:3] for s in 'LR']); mats.append(A); frames.append(P); nrm.append(N_/np.maximum(1e-6, np.linalg.norm(N_, axis=1, keepdims=True)))
         d = 0
-        if loop and cname[:3] in ('wal', 'run'):   # metros por ciclo: lo que retrocede el pie apoyado
+        if loop and (cname[:3] in ('wal', 'run', 'sne') or cname == 'aimwalk'):   # metros por ciclo: lo que retrocede el pie apoyado
             fl = min(q[2] for f_ in feet for q in f_)
             for q in (0, 1): v = sorted(feet[(i+1) % n][q][1]-feet[i][q][1] for i in range(n) if feet[i][q][2] < fl+.05*H and feet[(i+1) % n][q][2] < fl+.05*H); d = max(d, v[int(len(v)*.6)]*n if v else 0)
         elif cname == 'crawl': d = .95*H
@@ -487,7 +567,7 @@ def sheet(names, path):
         x = 0
         for c in meta:
             if os.environ.get('CLIPS') and c['name'] not in os.environ['CLIPS'].split(','): continue
-            for fr in ([0, .25, .5, .75] if c['name'][:3] in ('wal', 'run', 'att', 'bit', 'cra', 'dra', 'thr', 'rel') else [.1, .24, .4, .55, .7, .85, .99] if c['name'] in ('rise', 'getup') else [0, .3, .5, .99] if c['name'].startswith('die') else [.3]):
+            for fr in ([0, .25, .5, .75] if c['name'][:3] in ('wal', 'run', 'sne', 'aim', 'pus', 'att', 'bit', 'cra', 'dra', 'thr', 'rel') else [.1, .24, .4, .55, .7, .85, .99] if c['name'] in ('rise', 'getup') else [0, .3, .5, .99] if c['name'].startswith('die') else [.3]):
                 me = bpy.data.meshes.new('f'); me.from_pydata(P[c['start']+min(c['n']-1, int(fr*c['n']))].tolist(), [], F.tolist()); ca = me.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT'); ca.data.foreach_set('color', np.c_[C[:, :3], np.ones(len(C))].astype('f').ravel()); me.shade_smooth(); me.materials.append(m)
                 o = bpy.data.objects.new('f', me); o.location = (x-y*.0, y, 0); s.collection.objects.link(o); x += 1.9
                 if x > 17: x = 0; y += 2.5

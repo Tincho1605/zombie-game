@@ -1,6 +1,6 @@
 // Asfalto, aceras y solares: cintas y losas planas que se apoyan sobre el terreno, con marcas viales, grietas y suciedad calculadas en el sombreador.
 import * as THREE from 'three'; import { A } from './assets.js'; import { relief } from './relief.js'; import { HALF } from '../game/nav.js';
-import { HUE } from './huellas.js';
+import { HUE } from './huellas.js'; import { VE, RUIDO } from './vejez.js';
 /** Clases de superficie. */
 export const FIRME = { pista: 0, carretera: 1, avenida: 2, acera: 3, cruce: 4, solar: 5, cueva: 6 };
 const CH = 192;
@@ -24,15 +24,17 @@ export class Asfalto {
   material() {
     const m = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -0.5, polygonOffsetUnits: -0.5 });
     m.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, { tS: { value: A.tex.g_sand }, tM: { value: A.tex.g_macro }, tB: { value: this.ground.bio }, tSn: { value: A.tex.g_snow } }, this.ground.huellas.u);
+      Object.assign(s.uniforms, { tS: { value: A.tex.g_sand }, tM: { value: A.tex.g_macro }, tB: { value: this.ground.bio }, tSn: { value: A.tex.g_snow } }, this.ground.huellas.u, VE);
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aQ; attribute float aK; varying vec4 q; varying float kd; varying vec2 wp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nq = aQ; kd = aK; wp = (modelMatrix*vec4(position,1.)).xz;');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 q; varying float kd; varying vec2 wp; uniform sampler2D tS,tM,tB,tSn; float mk;\n' + HUE).replace('#include <map_fragment>', `
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 q; varying float kd; varying vec2 wp; uniform sampler2D tS,tM,tB,tSn; uniform float uVe; float mk, vHo;\n' + HUE + RUIDO).replace('#include <map_fragment>', `
         hoyo(wp); vec3 A1 = texture2D(tM, wp/61.).rgb, A2 = texture2D(tM, wp.yx/19.+.3).rgb, D = texture2D(tS, wp/4.3).rgb; float d = dot(D, vec3(.33)), al = 1.; vec3 c; mk = 0.; vec4 W = texture2D(tB, wp/${(HALF * 2).toFixed(1)}+.5);
         hC = hue(wp); W.r *= 1.-min(1.,hC.r*1.5);
         float cr = (1.-smoothstep(.0,.014,abs(texture2D(tM, wp/31.).g-.5)))*smoothstep(.45,.6,A2.b)+(1.-smoothstep(0.,.010,abs(texture2D(tM, wp.yx/47.+.6).r-.46)))*smoothstep(.5,.66,A1.b);
+        float ve = uVe*(.55+.9*A1.r), g1 = abs(vn3(vec3(wp*.42,1.))-.5), g2 = abs(vn3(vec3(wp*1.15,4.))-.5), gri = max(smoothstep(.010+.030*ve,.002,g1), smoothstep(.008+.022*ve,.001,g2)*.8)*smoothstep(.12,.7,ve+A2.b*.5-.1)*step(.02,uVe); cr = min(1.6, cr+gri*1.35);
+        float ba = vn3(vec3(wp*.36,9.))*.72+vn3(vec3(wp*1.4,2.))*.28; vHo = smoothstep(.80-.13*min(1.5,ve), .86-.13*min(1.5,ve), ba)*step(.05,uVe);
         if (kd < 2.5 || (kd > 3.5 && kd < 4.5)) {
           c = mix(vec3(.105,.105,.110), vec3(.175,.170,.163), smoothstep(.25,.75,A1.r*.55+A2.g*.45))*(.55+d*1.35); c = mix(c, vec3(.062,.062,.066)*(.7+d), smoothstep(.60,.63,A1.g)*.75); c *= 1.-cr*.62;
-          float u = abs(q.x), e = q.z-u, wear = smoothstep(.30,.52,A2.r*.6+d*.75);
+          float u = abs(q.x), e = q.z-u, wear = smoothstep(.30,.52,A2.r*.6+d*.75)*(1.-min(.85,ve*.62));
           if (kd < 3.) { float ru = exp(-pow((abs(u-q.z*.5)-.85)*2.2,2.)); c *= 1.-ru*.16; al = smoothstep(-.7,.35,e+(A2.r-.5)*2.2); }
           float n = fwidth(q.x)*.7; vec3 pa = vec3(.62,.60,.54);
           if (kd > .5 && kd < 3.) { float L = 0.; if (kd < 1.5) L = (1.-smoothstep(.07,.07+n,u))*step(fract(q.y/9.),.5); else L = 1.-smoothstep(.07,.07+n,abs(u-.18)); if (kd > 1.5) L = max(L, (1.-smoothstep(.06,.06+n,abs(u-q.z*.52)))*step(fract(q.y/8.),.42)); L = max(L, 1.-smoothstep(.06,.06+n,abs(e-.42))); mk = L*wear*q.w; c = mix(c, kd > 1.5 && u < .5 ? vec3(.60,.42,.12) : pa, mk*.8); }
@@ -44,8 +46,11 @@ export class Asfalto {
           else { vec2 p = q.xy; float b = (1.-smoothstep(.05,.09,abs(fract(p.x/2.8)-.5)*2.8))*step(2.2, abs(p.y))*step(abs(p.y), 7.2); mk = b*smoothstep(.3,.5,A2.r); c = mix(c*.62, vec3(.60,.58,.52), mk*.7); al = smoothstep(0.,1.,e+(A2.g-.5)*1.4); }
           c = mix(c, texture2D(tSn, wp/13.).rgb*.93, W.r*.8*smoothstep(.3,.6,A2.g));
         } else { float r1 = dot(texture2D(tS, wp/7.).rgb, vec3(.33)); c = mix(vec3(.17,.125,.09), vec3(.30,.235,.175), smoothstep(.25,.75,A1.r*.5+A2.g*.5))*(.45+r1*1.5); vec2 h = q.zw-abs(q.xy); al = 1.; c *= mix(.45,1.,smoothstep(0.,2.4,min(h.x,h.y)+(A2.r-.5)*1.6)); }
+        if (uVe > .01 && kd < 5.5) { // baches con tierra o agua, y hierba que levanta el firme desde las juntas
+          if (kd < 2.5 || (kd > 3.5 && kd < 4.5)) { float bo = smoothstep(.02,.5,vHo)*smoothstep(1.,.5,vHo); c = mix(c, vec3(.20,.155,.105)*(.45+d*1.1), vHo*.86); c *= 1.-bo*.45; c = mix(c, vec3(.035,.045,.05), smoothstep(.9,1.,vHo)*smoothstep(.5,.7,A2.b)*(1.-W.r)*.8); }
+          float ju = kd > 2.5 && kd < 3.5 ? smoothstep(.40,.5,max(abs(fract(wp.x/1.6)-.5),abs(fract(wp.y/1.6)-.5))) : 0., ce = kd < 3. ? exp(-max(0.,q.z-abs(q.x))*1.1) : 0., ver = smoothstep(.62,.84, vn3(vec3(wp*2.1,6.))*.34+A2.g*.34+min(.36,ve*.27)+max(gri,ju*.8)*.26+ce*.22)*smoothstep(.18,.55,ve); vec3 hj = mix(vec3(.075,.10,.035), vec3(.23,.21,.085), vn3(vec3(wp*3.7,1.))); c = mix(c, hj*(.6+d*1.1), ver*(1.-W.r*.8)*.93); mk *= 1.-ver; }
         c = mix(c, vec3(.17,.135,.095)*(.5+d), min(.62,hC.b*.75)); c = mix(c, vec3(.17,.010,.008), min(1.,hC.a)*.7); diffuseColor = vec4(c*1.25, al);`);
-      relief(s, { bump: 0.05, spec: 0.05, gloss: 16, rim: 0.04, mat: 'gS += mk*.05;' });
+      relief(s, { bump: 0.05, spec: 0.05, gloss: 16, rim: 0.04, mat: 'gS += mk*.05+smoothstep(.9,1.,vHo)*.5; gB += min(.05,uVe*.05);' });
     }; m.customProgramCacheKey = () => 'asfalto'; return m;
   }
 }

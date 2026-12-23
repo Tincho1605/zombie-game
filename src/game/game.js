@@ -1,5 +1,5 @@
 // Simulación: escuadras, zombis, combate, artillería, sectores, hordas y progresión.
-import * as THREE from 'three'; import { Misil, flightTime } from './misil.js';
+import * as THREE from 'three'; import { Erosion } from './erosion.js'; import { Misil, flightTime } from './misil.js';
 import { mesh, Pool, A } from '../engine/assets.js';
 import { CrowdType, Anim } from '../engine/crowd.js';
 import { HALF, CELL, N } from './nav.js';
@@ -14,7 +14,7 @@ const pick = (a) => a[rnd() * a.length | 0];
 const d2 = (s) => s.d.radius + 0.6;
 export class Game {
   constructor(stage, ground, map, fx, audio, o = {}) {
-    Object.assign(this, { stage, ground, map, fx, audio, nav: map.nav, scene: stage.scene, diff: DIFF[o.diff || 'normal'], diffId: o.diff || 'normal', endless: !!o.endless });
+    Object.assign(this, { stage, ground, map, fx, audio, nav: map.nav, scene: stage.scene, diff: DIFF[o.diff || 'normal'], diffId: o.diff || 'normal', endless: !!o.endless, modo: o.modo || 'horda' });
     this.on = {}; this.t = 0; this.scale = 1; this.slow = 0; this.over = null; this.squads = []; this.zeds = []; this.corpses = []; this.proj = []; this.gas = []; this.marks = []; this.timers = []; this.uid = 1;
     const pk = this.perks = o.perks || {};
     this.mod = { dmg: 1, rate: 1, hp: 1, vehHp: 1, range: 1, income: 0, mortarN: 9, powerCd: 1, reload: 1, speed: 1, pop: pk.pop || 0, burn: 0, boom: 0, blast: 1, rockets: 0, regen: false, chain: false, turret: 1, turretCost: 1, mirv: false, planes: 1, startRank: 0, reaper: false };
@@ -26,7 +26,7 @@ export class Game {
     this.head = new Int32Array(GN * GN).fill(-1); this.next = new Int32Array(3000); this.used = []; this.cratePool = new Pool(this.scene, 'crate', 32); this.crates = []; this.rockets = new Pool(this.scene, 'rocket', 60); this.bombs = new Pool(this.scene, 'bomb', 30); this.shells = new Pool(this.scene, 'mortar', 30);
     this.wave = 0; this.nextWave = 1e9; this.flowT = 0; this.flowN = 0; this.phase = 'intro'; this.combo = { n: 0, t: 0 }; this.artyKills = 0; this.noiseCd = 0; this.danger = 0; this.lastAlert = { x: HQ.x, z: HQ.z };
     for (let i = 0; i < 10; i++) this.dropCrate();
-    this.bandits = []; this.initDerribo(); this.initRastro(); this.initTactics(); this.populate(); this.initFrontier(); this.initIndustry(); this.initGore(); this.initArsenal(); this.initPoblar(); this.initGuerrilla(); this.initMando(); this.initObras(); this.initDesembarco(); this.initCampo(); this.initLogistica(); this.initPlaga(); this.computeFlow(); this.nav.work(400);
+    this.bandits = []; this.initDerribo(); this.initRastro(); this.initTactics(); this.populate(); this.initFrontier(); this.initIndustry(); this.initGore(); this.initArsenal(); this.initPoblar(); this.initGuerrilla(); this.initMando(); this.initObras(); this.initDesembarco(); this.initCampo(); this.initLogistica(); this.initPlaga(); this.initErosion(); this.computeFlow(); this.nav.work(400);
   }
   emit(k, ...a) { (this.on[k] || []).forEach((f) => f(...a)); }
   listen(k, f) { (this.on[k] ||= []).push(f); }
@@ -201,7 +201,7 @@ export class Game {
     this.stepPoblar(dt); this.stepHQ(dt); this.stepMission(dt); this.stepMando(dt); this.stepIeds(dt); this.stepDrones(dt); this.stepMolo(dt); this.stepTunnels(dt); if (this.omens.length) this.omens = this.omens.filter((o) => (o.t -= dt) > 0); this.stepSectors(dt); this.stepNests(dt); let near = 0; this.stepBands(dt); this.stepConvoy(dt); this.stepFog(dt);
     // los que están lejos de la cámara se simulan a saltos: los dormidos uno de cada 8 fotogramas, los que cazan uno de cada 2
     const cam = this.stage.target, reach = this.stage.reach, fr = this.fr; for (let i = 0; i < this.zeds.length; i++) { const z = this.zeds[i]; if (z.dead) continue; const off = Math.hypot(z.x - cam.x, z.z - cam.z) > reach; z.off = off; if (z.d.bandit) { this.stepBandit(z, dt); if (z.tgt) near += 2; continue; } if (off) { const k = z.hunt || z.burn > 0 ? 1 : 7; if (((fr + i) & k) !== 0) { if (z.tgt) near++; continue; } this.stepZed(z, dt * (k + 1)); } else this.stepZed(z, dt); if (z.tgt) near++; } this.danger += (Math.min(1, near / 45) - this.danger) * Math.min(1, dt * 0.8);
-    this.stepProj(dt); this.stepDerribo(dt); this.stepRastro(dt); this.stepParts(dt); this.stepAir(dt); this.stepBurrows(dt); this.stepGibs(dt); this.stepGas(dt); this.stepCorpses(dt); this.stepSmokes(dt); this.marks = this.marks.filter((m) => (m.t -= dt) > 0);
+    this.stepProj(dt); this.stepErosion(dt); this.stepDerribo(dt); this.stepRastro(dt); this.stepParts(dt); this.stepAir(dt); this.stepBurrows(dt); this.stepGibs(dt); this.stepGas(dt); this.stepCorpses(dt); this.stepSmokes(dt); this.marks = this.marks.filter((m) => (m.t -= dt) > 0);
     this.crateT = (this.crateT || 40) - dt; if (this.crateT <= 0) { this.crateT = 38; this.dropCrate(); }
     for (const c of [...this.crates]) if (this.squads.some((s) => !s.d.npc && !(s.alt > 2) && Math.hypot(s.x - c.x, s.z - c.z) < 4)) { this.crates.splice(this.crates.indexOf(c), 1); this.cratePool.hide(c.i); this.supply += c.v; this.sfx('crate', c.x, c.z); this.emit('float', c.x, c.z, `+${c.v}`); }
     this.draw(dt);
@@ -226,7 +226,7 @@ export class Game {
   march(s, dt) { const a = s.path.length > 1 || (s.path[0] && Math.hypot(s.path[0].x - s.x, s.path[0].z - s.z) > 30), go = a && !s.targets.length && !(s.hurt > 0) && !s.convoy; s.haste = (s.haste || 1) + ((go ? 1.6 : 1) - (s.haste || 1)) * Math.min(1, dt * (go ? 0.7 : 5)); return s.haste * (s.force ? s.pace ?? 1 : 1); }
   stepMove(s, dt, speed) {
     const p = s.path[0]; if (!p) { s.speed = 0; if (s.state === 'move') { s.state = 'idle'; if (s.goBuilding) this.enter(s, s.goBuilding); } return false; }
-    const dx = p.x - s.x, dz = p.z - s.z, d = Math.hypot(dx, dz), v = speed * (this.nav.onRoad(s.x, s.z) ? 1.15 : 1) * dt; if (d <= v + 0.05) { s.x = p.x; s.z = p.z; s.path.shift(); } else { s.x += dx / d * v; s.z += dz / d * v; s.want = Math.atan2(dx, dz); } s.speed = speed; return true;
+    const dx = p.x - s.x, dz = p.z - s.z, d = Math.hypot(dx, dz), v = speed * (this.nav.onRoad(s.x, s.z) ? this.firme() : 1) * dt; if (d <= v + 0.05) { s.x = p.x; s.z = p.z; s.path.shift(); } else { s.x += dx / d * v; s.z += dz / d * v; s.want = Math.atan2(dx, dz); } s.speed = speed; return true;
   }
   flameShot(s, m, a) { const M = this.mod; a += (rnd() - 0.5) * 0.35; const x = m.x + Math.sin(a) * 1.3, z = m.z + Math.cos(a) * 1.3, v = 17; this.fx.flame(x, m.y + 1.3, z, { s0: 0.8, s1: 3.6, life: 0.62, vx: Math.sin(a) * v, vz: Math.cos(a) * v, vy: 0.4, drag: 1.2, rot: rnd() * 6 }); this.sfx('flame', m.x, m.z); this.noise(m.x, m.z, 16); this.near(m.x, m.z, this.range(s) + 1, (q) => { const b = Math.atan2(q.x - m.x, q.z - m.z); let e = Math.abs(b - a) % TAU; if (e > Math.PI) e = TAU - e; if (e < 0.33) { q.burn = Math.max(q.burn, 3.5); this.hitZed(q, s.d.dmg * M.dmg / s.d.rate * (1 + s.rank * 0.15), s); } }); for (const n of this.nests) if (n.alive && Math.hypot(n.x - m.x, n.z - m.z) < 15) this.hurtNest(n, 13 * M.dmg); }
   healAround(s, dt) { s.healing = false; for (const o of this.squads) if (!o.veh && Math.hypot(o.x - s.x, o.z - s.z) < 13) for (const m of o.members) if (m.hp < m.maxHp && m.st === 'ok') { m.hp = Math.min(m.maxHp, m.hp + s.d.heal * dt); s.healing = true; } }
@@ -358,4 +358,4 @@ export class Game {
     for (const k in C) C[k].end();
   }
 }
-for (const M of [Frontier, Industry, Night, Gore, Arsenal, Misil, Poblar, Tactics, Guerrilla, Mando, Historia, Derribo, Rastro, Obras, Desembarco, Campo, Logistica, Plaga]) Object.defineProperties(Game.prototype, Object.getOwnPropertyDescriptors(M));
+for (const M of [Frontier, Industry, Night, Gore, Arsenal, Misil, Poblar, Tactics, Guerrilla, Mando, Historia, Derribo, Rastro, Obras, Desembarco, Campo, Logistica, Plaga, Erosion]) Object.defineProperties(Game.prototype, Object.getOwnPropertyDescriptors(M));

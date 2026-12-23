@@ -1,5 +1,5 @@
 // Relieve, brillo y luz de contorno para todos los materiales: el sol rasante dibuja el grano de la arena, el metal y los cristales.
-import * as THREE from 'three';
+import * as THREE from 'three'; import { RUIDO, envejece, vejez } from './vejez.js';
 const CH = THREE.ShaderChunk, pars = CH.lights_lambert_pars_fragment;
 /**
  * Amplía un material Lambert dentro de onBeforeCompile.
@@ -32,11 +32,9 @@ function veil(s) {
 }
 const P = { metal: { bump: 0.03, spec: 0.16, gloss: 26, rim: 0.2, mat: GLASS }, build: { bump: 0.07, spec: 0.035, gloss: 12, rim: 0.08, mat: GLASS }, rock: { bump: 0.11, spec: 0.03, gloss: 10, rim: 0.08 }, leaf: { bump: 0, spec: 0.05, gloss: 14, rim: 0.12, trans: 0.17, mat: 'normal = normalize(mix(normal, (viewMatrix*vec4(-.25,1.,.1,0.)).xyz, .6));' } };
 const KIND = { metal: ['light', 'heavy', 'air', 'armor', 'helo', 'defs', 'cars', 'convoy', 'army', 'mining', 'industry', 'aurora', 'field'], rock: ['mesas', 'cliffs', 'ores', 'nest'], leaf: ['flora', 'fsnow', 'fjungle', 'fvalley'] };
-export const surface = (m, group) => { const k = Object.keys(KIND).find((q) => KIND[q].includes(group)) || 'build'; const see = k === 'build' || k === 'leaf' || k === 'rock'; m.onBeforeCompile = (s) => { relief(s, P[k]); if (see) veil(s); }; m.customProgramCacheKey = () => 'relief-' + k; return m; };
+export const surface = (m, group) => { const k = Object.keys(KIND).find((q) => KIND[q].includes(group)) || 'build'; const old = envejece(group), see = (k === 'build') || k === 'leaf' || k === 'rock'; m.userData.viejo = old; m.onBeforeCompile = (s) => { relief(s, P[k]); if (see) veil(s); if (old) vejez(s, old); }; m.customProgramCacheKey = () => `relief-${k}-${old}`; return m; };
 
 // ---------- edificios rotos ----------
-const RUIDO = `float hh3(vec3 p){ p = fract(p*.3183099+.1); p *= 17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
-  float vn3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.-2.*f); return mix(mix(mix(hh3(i),hh3(i+vec3(1,0,0)),f.x),mix(hh3(i+vec3(0,1,0)),hh3(i+vec3(1,1,0)),f.x),f.y),mix(mix(hh3(i+vec3(0,0,1)),hh3(i+vec3(1,0,1)),f.x),mix(hh3(i+vec3(0,1,1)),hh3(i+vec3(1,1,1)),f.x),f.y),f.z); }`;
 /** Quita lo que ya no está según la máscara de celdas: borde mellado, ladrillo o ferralla a la vista, hollín y grietas alrededor. */
 function agujero(s, U, color) {
   Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLoc;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLoc = position;');
@@ -51,5 +49,5 @@ function agujero(s, U, color) {
 /** Material de un edificio dañado: con `base`, el suyo; sin ella, el interior (`dentro`) o el de las sombras. */
 export function rotura(base, U, dentro) {
   if (!base && !dentro) { const m = new THREE.MeshDepthMaterial({ side: THREE.DoubleSide }); m.onBeforeCompile = (s) => agujero(s, U, 0); m.customProgramCacheKey = () => 'roto-sombra'; return m; }
-  const m = new THREE.MeshLambertMaterial(dentro ? { vertexColors: true, side: THREE.DoubleSide } : { map: base.map, side: THREE.DoubleSide }); m.onBeforeCompile = (s) => { relief(s, P.build); veil(s); agujero(s, U, dentro ? 0.55 : 0.88); }; m.customProgramCacheKey = () => (dentro ? 'roto-dentro' : 'roto-piel'); return m;
+  const m = new THREE.MeshLambertMaterial(dentro ? { vertexColors: true, side: THREE.DoubleSide } : { map: base.map, side: THREE.DoubleSide }); const old = !dentro && base.userData.viejo; m.onBeforeCompile = (s) => { relief(s, P.build); veil(s); agujero(s, U, dentro ? 0.55 : 0.88); if (old) vejez(s, old); }; m.customProgramCacheKey = () => (dentro ? 'roto-dentro' : 'roto-piel-' + (old || 0)); return m;
 }

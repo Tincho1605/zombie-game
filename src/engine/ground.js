@@ -1,5 +1,5 @@
 // Terreno: arena en mosaico + variación amplia + pintura de caminos y huellas; calcomanías persistentes.
-import * as THREE from 'three';
+import * as THREE from 'three'; import { VE } from './vejez.js';
 import { A } from './assets.js'; import { relief } from './relief.js'; import { biomePixels, biomeAt, GRID } from '../game/biomes.js'; import { HALF, N as NC } from '../game/nav.js'; import { Huellas, HUE } from './huellas.js';
 
 export const SIZE = 3200; const TILES = 25, T = SIZE / TILES, W2 = (HALF * 2).toFixed(1);
@@ -24,9 +24,9 @@ export class Ground {
   sand(tex, size, x, z) {
     const u = { tP: { value: tex }, uP: { value: new THREE.Vector3(size, x, z) } }, m = new THREE.MeshLambertMaterial({ color: 0xffffff });
     m.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, { tS: { value: A.tex.g_sand }, tM: { value: A.tex.g_macro }, tSn: { value: A.tex.g_snow }, tJ: { value: A.tex.g_jungle }, tV: { value: A.tex.g_valley }, tB: { value: this.bio }, uRel: this.stage.relief }, this.huellas.u, u);
+      Object.assign(s.uniforms, { tS: { value: A.tex.g_sand }, tM: { value: A.tex.g_macro }, tSn: { value: A.tex.g_snow }, tJ: { value: A.tex.g_jungle }, tV: { value: A.tex.g_valley }, tB: { value: this.bio }, uRel: this.stage.relief }, this.huellas.u, VE, u);
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 wp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nwp = (modelMatrix*vec4(position,1.)).xz;');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 wp; uniform sampler2D tS,tM,tP,tSn,tJ,tV,tB; uniform vec3 uP; uniform float uRel;\n' + HUE).replace('#include <map_fragment>', `
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 wp; uniform sampler2D tS,tM,tP,tSn,tJ,tV,tB; uniform vec3 uP; uniform float uRel, uVe;\n' + HUE).replace('#include <map_fragment>', `
         hoyo(wp); vec3 mA = texture2D(tM, wp/118.).rgb, mB = texture2D(tM, wp.yx/37.+.3).rgb, mC = texture2D(tM, wp.yx/410.+.17).rgb;
         vec3 s1 = texture2D(tS, wp/11.).rgb, s2 = texture2D(tS, wp.yx/27.+.37).rgb;
         vec3 c = mix(s1, s2, smoothstep(.38,.62,mB.r)); float lum = dot(c, vec3(.33));
@@ -46,6 +46,7 @@ export class Ground {
         c = mix(c, c*vec3(.40,.50,.72), min(1.,hd*1.1)*W.r); c = mix(c, vec3(.30,.25,.21)*(.55+lum*1.2), smoothstep(.80,1.,hd)*W.r*.62); c *= 1.+hr*W.r*.22;
         c = mix(c, vec3(.150,.108,.070)*(.55+lum*1.3), min(1.,hd*1.5)*W.g); c = mix(c, vec3(.215,.160,.105)*(.55+lum*1.3), smoothstep(.22,.9,hd)*W.b*.9); c = mix(c, c*vec3(1.24,1.16,.92), min(1.,hC.b*1.4)*(1.-smoothstep(.35,.9,hd))*W.b*.8);
         c *= 1.-min(1.,hd*1.2)*(dz*.50+U*.34); c *= 1.+hr*dz*.30; c = mix(c, vec3(.20,.012,.010)*(.6+lum), min(1.,hC.a)*.78);
+        if (uVe > .01) { float hv = smoothstep(.52,.80, mB.g*.42+mA.b*.30+lum*.35+uVe*.17)*smoothstep(.12,.7,uVe)*max(U*.85, road*.75)*(1.-W.r); c = mix(c, mix(vec3(.085,.105,.04), vec3(.22,.20,.09), mB.r)*(.55+lum*1.3), hv*.8); }
         float gry = dot(c,vec3(.33)); c = mix(vec3(gry), c, .80+.12*wg); diffuseColor.rgb = c*1.02; wS = W; wR = road; wT = trk;`).replace('#include <common>', '#include <common>\nvec3 wS; float wR, wT;');
       relief(s, { bump: 0, spec: 0.03, gloss: 9, rim: 0.03, mat: `gS += wS.r*.10+wS.g*(.07+hC.r*.5)+hC.a*.25; gG += wS.r*26.+wS.g*24.;
         if (uRel > .5) { float e = max(.08, fwidth(wp.x)*1.1), h0, h1, h2, k; ${['wS.r > .5:tSn:15.:.16', 'wS.g > .5:tJ:13.:.34', 'wS.b > .5:tV:14.:.30', ':tS:11.:.30'].map((q) => { const [c, t, d, k] = q.split(':'), S = (o) => `dot(textureLod(${t}, (wp+${o})/${d}, log2(max(1., e*1024./${d}*.75))).rgb, vec3(.33))`; return `${c ? `if (${c})` : ''} { h0 = ${S('vec2(0.)')}; h1 = ${S('vec2(e,0.)')}; h2 = ${S('vec2(0.,e)')}; k = ${k}; }`; }).join(' else ')}
