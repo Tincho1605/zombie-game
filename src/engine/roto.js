@@ -18,25 +18,43 @@ class Cajas {
   caja(x, y, z, w, h, d, col, col2 = col) { const F = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]; for (const [a, b, c] of F) { const k = this.p.length / 3, u = [b, c, a], t = [c, a, b], q = a + b + c > 0 ? col : col2; for (const [s, r] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { this.p.push(x + (a + s * u[0] + r * t[0]) * w / 2, y + (b + s * u[1] + r * t[1]) * h / 2, z + (c + s * u[2] + r * t[2]) * d / 2); this.n.push(a, b, c); this.c.push(q[0], q[1], q[2]); } const o = a + b + c > 0; this.i.push(k, k + 1, k + 2, k, k + 2, k + 3); if (o) { const L = this.i.length; [this.i[L - 5], this.i[L - 4]] = [this.i[L - 4], this.i[L - 5]]; [this.i[L - 2], this.i[L - 1]] = [this.i[L - 1], this.i[L - 2]]; } } }
   geo() { return geo(new Float32Array(this.p), new Float32Array(this.n), new Uint32Array(this.i), null, new Float32Array(this.c)); }
 }
-const PARED = ['#8fa39a', '#b59f86', '#a8787a', '#8c97ab', '#b5ab86', '#9c8f86', '#7f9688', '#b38f6f'].map(lin), SUELO = lin('#8a8176'), HORM = lin('#8b857b'), MADERA = lin('#6e4c30'), TELA = ['#7d3a34', '#3e5670', '#6d6a55', '#8a7b5c', '#4c5a44'].map(lin), BLANCO = lin('#b9b4a8'), OSC = lin('#4a4641');
+const PARED = ['#8fa39a', '#b59f86', '#a8787a', '#8c97ab', '#b5ab86', '#9c8f86', '#7f9688', '#b38f6f'].map(lin), SUELO = lin('#8a8176'), HORM = lin('#8b857b'), MADERA = lin('#6e4c30'), TELA = ['#7d3a34', '#3e5670', '#6d6a55', '#8a7b5c', '#4c5a44'].map(lin), BLANCO = lin('#b9b4a8'), OSC = lin('#4a4641'), SUELO_M = lin('#7a5a3e'), SUELO_B = lin('#9aa19c');
+/** Interior de un edificio y su plano: muros y muebles por planta (en metros del modelo), escalera y huecos por los que se entra. */
 function interior(W, D, niveles, techo, uso, R) {
-  const b = new Cajas(), w = W, d = D, pick = (L) => L[R() * L.length | 0];
+  const b = new Cajas(), w = W, d = D, pick = (L) => L[R() * L.length | 0], plano = { w, d, uso, niv: niveles, pisos: [], esc: null, vanos: [] }, HOJA = lin('#6b3f26'), CRISTAL = lin('#8fb0bd');
+  const puerta = (x, z, nx, nz, t) => { plano.vanos.push({ x, z, nx, nz, t }); const p = t === 'puerta', h = p ? 2.7 : 1.35, y = p ? 1.35 : 1.75, a = p ? 1.5 : 1.7; b.caja(x - nx * 0.13, y, z - nz * 0.13, nx ? 0.1 : a, h, nx ? a : 0.1, p ? HOJA : CRISTAL); b.caja(x - nx * 0.11, p ? 1.42 : y, z - nz * 0.11, nx ? 0.1 : a + 0.24, h + (p ? 0.14 : 0.24), nx ? a + 0.24 : 0.1, BLANCO); };
   niveles.forEach((y0, l) => {
-    const y1 = niveles[l + 1] ?? techo, h = y1 - y0, m = y0 + h / 2; if (l) b.caja(0, y0 - 0.02, 0, w, 0.24, d, SUELO, HORM);
-    if (uso === 'nave') { for (let x = -w / 2 + 0.3; x <= w / 2; x += (w - 0.6) / Math.max(1, Math.round(w / 5))) for (const z of [-d / 2 + 0.3, d / 2 - 0.3]) b.caja(x, m, z, 0.26, h, 0.26, OSC); for (let i = 0; i < w * d / 16; i++) { const s = 0.8 + R() * 1.6; b.caja((R() - 0.5) * (w - 2), y0 + s / 2, (R() - 0.5) * (d - 2), s, s, s * (0.6 + R()), pick([OSC, HORM, MADERA, TELA[1], TELA[2]])); } return; }
-    // cuartos: rejilla con pasillo central si el fondo da para ello
-    const nx = Math.max(1, Math.round(w / 4.4)), nz = d > 8 ? 2 : 1, cw = w / nx, hall = nz > 1 ? 1.5 : 0, cd = (d - hall) / nz, vano = uso === 'oficina' || uso === 'cristal';
-    for (let i = 0; i <= nx; i++) for (const z of nz > 1 ? [-hall / 2, hall / 2] : [0]) b.caja(-w / 2 + Math.min(nx * cw - 0.2, Math.max(0.2, i * cw)), m, z, 0.36, h, 0.36, HORM);
-    for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
-      const c = pick(PARED), c2 = pick(PARED), x0 = -w / 2 + i * cw, z0 = nz > 1 ? (j ? hall / 2 : -d / 2) : -d / 2, cx = x0 + cw / 2, cz = z0 + cd / 2, out = j || nz === 1 ? 1 : -1;
-      // hoja interior de la fachada, tabique hacia el pasillo y tabique con el vecino
-      b.caja(cx, m, out > 0 ? d / 2 - 0.05 : -d / 2 + 0.05, cw, h, 0.1, c); if (nz === 1) b.caja(cx, m, -d / 2 + 0.05, cw, h, 0.1, c); if (i === 0) b.caja(-w / 2 + 0.05, m, cz, 0.1, h, cd, c); if (i === nx - 1) b.caja(w / 2 - 0.05, m, cz, 0.1, h, cd, c);
-      if (hall && !vano) { const p = 0.5 + R() * (cw - 2); b.caja(x0 + p / 2, m, out * hall / 2, p, h, 0.1, c, BLANCO); b.caja(x0 + p + 0.95 + (cw - p - 0.95) / 2, m, out * hall / 2, cw - p - 0.95, h, 0.1, c, BLANCO); b.caja(x0 + p + 0.47, y0 + h - 0.35, out * hall / 2, 0.95, 0.7, 0.1, c, BLANCO); }
-      if (i && (!vano || R() < 0.35)) b.caja(x0, m, cz, 0.12, h, cd - 0.1, c, c2);
-      { const f = y0 + 0.1; if (vano) for (let k = 0; k < 2; k++) { const x = x0 + (k + 0.5) * cw / 2, z = cz + (R() - 0.5) * cd * 0.4; b.caja(x, f + 0.37, z, 1.3, 0.74, 0.7, MADERA); b.caja(x, f + 0.95, z, 0.5, 0.36, 0.06, OSC); } else { const t = R(); if (t < 0.4) { b.caja(cx - cw * 0.2, f + 0.28, cz, 1.5, 0.5, 2.0, BLANCO, pick(TELA)); b.caja(cx + cw * 0.3, f + 0.95, z0 + 0.5, 1.1, 1.9, 0.55, MADERA); } else if (t < 0.75) { b.caja(cx, f + 0.36, cz + cd * 0.2, 2.0, 0.72, 0.85, pick(TELA)); b.caja(cx, f + 0.22, cz - cd * 0.12, 1.1, 0.44, 0.6, MADERA); b.caja(cx - cw * 0.34, f + 0.6, z0 + 0.4, 0.5, 1.2, 1.2, MADERA); } else { b.caja(cx - cw * 0.25, f + 0.45, z0 + 0.4, cw * 0.45, 0.9, 0.6, BLANCO); b.caja(cx + cw * 0.28, f + 0.9, z0 + 0.4, 0.7, 1.8, 0.7, BLANCO); b.caja(cx, f + 0.38, cz, 1.0, 0.76, 1.0, MADERA); } } }
+    const y1 = niveles[l + 1] ?? techo, h = y1 - y0, m = y0 + h / 2, P = { y: y0 + (l ? 0.1 : 0.06), muros: [], muebles: [], cuartos: [] }; plano.pisos.push(P); if (l) b.caja(0, y0 - 0.02, 0, w, 0.24, d, SUELO, HORM); else b.caja(0, 0.0, 0, w, 0.1, d, SUELO, HORM);
+    const muro = (x, z, a, c) => P.muros.push([x - a / 2, z - c / 2, x + a / 2, z + c / 2]), pared = (x, z, a, c, c1, c2 = c1) => { b.caja(x, m, z, a, h, c, c1, c2); muro(x, z, a, c); }, f = P.y, bulto = (t, x, z, a, c, partes) => { P.muebles.push({ t, x, z, w: a, d: c }); for (const [dx, y, dz, pw, ph, pd, col, c2] of partes) b.caja(x + dx, f + y + ph / 2, z + dz, pw, ph, pd, col, c2); };
+    if (uso === 'nave') {
+      for (let x = -w / 2 + 0.3; x <= w / 2; x += (w - 0.6) / Math.max(1, Math.round(w / 5))) for (const z of [-d / 2 + 0.3, d / 2 - 0.3]) { b.caja(x, m, z, 0.26, h, 0.26, OSC); muro(x, z, 0.26, 0.26); }
+      const nx = Math.max(1, Math.floor((w - 1.4) / 2.9)), nz = Math.max(1, Math.floor((d - 1.4) / 3.3)); for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { if (R() < 0.3 || (Math.abs((i + 0.5) / nx - 0.5) < 0.5 / nx && (j === 0 || j === nz - 1))) continue; const x = -w / 2 + 0.7 + (i + 0.5) * (w - 1.4) / nx, z = -d / 2 + 0.7 + (j + 0.5) * (d - 1.4) / nz, s = 0.9 + R() * 0.7, q = pick([OSC, HORM, MADERA, TELA[1], TELA[2]]); bulto(R() < 0.45 ? 'estante' : 'caja', x, z, s + 0.3, s, [[0, 0, 0, s + 0.3, s, s, q], ...(R() < 0.5 ? [[0.1, s, 0, s * 0.6, s * 0.5, s * 0.6, pick([MADERA, HORM, TELA[3]])]] : [])]); }
+      if (!l) { puerta(0, d / 2, 0, 1, 'puerta'); puerta(0, -d / 2, 0, -1, 'puerta'); } P.cuartos.push([-w / 2, -d / 2, w / 2, d / 2, 'nave']); return;
     }
+    // cuartos: rejilla con pasillo central si el fondo da para ello
+    const nx = Math.max(1, Math.round(w / 4.6)), nz = d > 8 ? 2 : 1, cw = w / nx, hall = nz > 1 ? 2.1 : 0, cd = (d - hall) / nz, vano = uso === 'oficina' || uso === 'cristal', V = 1.45, sube = niveles.length > 1 && nz > 1;
+    for (let i = 0; i <= nx; i++) for (const z of nz > 1 ? [-hall / 2, hall / 2] : [0]) if (!vano || !(i % 2) || i === nx) { const x = -w / 2 + Math.min(nx * cw - 0.2, Math.max(0.2, i * cw)); if (nz > 1) pared(x, z, 0.36, 0.36, HORM); }
+    if (hall) for (const s of [-1, 1]) pared(s * (w / 2 - 0.05), 0, 0.1, hall, HORM);
+    if (sube) { // escalera en el fondo del pasillo
+      const n = 7, L = 2.6, x0 = -w / 2 + 0.25; for (let k = 0; k < n; k++) b.caja(x0 + L * (k + 0.5) / n, f + (n - k) * 0.12, -0.52, L / n, (n - k) * 0.24, 0.95, MADERA, HORM); plano.esc = { x: x0 + L + 0.35, z: -0.45 }; P.muebles.push({ t: 'escalera', x: x0 + L / 2, z: -0.52, w: L, d: 1 });
+    }
+    for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
+      const c = pick(PARED), c2 = pick(PARED), x0 = -w / 2 + i * cw, z0 = nz > 1 ? (j ? hall / 2 : -d / 2) : -d / 2, cx = x0 + cw / 2, cz = z0 + cd / 2, out = j || nz === 1 ? 1 : -1, t = vano ? 1 : R(), tipo = vano ? 'oficina' : t < 0.36 ? 'dormitorio' : t < 0.62 ? 'salon' : t < 0.88 ? 'cocina' : 'bano'; P.cuartos.push([x0, z0, x0 + cw, z0 + cd, tipo]); if (!vano) b.caja(cx, f - 0.02, cz, cw - 0.1, 0.05, cd - 0.1, { dormitorio: SUELO_M, salon: SUELO_M, cocina: SUELO_B, bano: SUELO_B }[tipo]);
+      // hoja interior de la fachada, tabique hacia el pasillo y tabique con el vecino
+      pared(cx, out > 0 ? d / 2 - 0.05 : -d / 2 + 0.05, cw, 0.1, c); if (nz === 1) pared(cx, -d / 2 + 0.05, cw, 0.1, c); if (i === 0) pared(-w / 2 + 0.05, cz, 0.1, cd, c); if (i === nx - 1) pared(w / 2 - 0.05, cz, 0.1, cd, c);
+      if (hall && !vano) { const min = sube && !i && !j ? 3.1 : 0.4, p = Math.min(cw - V - 0.2, min + R() * Math.max(0, cw - V - min - 0.4)), q = cw - p - V; pared(x0 + p / 2, out * hall / 2, p, 0.1, c, BLANCO); pared(x0 + p + V + q / 2, out * hall / 2, q, 0.1, c, BLANCO); b.caja(x0 + p + V / 2, y0 + h - 0.22, out * hall / 2, V, 0.44, 0.1, c, BLANCO); }
+      if (i && (!vano || R() < 0.35)) { if (nz === 1) { const p = cd * (0.3 + R() * 0.3); pared(x0, z0 + p / 2, 0.12, p, c, c2); pared(x0, z0 + p + V + (cd - p - V) / 2, 0.12, cd - p - V, c, c2); } else pared(x0, cz, 0.12, cd - 0.1, c, c2); }
+      const zf = out > 0 ? z0 + cd - 0.55 : z0 + 0.55, s = -out; // muebles contra la fachada; el centro y la puerta quedan libres
+      if (vano) for (let k = 0; k < 2; k++) { const x = x0 + (k + 0.5) * cw / 2, z = cz + out * cd * (0.05 + R() * 0.2); bulto('escritorio', x, z, 1.5, 0.85, [[0, 0, 0, 1.5, 1.0, 0.85, MADERA], [0, 1.0, 0, 0.6, 0.45, 0.08, OSC]]); }
+      else if (tipo === 'dormitorio') { bulto('cama', x0 + 1.15, zf + s * 0.75, 1.6, 2.5, [[0, 0, 0, 1.6, 0.6, 2.5, BLANCO, pick(TELA)], [0, 0.6, out * 0.9, 1.3, 0.16, 0.5, BLANCO]]); bulto('armario', x0 + cw - 0.95, zf + s * 0.02, 1.3, 0.8, [[0, 0, 0, 1.3, 2.1, 0.8, MADERA]]); }
+      else if (tipo === 'salon') { bulto('sofa', cx - cw * 0.18, zf + s * 0.05, 2.1, 0.95, [[0, 0, 0, 2.1, 0.55, 0.95, pick(TELA)], [0, 0.55, out * 0.36, 2.1, 0.5, 0.24, pick(TELA)]]); bulto('estante', x0 + cw - 0.6, zf + s * 0.55, 0.6, 1.7, [[0, 0, 0, 0.6, 1.6, 1.7, MADERA]]); if (cd > 3.6) bulto('mesa', cx - cw * 0.18, zf + s * 1.7, 1.2, 0.7, [[0, 0, 0, 1.2, 0.5, 0.7, MADERA]]); }
+      else if (tipo === 'cocina') { bulto('cocina', cx - cw * 0.16, zf - s * 0.05, cw * 0.55, 0.75, [[0, 0, 0, cw * 0.55, 1.1, 0.75, BLANCO, HORM], [0.2, 1.1, 0, 0.5, 0.08, 0.45, OSC]]); bulto('nevera', x0 + cw - 0.65, zf - s * 0.02, 0.9, 0.85, [[0, 0, 0, 0.9, 2.2, 0.85, BLANCO]]); }
+      else { bulto('botiquin', cx - cw * 0.25, zf - s * 0.12, 1.0, 0.6, [[0, 0, 0, 1.0, 1.0, 0.6, BLANCO], [0, 1.5, out * 0.2, 0.7, 0.6, 0.2, CRISTAL]]); bulto('banera', x0 + cw - 1.0, zf + s * 0.3, 1.0, 1.9, [[0, 0, 0, 1.0, 0.7, 1.9, BLANCO, CRISTAL]]); }
+      if (!l) { const dela = i === (nx >> 1); puerta(cx, out * d / 2, 0, out, dela ? 'puerta' : 'ventana'); if (nz === 1) puerta(cx, -d / 2, 0, -1, i === 0 ? 'puerta' : 'ventana'); }
+    }
+    if (!l && hall) puerta(w / 2, 0, 1, 0, 'ventana');
   });
-  if (uso !== 'nave') b.caja(0, techo - 0.16, 0, w, 0.22, d, HORM); return b.geo();
+  if (uso !== 'nave') b.caja(0, techo - 0.16, 0, w, 0.22, d, HORM); const g = b.geo(); g.userData.plano = plano; return g;
 }
 
 const LAD = { res: '#7d4a36', house_a: '#8a6242', house_b: '#8a6242', hut: '#7d5736', apt_a: '#8d7a63', apt_b: '#8d7a63', esq: '#9c7a58', pan: '#8b867c', ofi: '#8f897f', vid: '#6f7276' }, cache = new Map();
@@ -53,7 +71,7 @@ export function molde(key, parts, W, D, niveles, techo, uso, dentro = [W - 1.15,
   // las celdas vacías que rodean al edificio (balcones, antenas, toldos) siguen la suerte de la celda llena más cercana
   { const Q = [...occ], S = [1, -1, nx, -nx, nx * nz, -nx * nz]; for (let h = 0; h < Q.length; h++) { const v = Q[h], i = v % nx, k = (v / nx | 0) % nz, j = v / (nx * nz) | 0; for (let s = 0; s < 6; s++) { if ((s === 0 && i === nx - 1) || (s === 1 && !i) || (s === 2 && k === nz - 1) || (s === 3 && !k) || (s === 4 && j === ny - 1) || (s === 5 && !j)) continue; const u = v + S[s]; if (src[u] < 0) { src[u] = src[v]; Q.push(u); } } } }
   let seed = 7; for (const ch of key) seed = seed * 31 + ch.charCodeAt(0) | 0; const cap = new Int32Array(ny); for (const v of occ) cap[v / (nx * nz) | 0]++;
-  const M = { key, piel, mat: g0.userData.mat, dentro: uso ? interior(dentro[0], dentro[1], niveles, techo, uso, rng(seed)) : null, c, nx, ny, nz, T, x0, z0, src, occ: Int32Array.from(occ), N: occ.length, cap, top, tb, W, D, H: techo || sy, hueco: !!uso && uso !== 'nave', col: lin(LAD[key.split(':')[0]] || '#7d7468'), size: new THREE.Vector3(1 / (nx * c), 1 / (ny * c), 1 / (nz * c)), min: new THREE.Vector3(x0, 0, z0) }; cache.set(key, M); return M;
+  const M = { key, piel, mat: g0.userData.mat, dentro: uso ? interior(dentro[0], dentro[1], niveles, techo, uso, rng(seed)) : null, c, nx, ny, nz, T, x0, z0, src, occ: Int32Array.from(occ), N: occ.length, cap, top, tb, W, D, H: techo || sy, hueco: !!uso && uso !== 'nave', col: lin(LAD[key.split(':')[0]] || '#7d7468'), size: new THREE.Vector3(1 / (nx * c), 1 / (ny * c), 1 / (nz * c)), min: new THREE.Vector3(x0, 0, z0) }; M.plano = M.dentro?.userData.plano || null; cache.set(key, M); return M;
 }
 
 /** Textura 3D con lo que queda (rojo) y el hollín (verde), suavizada para que el borde salga mellado. */

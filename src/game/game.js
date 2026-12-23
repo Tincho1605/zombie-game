@@ -1,5 +1,5 @@
 // Simulación: escuadras, zombis, combate, artillería, sectores, hordas y progresión.
-import * as THREE from 'three'; import { Erosion } from './erosion.js'; import { Misil, flightTime } from './misil.js';
+import * as THREE from 'three'; import { Erosion } from './erosion.js'; import { Vida } from './vida.js'; import { Refugio } from './refugio.js'; import { Relato } from './relato.js'; import { Misil, flightTime } from './misil.js';
 import { mesh, Pool, A } from '../engine/assets.js';
 import { CrowdType, Anim } from '../engine/crowd.js';
 import { HALF, CELL, N } from './nav.js';
@@ -126,23 +126,23 @@ export class Game {
   plane(x, z, dx, dz) { const m = mesh('plane'); m.scale.setScalar(1.15); m.rotation.y = Math.atan2(dx, dz); this.scene.add(m); this.proj.push({ kind: 'plane', m, x: x - dx * 260, y: 37, z: z - dz * 260, dx, dz, tx: x, tz: z, go: 0, n: 0 }); this.sfx('jet', x, z); }
 
   // ---------- daño ----------
-  noise(x, z, r) { this.near(x, z, r, (q) => { if (!q.hunt) { q.hunt = true; q.think = rnd() * 0.8; } }); }
+  noise(x, z, r) { if (this.vida) return this.ruido(x, z, r); this.near(x, z, r, (q) => { if (!q.hunt) { q.hunt = true; q.think = rnd() * 0.8; } }); }
   hitZed(q, dmg, s, kx = 0, kz = 0) { if (q.dead) return; q.hp -= dmg; q.fl = 0.6; q.hunt = true; if (!q.d.heavy) { q.kx += kx; q.kz += kz; } this.wound(q, dmg, s, kx, kz); if (this.memo.carga) this.acosa(q, s); if (q.hp <= 0) this.killZed(q, s); }
   killZed(q, s, blast) {
-    if (q.dead) return; if (q.d.veh) return this.killRaider(q, s); q.dead = true; const d = q.d; this.testigo(q, s); this.stats.kills++; this.supply += d.sup * 0.4 / (1 + this.wave * 0.09) * (BIOMES[q.bio]?.sup || 1); this.addXp(d.xp); if (s && s.alive) { s.kills += d.heavy ? 8 : 1; const need = [25, 70, 150][s.rank]; if (need && s.kills >= need && !s.d.arty && !s.d.fixed) this.promote(s); }
+    if (q.dead) return; if (q.d.veh) return this.killRaider(q, s); q.dead = true; const d = q.d; this.testigo(q, s); this.stats.kills++; this.supply += d.sup * 0.4 / (1 + this.wave * 0.09) * (BIOMES[q.bio]?.sup || 1); this.addXp(d.xp); if (this.vida) this.caeVida(q, s); else if (s && s.alive) { s.kills += d.heavy ? 8 : 1; const need = [25, 70, 150][s.rank]; if (need && s.kills >= need && !s.d.arty && !s.d.fixed) this.promote(s); }
     if (this.blast) { this.combo.n++; this.combo.t = 0.9; } this.slay(q, s); this.ground.blood(q.x, q.z, d.heavy ? 2.6 : 0.9 + rnd() * 0.7); this.fx.bloodHit(q.x, 1.4, q.z, d.heavy ? 2.4 : 1.3);
     if (this.mod.chain && q.burn > 0) this.near(q.x, q.z, 3.4, (o) => { if (o !== q) { o.burn = 3; } });
     if (d.gas) { this.gas.push({ x: q.x, z: q.z, r: 5, t: 7, cd: 0 }); this.sfx('gas', q.x, q.z); this.near(q.x, q.z, 3, (o) => { if (o !== q) o.hp -= 30; }); for (let i = 0; i < 6; i++) this.fx.bloodHit(q.x + rnd() * 2 - 1, 1 + rnd(), q.z + rnd() * 2 - 1, 2); }
     if (d.heavy) { this.stage.shake += this.stage.onScreen(q.x, q.z) ? 0.25 : 0; this.sfx('brute_die', q.x, q.z); this.emit('toast', 'Bruto abatido', 'good'); } else if (rnd() < 0.25) this.sfx('z_die', q.x, q.z, { v: 0.5 });
-    if (d.bandit) { this.emit('banditDown', q); if (rnd() < 0.5) this.sfx('man_down', q.x, q.z, { v: 0.5 }); } if (d.bandit) q.an.speed = 1.3; q.t = 0; q.vy = q.vy || 0; this.corpses.push(q); this.trim(); if (rnd() < (d.heavy ? 1 : 0.004)) this.dropCrate(q.x, q.z);
+    if (d.bandit) { this.emit('banditDown', q); if (rnd() < 0.5) this.sfx('man_down', q.x, q.z, { v: 0.5 }); } if (d.bandit) q.an.speed = 1.3; q.t = 0; q.vy = q.vy || 0; this.corpses.push(q); this.trim(); if (!this.vida && rnd() < (d.heavy ? 1 : 0.004)) this.dropCrate(q.x, q.z);
   }
   promote(s, quiet) { s.rank++; for (const m of s.members) { m.maxHp *= 1.12; m.hp = m.maxHp; } if (s.veh) { s.maxHp *= 1.12; s.hp = s.maxHp; } if (!quiet) { this.sfx('rank', s.x, s.z); this.emit('rank', s); } }
-  addXp(v) { this.xp += v; while (this.xp >= this.xpNeed) { this.xp -= this.xpNeed; this.level++; this.xpNeed = Math.round(45 + this.level * 24 + this.level ** 2 * 2.2); this.pending++; this.emit('level'); } }
+  addXp(v) { if (this.vida) return; this.xp += v; while (this.xp >= this.xpNeed) { this.xp -= this.xpNeed; this.level++; this.xpNeed = Math.round(45 + this.level * 24 + this.level ** 2 * 2.2); this.pending++; this.emit('level'); } }
   offer(n = 3) { const pool = CARDS.filter((c) => (this.cards[c.id] || 0) < c.max), out = []; while (out.length < n && pool.length) { const w = pool.map((c) => [10, 5, 1.6 + this.level * 0.12][c.r]); let r = rnd() * w.reduce((a, b) => a + b, 0), i = 0; while ((r -= w[i]) > 0) i++; out.push(pool.splice(Math.min(i, pool.length - 1), 1)[0]); } return out; }
   take(c) { this.cards[c.id] = (this.cards[c.id] || 0) + 1; c.f(this.mod, this); this.pending = Math.max(0, this.pending - 1); this.sfx('card'); }
   healAll() { for (const s of this.squads) { if (!s.veh) for (const m of s.members) if (m.st === 'down') { m.st = 'ok'; m.help = null; } if (s.veh) { const m = s.d.hp * this.mod.vehHp * 1.12 ** s.rank; s.maxHp = m; s.hp = m; } else for (const m of s.members) { m.maxHp = s.d.hp * this.mod.hp * 1.12 ** s.rank; m.hp = m.maxHp; } } }
   hurtSquad(s, m, dmg) {
-    if (!s.alive) return; s.hurt = 1; dmg *= this.gearHurt(s); if (s.convoy) this.convoyHit(s); if (!s.sel || rnd() < 0.05) this.alert(s.x, s.z, s);
+    if (!s.alive) return; if (s.j) return this.hiere(s.j, dmg); s.hurt = 1; dmg *= this.gearHurt(s); if (s.convoy) this.convoyHit(s); if (!s.sel || rnd() < 0.05) this.alert(s.x, s.z, s);
     if (s.veh) { s.hp -= dmg * (s.d.armor || 1); if (s.hp <= 0) this.wreck(s); return; }
     m ||= pick(s.members); if (!m) return; if (m.st === 'down') { m.bleed -= dmg * 0.11; m.fl = 0.6; if (m.bleed <= 0) this.lose(s, m); return; } if (m.cov > 0.4 && !m.inside) m.sup = Math.min(1, m.sup + 0.05); m.hp -= dmg; m.fl = 0.6; this.fx.bloodHit(m.x, m.y + 1.5, m.z, 0.8);
     if (m.hp <= 0) { if (this.survives(s, m, dmg)) this.fall(s, m); else this.lose(s, m); }
@@ -194,6 +194,7 @@ export class Game {
     if (this.slow > 0) { this.slow -= raw; this.scale += (0.22 - this.scale) * Math.min(1, raw * 14); } else this.scale += (1 - this.scale) * Math.min(1, raw * 5);
     const dt = Math.min(0.05, raw) * this.scale; this.dt = dt; this.t += dt; this.fr = (this.fr || 0) + 1; this.duck = 0; this.ropes.length = 0; this.zeds = this.zeds.filter((z) => !z.dead); this.hash(); this.nav.work(2.5);
     for (let i = this.timers.length - 1; i >= 0; i--) { const t = this.timers[i]; if ((t.t -= dt) <= 0) { this.timers.splice(i, 1); t.f(); } }
+    if (this.vida) return this.pasoVida(dt);
     this.flowT -= dt; if (this.flowT <= 0) { this.flowT = 1.4; this.computeFlow(); }
     if (!this.over) { this.supply += this.income * dt; for (const k in this.powers) this.powers[k] = Math.max(0, this.powers[k] - dt); this.stepQueue(dt); this.stepStock(dt); this.stepObras(dt); this.stepLlegadas(dt); this.stepCampo(dt); this.stepLogistica(dt); this.stepPlaga(dt); if (this.t >= this.nextWave) this.launchWave(); this.stepNight(); this.stepIndustry(dt); }
     if (this.combo.t > 0) { this.combo.t -= dt; if (this.combo.t <= 0) { const n = this.combo.n; if (n >= 12) { const bonus = Math.min(40, Math.round(n * 0.5)); this.supply += bonus; this.stats.best = Math.max(this.stats.best, n); this.emit('combo', n, bonus); } this.combo.n = 0; } }
@@ -207,6 +208,7 @@ export class Game {
     this.draw(dt);
   }
   computeFlow() {
+    if (this.vida) return this.flujoVida();
     const src = [], ring = (b, cost) => { for (let x = b.x - b.w / 2 - 1; x <= b.x + b.w / 2 + 1; x += CELL) for (const z of [b.z - b.d / 2 - 1, b.z + b.d / 2 + 1]) add(x, z, cost); for (let z = b.z - b.d / 2 - 1; z <= b.z + b.d / 2 + 1; z += CELL) for (const x of [b.x - b.w / 2 - 1, b.x + b.w / 2 + 1]) add(x, z, cost); }, add = (x, z, cost) => { const i = this.nav.i(x, z); if (this.nav.block[i] !== 1) src.push({ i, cost, id: 1 }); };
     const done = new Set(); for (const s of this.squads) { if (s.alt > 2.5) continue; if (s.garrison) { if (!done.has(s.garrison)) { done.add(s.garrison); ring(s.garrison, 0); } } else add(s.x, s.z, 0); } if (this.hq.alive) ring(this.hq, 0); for (const b of this.sites) if (!b.broken) ring(b, b.dep ? 60 : 0);
     if (this.flowN++ % 4 === 0 && this.hq.alive) { const all = src.splice(0); ring(this.hq, 0); if (this.phase === 'tide') ring(this.map.pad, 0); this.nav.request('siege', src.splice(0)); src.push(...all); }
@@ -296,7 +298,7 @@ export class Game {
   stepGas(dt) { this.gas = this.gas.filter((g) => { g.t -= dt; g.cd -= dt; if (g.cd <= 0) { g.cd = 0.09; const a = rnd() * TAU, d = Math.sqrt(rnd()) * g.r; this.fx.puff(g.x + Math.cos(a) * d, 0.7, g.z + Math.sin(a) * d, { r: 0.62, g: 0.74, b: 0.24, al: 0.34, s0: 2.2, s1: 4.4, life: 1.8, vy: 0.35, fin: 0.25, fout: 0.4 }); } g.hit = (g.hit || 0) - dt; if (g.hit <= 0) { g.hit = 0.5; for (const s of [...this.squads]) if (!s.garrison && !(s.alt > 2)) { if (s.veh) { if (Math.hypot(s.x - g.x, s.z - g.z) < g.r) this.hurtSquad(s, null, 5); } else for (const m of [...s.members]) if (Math.hypot(m.x - g.x, m.z - g.z) < g.r) this.hurtSquad(s, m, 7); } } return g.t > 0; }); }
   /** Los caídos se quedan en el campo; si son demasiados, se hunden los más antiguos. */
   trim() { const L = this.corpses, max = { low: 230, mid: 420 }[this.stage.q] || 650; for (let i = 0; i < L.length - max; i++) L[i].t = Math.max(L[i].t, 150); }
-  stepCorpses(dt) { this.corpses = this.corpses.filter((q) => { q.t += dt; const fy = this.campoN && q.t < 150 ? this.hondo(q.x, q.z) : 0; if (q.vy || q.y > (q.fy || fy)) { q.vy = (q.vy || 0) - 24 * dt; q.y += q.vy * dt; q.x += (q.vx || 0) * dt; q.z += (q.vz || 0) * dt; if (q.y <= fy) { q.y = fy; if (q.vy < -9 && !q.bnc) { q.bnc = 1; q.vy *= -0.24; q.vx *= 0.5; q.vz *= 0.5; this.ground.blood(q.x, q.z, 0.9); } else { q.vy = 0; q.vx = q.vz = 0; } } } if (q.t < 3) q.an.step(dt); q.fl = Math.max(0, (q.fl || 0) - dt * 4); if (q.t > 150) q.y -= dt * 0.25; return q.t < 154; }); }
+  stepCorpses(dt) { this.corpses = this.corpses.filter((q) => { q.t += dt; const fy = q.suelo ?? (this.campoN && q.t < 150 ? this.hondo(q.x, q.z) : 0); if (q.vy || q.y > (q.fy || fy)) { q.vy = (q.vy || 0) - 24 * dt; q.y += q.vy * dt; q.x += (q.vx || 0) * dt; q.z += (q.vz || 0) * dt; if (q.y <= fy) { q.y = fy; if (q.vy < -9 && !q.bnc) { q.bnc = 1; q.vy *= -0.24; q.vx *= 0.5; q.vz *= 0.5; this.ground.blood(q.x, q.z, 0.9); } else { q.vy = 0; q.vx = q.vz = 0; } } } if (q.t < 3) q.an.step(dt); q.fl = Math.max(0, (q.fl || 0) - dt * 4); if (q.t > 150) q.y -= dt * 0.25; return q.t < 154; }); }
   stepHQ(dt) {
     const h = this.hq; if (!h.alive || this.over) return; h.hp = Math.min(h.maxHp, h.hp + 5 * dt); h.think = (h.think || 0) - dt; if (h.think <= 0) { h.think = 0.3; const T = []; this.near(h.x, h.z, 33, (q, d) => T.push([d, q])); h.T = T.sort((a, b) => a[0] - b[0]).slice(0, 4).map((a) => a[1]); } h.cd -= dt; const g = this.hqGun, q = g.visible && (h.T || []).find((o) => !o.dead);
     if (q) { const a = Math.atan2(q.x - g.position.x, q.z - g.position.z); h.yaw = angTo(h.yaw || 0, a, dt * 6); g.rotation.y = h.yaw; if (h.cd <= 0) { h.cd = 0.17 / (1 + h.level * 0.7); const s = this.hqS ||= { d: UNITS.turret, rank: 0, type: 'hq', veh: true, alive: true, speed: 0, kills: 0 }; this.shoot(s, null, q, g.position.x, 3, g.position.z, 0.16); this.sfx('hmg', h.x, h.z); } }
@@ -314,6 +316,7 @@ export class Game {
 
   // ---------- zombis ----------
   stepZed(q, dt) {
+    if (q.dentro) return this.zedDentro(q, dt);
     const d = q.d; q.fl = Math.max(0, q.fl - dt * 5); q.cd -= dt; q.think -= dt; q.rage = Math.max(0, q.rage - dt);
     if (q.burn > 0) { q.burn -= dt; q.hp -= 17 * dt * (d.heavy ? 2.4 : 1); if (rnd() < dt * 9) this.fx.flame(q.x, 1.4, q.z, { s0: 1, s1: 2, life: 0.4, vy: 1.6 }); if (q.hp <= 0) return this.killZed(q); }
     if (q.heave > 0) q.heave -= dt;
@@ -332,6 +335,7 @@ export class Game {
     q.an.step(dt * (q.crawl && sp < 0.1 && !q.hit ? 0 : sp > 0.1 && !q.hit ? q.an.pace(sp, q.s) : 1));
   }
   thinkZed(q) {
+    if (this.vida) return this.piensaVida(q);
     const d = q.d; if (q.hit && (q.hit.w || q.hit.g?.seg)) { q.climb ??= rnd(); q.pile = Math.min(1.7, Math.max(0, this.count(q.x, q.z, 2.6) - 4) * 0.2) * q.climb; } q.hit = null; q.tgt = null; q.bio = biomeAt(q.x, q.z); let best = null, bd = 1e9;
     if (d.heavy && q.heave <= 0 && q.hunt && !q.down) { let T = null, td = 30; for (const s of this.squads) { const D = Math.hypot(s.x - q.x, s.z - q.z); if ((s.veh || s.garrison) && !s.d.unarmed && D > 9 && D < td) { td = D; T = s; } } if (T && this.stage.onScreen(q.x, q.z, 1.6)) { this.heave(q, T); return; } q.heave = 1.5; }
     for (const s of this.squads) { if (s.alt > 2.5) continue; const g = s.garrison, h = this.odiado ? this.odia(s) : 1; if (g) { const D = this.rectDist(g, q.x, q.z); if (D * h < bd && D < 20) { bd = D * h; best = { s, g, x: g.x, z: g.z, D }; } continue; } const D0 = Math.hypot(s.x - q.x, s.z - q.z); if (D0 > (q.siege ? 9 : 24)) continue; if (s.veh) { const D = Math.max(0, D0 - s.d.radius); if (D * h < bd) { bd = D * h; best = { s, x: s.x, z: s.z, D }; } } else for (const m of s.members) { if (m.inside) continue; const D = Math.hypot(m.x - q.x, m.z - q.z) + (m.st === 'down' ? 3.5 : 0); if (D * h < bd) { bd = D * h; best = { s, m, x: m.x, z: m.z, D }; } } }
@@ -345,17 +349,17 @@ export class Game {
     if (q.wall !== null && q.wall >= 0) { const id = q.wall; if (id >= 5000) { const s = this.squads.find((o) => o.id === id - 5000); if (s) { q.hit = { s, x: s.x, z: s.z }; return; } } else if (id >= 1000 && id < 3000) { const w = this.map.wallById(id); if (w?.alive) { q.hit = { w, x: w.x, z: w.z }; return; } } }
     const nav = this.nav, c = nav.cx(q.x), r = nav.cx(q.z), F = q.siege ? nav.siege : nav.flow; let bi = F[r * N + c], tx = 0, tz = 0; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const u = c + a, v = r + b; if ((!a && !b) || u < 0 || v < 0 || u >= N || v >= N) continue; if (a && b && (nav.block[r * N + u] || nav.block[v * N + c])) continue; const f = F[v * N + u]; if (f < bi) { bi = f; tx = nav.wx(u) - q.x; tz = nav.wx(v) - q.z; } } const l = Math.hypot(tx, tz); if (l > 0.01) { q.dx = tx / l; q.dz = tz / l; } else if (bi < 1e8) { q.dx *= 0.5; q.dz *= 0.5; }
   }
-  strike(q, T) { const k = q.d.dmg * (0.8 + rnd() * 0.4) * (q.crawl ? 0.55 : 1) * (q.mask & 0x30 && q.mask & 0xC0 ? 0.6 : 1); if (T.w) { this.hitWall(T.w, k * (q.d.heavy ? 4 : 1)); if (!T.w.alive) q.hit = null; return; } if (T.hq) { this.hurtHQ(k * (q.d.heavy ? 1.4 : 1), q); this.sfx('thud', q.x, q.z, { v: 0.4 }); return; } if (T.g) { this.damageBuilding(T.g, k * (q.d.heavy ? 1.6 : 1), { x: q.x, z: q.z, y: q.d.heavy ? 2.2 : 1.2, r: q.d.heavy ? 6 : 3 }); if (rnd() < 0.2) this.fx.dust(q.x, q.z, 1, 0.7); this.sfx('thud', q.x, q.z, { v: 0.4 }); return; } if (T.b) { if (!T.b.dead && Math.hypot(T.b.x - q.x, T.b.z - q.z) < 4) { T.b.hp -= k; T.b.fl = 0.6; if (T.b.hp <= 0) this.killZed(T.b); } return; } if (!T.s?.alive) return; const m = T.m && !T.m.dead ? T.m : null; if (m && Math.hypot(m.x - q.x, m.z - q.z) > 3.4) return; if (q.d.heavy) { this.stage.shake += this.stage.onScreen(q.x, q.z) ? 0.12 : 0; this.sfx('slam', q.x, q.z); this.fx.dust(T.x, T.z, 4, 1.2); if (!T.s.veh) { for (const o of [...T.s.members]) if (Math.hypot(o.x - q.x, o.z - q.z) < 3.6) this.hurtSquad(T.s, o, k * 0.7); return; } } else if (rnd() < 0.35) this.sfx('bite', q.x, q.z, { v: 0.6 }); this.hurtSquad(T.s, m, k); }
+  strike(q, T) { if (this.vida) return this.golpeVida(q, T); const k = q.d.dmg * (0.8 + rnd() * 0.4) * (q.crawl ? 0.55 : 1) * (q.mask & 0x30 && q.mask & 0xC0 ? 0.6 : 1); if (T.w) { this.hitWall(T.w, k * (q.d.heavy ? 4 : 1)); if (!T.w.alive) q.hit = null; return; } if (T.hq) { this.hurtHQ(k * (q.d.heavy ? 1.4 : 1), q); this.sfx('thud', q.x, q.z, { v: 0.4 }); return; } if (T.g) { this.damageBuilding(T.g, k * (q.d.heavy ? 1.6 : 1), { x: q.x, z: q.z, y: q.d.heavy ? 2.2 : 1.2, r: q.d.heavy ? 6 : 3 }); if (rnd() < 0.2) this.fx.dust(q.x, q.z, 1, 0.7); this.sfx('thud', q.x, q.z, { v: 0.4 }); return; } if (T.b) { if (!T.b.dead && Math.hypot(T.b.x - q.x, T.b.z - q.z) < 4) { T.b.hp -= k; T.b.fl = 0.6; if (T.b.hp <= 0) this.killZed(T.b); } return; } if (!T.s?.alive) return; const m = T.m && !T.m.dead ? T.m : null; if (m && Math.hypot(m.x - q.x, m.z - q.z) > 3.4) return; if (q.d.heavy) { this.stage.shake += this.stage.onScreen(q.x, q.z) ? 0.12 : 0; this.sfx('slam', q.x, q.z); this.fx.dust(T.x, T.z, 4, 1.2); if (!T.s.veh) { for (const o of [...T.s.members]) if (Math.hypot(o.x - q.x, o.z - q.z) < 3.6) this.hurtSquad(T.s, o, k * 0.7); return; } } else if (rnd() < 0.35) this.sfx('bite', q.x, q.z, { v: 0.6 }); this.hurtSquad(T.s, m, k); }
 
   // ---------- dibujo ----------
   draw() {
     this.drawLamps();
     const C = this.crowd, st = this.stage, R = st.reach + 6, on = (q) => Math.abs(q.x - st.target.x) < R && Math.abs(q.z - st.target.z) < R; const far = st.zoom > (st.q === 'low' ? 24 : 40); for (const k in C) { C[k].begin(); C[k].lod(far); }
     this.drawIndustry(C, on); for (const q of this.guards) if (on(q)) { q.an.step(this.dt); C[q.ch].push(q.x, 0, q.z, q.yaw, q.an, SC, 1, 1, 1, 0); }
-    for (const q of this.zeds) if (!q.dead && q.d.ch && on(q)) C[q.d.ch].push(q.x, q.y, q.z, q.yaw, q.an, q.s, q.r + (q.rage > 0 ? 0.35 : 0), q.g, q.b, q.fl * 0.35 + (q.burn > 0 ? 0.25 : 0), q.mask, q.seed);
-    for (const q of this.corpses) { if (!on(q)) continue; const k = q.char ? 0.28 : 0.85; C[q.d.ch].push(q.x, q.y, q.z, q.yaw, q.an, q.s, q.r * k, q.g * k, q.b * k, q.fl * 0.3, q.mask, q.seed); } this.drawGibs(C, on);
-    for (const s of this.squads) if (!s.veh) for (const m of s.members) if (!m.inside && on(m)) C[s.d.ch].push(m.x, m.y, m.z, m.yaw, m.an, SC, 1, 1, 1, m.fl * 0.4);
+    const V = this.vida; for (const q of this.zeds) if (!q.dead && q.d.ch && on(q) && (!V || this.seVe(q))) C[q.d.ch].push(q.x, q.y, q.z, q.yaw, q.an, q.s, q.r + (q.rage > 0 ? 0.35 : 0), q.g, q.b, q.fl * 0.35 + (q.burn > 0 ? 0.25 : 0), q.mask, q.seed);
+    for (const q of this.corpses) { if (!on(q) || (V && !this.seVe(q))) continue; const k = q.char ? 0.28 : 0.85; C[q.d.ch].push(q.x, q.y, q.z, q.yaw, q.an, q.s, q.r * k, q.g * k, q.b * k, q.fl * 0.3, q.mask, q.seed); } this.drawGibs(C, on);
+    if (V) this.pintaVivos(C, on); else for (const s of this.squads) if (!s.veh) for (const m of s.members) if (!m.inside && on(m)) C[s.d.ch].push(m.x, m.y, m.z, m.yaw, m.an, SC, 1, 1, 1, m.fl * 0.4);
     for (const k in C) C[k].end();
   }
 }
-for (const M of [Frontier, Industry, Night, Gore, Arsenal, Misil, Poblar, Tactics, Guerrilla, Mando, Historia, Derribo, Rastro, Obras, Desembarco, Campo, Logistica, Plaga, Erosion]) Object.defineProperties(Game.prototype, Object.getOwnPropertyDescriptors(M));
+for (const M of [Frontier, Industry, Night, Gore, Arsenal, Misil, Poblar, Tactics, Guerrilla, Mando, Historia, Derribo, Rastro, Obras, Desembarco, Campo, Logistica, Plaga, Erosion, Vida, Refugio, Relato]) Object.defineProperties(Game.prototype, Object.getOwnPropertyDescriptors(M));

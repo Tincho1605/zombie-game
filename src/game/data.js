@@ -1,5 +1,6 @@
 // Números del juego: unidades, zombis, poderes, cartas de mejora y mejoras permanentes.
 export const UNITS = {
+  vivo: { name: 'Superviviente', icon: 'people', ch: 'v_mano', n: 1, hp: 100, speed: 3.9, range: 0, dmg: 0, rate: 1, cost: 0, time: 0, pop: 0, radius: 0.5, vivo: true, unarmed: true },
   rifle: { name: 'Fusileros', icon: 'rifle', ch: 's_rifle', n: 5, hp: 62, speed: 5.6, range: 27, dmg: 12.5, rate: 2.5, cost: 80, time: 7, pop: 1, desc: 'Escuadra equilibrada. Dispara en movimiento.' },
   mg: { name: 'Ametralladora', icon: 'mg', ch: 's_mg', n: 3, hp: 66, speed: 4.6, range: 33, dmg: 11, rate: 6.2, cost: 120, time: 9, pop: 1, still: true, pose: 'prone', desc: 'Barre hordas. Tiene que estar parada para disparar.' },
   sniper: { name: 'Tiradores', icon: 'sniper', ch: 's_sniper', n: 2, hp: 50, speed: 5.4, range: 54, dmg: 210, rate: 0.62, cost: 150, time: 10, pop: 1, still: true, pose: 'prone', elite: true, req: 'cuartel', desc: 'Alcance enorme. Busca brutos y aulladoras.' },

@@ -16,7 +16,7 @@ export class Overlay {
   say(m, t) { if (this.mute) return; this.says = (this.says || []).filter((q) => q.m !== m); if (this.says.length < 7) this.says.push({ m, t, k: 0 }); }
   ping(x, z, kind) { this.pings.push({ x, z, t: 0, kind }); }
   draw(g, ctl, dt, hint) {
-    const c = this.c, st = this.stage; c.setTransform(this.d, 0, 0, this.d, 0, 0); c.clearRect(0, 0, st.w, st.h); if (!g || this.hide) return; const T = performance.now() / 1000;
+    const c = this.c, st = this.stage; c.setTransform(this.d, 0, 0, this.d, 0, 0); c.clearRect(0, 0, st.w, st.h); if (!g || this.hide) return; const T = performance.now() / 1000; if (g.vida) { window.app.vctl.dibuja(this, g); return this.avisos(g, dt, hint, T); }
     // sectores
     for (const s of g.sectors) {
       if (!st.onScreen(s.x, s.z, 1.35) || !g.explored(s.x, s.z)) continue; const col = s.own ? GR : s.contested ? OR : 'rgba(255,255,255,.55)', [X, Y] = this.ring(s.x, s.z, s.r, s.own ? 'rgba(143,209,74,.6)' : 'rgba(255,255,255,.42)', 2, [10, 8]);
@@ -82,10 +82,15 @@ export class Overlay {
     if (st.onScreen(g.hq.x, g.hq.z, 1.2)) { const [X, Y] = st.screen(g.hq.x, 8, g.hq.z); this.bar(X, Y, 120, 8, g.hq.hp / g.hq.maxHp, g.hq.hp < g.hq.maxHp * 0.4 ? RE : GR); this.text(g.tiene('puesto') ? `BASE · NIVEL ${g.hq.level + 1}` : 'MANDO PROVISIONAL', X, Y - 14, 14); }
     for (const q of g.crates) if (st.onScreen(q.x, q.z) && g.explored(q.x, q.z)) { const [X, Y] = st.screen(q.x, 2.6 + Math.sin(T * 3 + q.x) * 0.2, q.z); this.icon('supply', X, Y, 16, '#ffd27a'); }
     for (const q of g.zeds) if ((q.d.heavy || q.d.scream) && q.hp < q.max && !q.dead && st.onScreen(q.x, q.z)) { const [X, Y] = st.screen(q.x, q.d.heavy ? 5.4 : 3.4, q.z); this.bar(X, Y, q.d.heavy ? 46 : 30, 5, q.hp / q.max, RE); }
+    this.avisos(g, dt, hint, T);
+    if (ctl.box) { const b = ctl.box; c.fillStyle = 'rgba(255,154,46,.12)'; c.strokeStyle = OR; c.lineWidth = 1.5; c.fillRect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0); c.strokeRect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0); }
+  }
+  /** Textos que suben, frases y flechas de borde: sirven para todos los modos. */
+  avisos(g, dt, hint, T) {
+    const c = this.c, st = this.stage;
     this.floats = this.floats.filter((f) => { f.t += dt; const [X, Y] = st.screen(f.x, 2 + f.t * 3, f.z); c.globalAlpha = Math.max(0, 1 - f.t / 1.4); this.text(f.s, X, Y, 19, f.col, 'center', 700); c.globalAlpha = 1; return f.t < 1.4; });
     // flechas de borde
     this.arrows = this.arrows.filter((q) => { q.t -= dt; this.edge(q.x, q.z, q.col || RE, q.label, T); return q.t > 0; }); if (hint) { if (st.onScreen(hint.x, hint.z, 0.85)) { const [X, Y] = st.screen(hint.x, 0, hint.z), b = Math.abs(Math.sin(T * 4)) * 14; c.fillStyle = OR; c.beginPath(); c.moveTo(X, Y - 14 - b); c.lineTo(X - 15, Y - 40 - b); c.lineTo(X + 15, Y - 40 - b); c.fill(); this.ring(hint.x, hint.z, 3 + (T % 1) * 3, `rgba(255,154,46,${1 - T % 1})`, 3); } else this.edge(hint.x, hint.z, OR, '', T); }
-    if (ctl.box) { const b = ctl.box; c.fillStyle = 'rgba(255,154,46,.12)'; c.strokeStyle = OR; c.lineWidth = 1.5; c.fillRect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0); c.strokeRect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0); }
   }
   gates() {}
   bar(x, y, w, h, k, col) { const c = this.c; c.fillStyle = INK; c.fillRect(x - w / 2 - 1.5, y - h / 2 - 1.5, w + 3, h + 3); c.fillStyle = 'rgba(255,255,255,.12)'; c.fillRect(x - w / 2, y - h / 2, w, h); c.fillStyle = col; c.fillRect(x - w / 2, y - h / 2, w * Math.max(0, Math.min(1, k)), h); }

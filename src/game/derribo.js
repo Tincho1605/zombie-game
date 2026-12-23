@@ -12,10 +12,14 @@ let W; // memoria de trabajo compartida por todos los cálculos de apoyo
 export const Derribo = {
   initDerribo() { this.rotos = []; this.trozos = []; this.restos = []; this.montes = new Map(); this.stats.derribos = 0; },
   /** Pasa un edificio intacto a su versión por celdas. Es la misma malla, pero a partir de aquí tiene su propio estado. */
+  /** Molde de un edificio (piezas, plano interior y huecos) y su resistencia, sin tocar lo que se ve. */
+  moldeDe(b) {
+    if (b.tower) { const [w, d] = EST[b.type], n = b.fl.length, t = BH + n * FH, niv = [0]; for (let i = 0; i < n; i++) niv.push(BH + i * FH); return [molde(`${b.type}:${n}:${b.roof[0]}`, [[`${b.type}_bajo`, 0], ...b.fl.map(([k], i) => [k, BH + i * FH]), [b.roof[0], t]], w, d, niv, t, USO[b.type]), 4.8]; }
+    const c = TIPO[b.type], t = Math.abs(Math.round(b.ry / (Math.PI / 2))) % 2; return [molde(b.type + ':', [[b.type, 0]], t ? b.d : b.w, t ? b.w : b.d, c?.niv || [0], c?.t || 0, c?.uso, c?.in), c?.v || 2.2];
+  },
   ruina(b) {
-    if (b.R) return b.R; let M, v; const P = this.map.pool;
-    if (b.tower) { const [w, d] = EST[b.type], n = b.fl.length, t = BH + n * FH, niv = [0]; for (let i = 0; i < n; i++) niv.push(BH + i * FH); M = molde(`${b.type}:${n}:${b.roof[0]}`, [[`${b.type}_bajo`, 0], ...b.fl.map(([k], i) => [k, BH + i * FH]), [b.roof[0], t]], w, d, niv, t, USO[b.type]); v = 4.8; P[`${b.type}_bajo`].hide(b.base); for (const [k, i] of b.fl) P[k].hide(i); P[b.roof[0]].hide(b.roof[1]); }
-    else { const c = TIPO[b.type], t = Math.abs(Math.round(b.ry / (Math.PI / 2))) % 2; M = molde(b.type + ':', [[b.type, 0]], t ? b.d : b.w, t ? b.w : b.d, c?.niv || [0], c?.t || 0, c?.uso, c?.in); v = c?.v || 2.2; }
+    if (b.R) return b.R; const P = this.map.pool, [M, v] = this.moldeDe(b);
+    if (b.tower) { P[`${b.type}_bajo`].hide(b.base); for (const [k, i] of b.fl) P[k].hide(i); P[b.roof[0]].hide(b.roof[1]); }
     const viva = new Uint8Array(M.T); for (const o of M.occ) viva[o] = 1; const mk = new Mascara(M), R = b.R = { b, M, v, viva, cae: new Uint8Array(M.T), tiz: new Uint8Array(M.T), n: M.N, mk, seed: (b.x * 7.31 + b.z * 3.17) % 90, cos: Math.cos(b.ry), sin: Math.sin(b.ry), carry: 0, cola: [], monte: [], sucio: true, nav: 0, rev: 0, h0: b.h };
     mk.pinta(viva, R.tiz); R.sucio = false; if (b.mesh) this.scene.remove(b.mesh); R.obj = casco(M, mk, R.seed); R.obj.position.set(b.x, 0, b.z); R.obj.rotation.y = b.ry; R.obj.updateMatrixWorld(true); this.scene.add(R.obj); b.mesh = R.obj; this.rotos.push(R); return R;
   },

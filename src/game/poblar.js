@@ -41,7 +41,7 @@ export const Poblar = {
   /** Descubre con el radar las rutas, los pueblos y lo importante de cada zona. */
   radar() { for (const a of AUTOPISTAS) for (let i = 0; i < a.P.length; i += 6) this.reveal(a.P[i][0], a.P[i][1], 34); for (const t of PUEBLOS) this.reveal(t[0], t[1], 55); for (const s of SECTORS) this.reveal(s.x, s.z, 50); for (const n of NESTS) this.reveal(n.x, n.z, 34); },
   /** Farolas encendidas cuando la central vuelve a dar luz. */
-  cityLamps(L, on) { if (!this.has('central')) return; const W = [1, 0.8, 0.5]; for (const [x, z] of this.map.farolas) if (on({ x, z })) L.add(x, z, 15, 0.85, W); },
+  cityLamps(L, on) { if (this.vida ? !this.vida.luz : !this.has('central')) return; const W = [1, 0.8, 0.5]; for (const [x, z] of this.map.farolas) if (on({ x, z })) L.add(x, z, 15, 0.85, W); },
   /** Lo alto se dibuja en trama delante de las escuadras, y de lo que apunta el cursor si hay tropa seleccionada. */
   seeThrough(cur) {
     const P = SEE.pts.value, st = this.stage; let n = 0; const add = (x, z, r, y) => { if (n < 14) P[n++].set(x, z, r, y); }; if (cur && !isDeep(cur.z)) add(cur.x, cur.z, 5.5, 0); const O = this.phase === 'intro' ? this.spot : this.mission?.cur?.see && this.mission.cur.at; if (O && !isDeep(O.z) && st.onScreen(O.x, O.z)) add(O.x, O.z, 13, 0);
