@@ -4,7 +4,7 @@ import { mesh, Pool, A } from '../engine/assets.js';
 import { CrowdType, Anim } from '../engine/crowd.js';
 import { HALF, CELL, N } from './nav.js';
 import { SECTORS, NESTS, HQ } from './map.js';
-import { UNITS as OWN, ALLIES, BANDITS, ZOMBIES, POWERS, CARDS, DIFF, HQ_LEVELS } from './data.js'; import { Frontier } from './frontier.js'; import { Guerrilla } from './guerrilla.js'; import { Mando } from './mando.js'; import { Derribo } from './derribo.js'; import { Historia } from './historia.js'; import { Night } from './night.js'; import { Industry, LAUNCH } from './industry.js'; import { biomeAt, BIOMES } from './biomes.js'; import { Gore } from './gore.js'; import { Arsenal } from './arsenal.js'; import { Poblar } from './poblar.js'; import { Tactics } from './tactics.js';
+import { UNITS as OWN, ALLIES, BANDITS, ZOMBIES, POWERS, CARDS, DIFF, HQ_LEVELS } from './data.js'; import { Frontier } from './frontier.js'; import { Guerrilla } from './guerrilla.js'; import { Mando } from './mando.js'; import { Derribo } from './derribo.js'; import { Rastro } from './rastro.js'; import { Historia } from './historia.js'; import { Night } from './night.js'; import { Industry, LAUNCH } from './industry.js'; import { biomeAt, BIOMES } from './biomes.js'; import { Gore } from './gore.js'; import { Arsenal } from './arsenal.js'; import { Poblar } from './poblar.js'; import { Tactics } from './tactics.js';
 const UNITS = { ...OWN, ...ALLIES };
 
 const SC = 1.42, rnd = Math.random, G = 4, GN = Math.ceil(HALF * 2 / G), TAU = Math.PI * 2;
@@ -26,7 +26,7 @@ export class Game {
     this.head = new Int32Array(GN * GN).fill(-1); this.next = new Int32Array(3000); this.used = []; this.cratePool = new Pool(this.scene, 'crate', 32); this.crates = []; this.rockets = new Pool(this.scene, 'rocket', 60); this.bombs = new Pool(this.scene, 'bomb', 30); this.shells = new Pool(this.scene, 'mortar', 30);
     this.wave = 0; this.nextWave = 1e9; this.flowT = 0; this.flowN = 0; this.phase = 'intro'; this.combo = { n: 0, t: 0 }; this.artyKills = 0; this.noiseCd = 0; this.danger = 0; this.lastAlert = { x: HQ.x, z: HQ.z };
     for (let i = 0; i < 10; i++) this.dropCrate();
-    this.bandits = []; this.initDerribo(); this.initTactics(); this.populate(); this.initFrontier(); this.initIndustry(); this.initGore(); this.initArsenal(); this.initPoblar(); this.initGuerrilla(); this.initMando(); this.computeFlow(); this.nav.work(400);
+    this.bandits = []; this.initDerribo(); this.initRastro(); this.initTactics(); this.populate(); this.initFrontier(); this.initIndustry(); this.initGore(); this.initArsenal(); this.initPoblar(); this.initGuerrilla(); this.initMando(); this.computeFlow(); this.nav.work(400);
   }
   emit(k, ...a) { (this.on[k] || []).forEach((f) => f(...a)); }
   listen(k, f) { (this.on[k] ||= []).push(f); }
@@ -164,7 +164,7 @@ export class Game {
     return kills;
   }
   breakProp(p, x, z, r) {
-    p.alive = false; const P = this.map.pool[p.k], a = Math.atan2(p.x - x, p.z - z); if (p.kind === 'palm') { P.set(p.i, p.x, 0.1, p.z, a, p.s, 1.42 + rnd() * 0.1); if (r > 12 || rnd() < 0.3) this.fx.burn(p.x + Math.sin(a) * 3, p.z + Math.cos(a) * 3, 12 + rnd() * 14, 0.9); }
+    p.alive = false; const P = this.map.pool[p.k], a = Math.atan2(p.x - x, p.z - z); if (p.kind === 'palm') { p.alive = true; this.tumba(p, Math.sin(a), Math.cos(a), 6); if (r > 12 || rnd() < 0.3) this.fx.burn(p.x + Math.sin(a) * 3, p.z + Math.cos(a) * 3, 12 + rnd() * 14, 0.9); }
     else if (p.kind === 'car') { P.hide(p.i); this.map.pool.car_wreck.add(p.x + Math.sin(a) * 1.2, p.z + Math.cos(a) * 1.2, p.ry + rnd() - 0.5, p.s); this.fx.burn(p.x, p.z, 16 + rnd() * 14, 1.2, 0.5); this.fx.debris(p.x, p.z, 5, 0.6); }
     else { P.hide(p.i); this.fx.debris(p.x, p.z, 4, 0.5); this.nav.clear(p.id); if (p.k === 'barrel') this.after(0.12 + rnd() * 0.2, () => this.explode(p.x, p.z, 5, 150, { medium: 0.62, fuel: true })); }
   }
@@ -201,7 +201,7 @@ export class Game {
     this.stepPoblar(dt); this.stepHQ(dt); this.stepMission(dt); this.stepMando(dt); this.stepIeds(dt); this.stepDrones(dt); this.stepMolo(dt); this.stepTunnels(dt); if (this.omens.length) this.omens = this.omens.filter((o) => (o.t -= dt) > 0); this.stepSectors(dt); this.stepNests(dt); let near = 0; this.stepBands(dt); this.stepConvoy(dt); this.stepFog(dt);
     // los que están lejos de la cámara se simulan a saltos: los dormidos uno de cada 8 fotogramas, los que cazan uno de cada 2
     const cam = this.stage.target, reach = this.stage.reach, fr = this.fr; for (let i = 0; i < this.zeds.length; i++) { const z = this.zeds[i]; if (z.dead) continue; const off = Math.hypot(z.x - cam.x, z.z - cam.z) > reach; z.off = off; if (z.d.bandit) { this.stepBandit(z, dt); if (z.tgt) near += 2; continue; } if (off) { const k = z.hunt || z.burn > 0 ? 1 : 7; if (((fr + i) & k) !== 0) { if (z.tgt) near++; continue; } this.stepZed(z, dt * (k + 1)); } else this.stepZed(z, dt); if (z.tgt) near++; } this.danger += (Math.min(1, near / 45) - this.danger) * Math.min(1, dt * 0.8);
-    this.stepProj(dt); this.stepDerribo(dt); this.stepParts(dt); this.stepAir(dt); this.stepBurrows(dt); this.stepGibs(dt); this.stepGas(dt); this.stepCorpses(dt); this.stepSmokes(dt); this.marks = this.marks.filter((m) => (m.t -= dt) > 0);
+    this.stepProj(dt); this.stepDerribo(dt); this.stepRastro(dt); this.stepParts(dt); this.stepAir(dt); this.stepBurrows(dt); this.stepGibs(dt); this.stepGas(dt); this.stepCorpses(dt); this.stepSmokes(dt); this.marks = this.marks.filter((m) => (m.t -= dt) > 0);
     this.crateT = (this.crateT || 40) - dt; if (this.crateT <= 0) { this.crateT = 38; this.dropCrate(); }
     for (const c of [...this.crates]) if (this.squads.some((s) => !s.d.npc && !(s.alt > 2) && Math.hypot(s.x - c.x, s.z - c.z) < 4)) { this.crates.splice(this.crates.indexOf(c), 1); this.cratePool.hide(c.i); this.supply += c.v; this.sfx('crate', c.x, c.z); this.emit('float', c.x, c.z, `+${c.v}`); }
     this.draw(dt);
@@ -357,4 +357,4 @@ export class Game {
     for (const k in C) C[k].end();
   }
 }
-for (const M of [Frontier, Industry, Night, Gore, Arsenal, Misil, Poblar, Tactics, Guerrilla, Mando, Historia, Derribo]) Object.defineProperties(Game.prototype, Object.getOwnPropertyDescriptors(M));
+for (const M of [Frontier, Industry, Night, Gore, Arsenal, Misil, Poblar, Tactics, Guerrilla, Mando, Historia, Derribo, Rastro]) Object.defineProperties(Game.prototype, Object.getOwnPropertyDescriptors(M));

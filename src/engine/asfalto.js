@@ -1,5 +1,6 @@
 // Asfalto, aceras y solares: cintas y losas planas que se apoyan sobre el terreno, con marcas viales, grietas y suciedad calculadas en el sombreador.
 import * as THREE from 'three'; import { A } from './assets.js'; import { relief } from './relief.js'; import { HALF } from '../game/nav.js';
+import { HUE } from './huellas.js';
 /** Clases de superficie. */
 export const FIRME = { pista: 0, carretera: 1, avenida: 2, acera: 3, cruce: 4, solar: 5, cueva: 6 };
 const CH = 192;
@@ -23,10 +24,11 @@ export class Asfalto {
   material() {
     const m = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -0.5, polygonOffsetUnits: -0.5 });
     m.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, { tS: { value: A.tex.g_sand }, tM: { value: A.tex.g_macro }, tB: { value: this.ground.bio }, tSn: { value: A.tex.g_snow } });
+      Object.assign(s.uniforms, { tS: { value: A.tex.g_sand }, tM: { value: A.tex.g_macro }, tB: { value: this.ground.bio }, tSn: { value: A.tex.g_snow } }, this.ground.huellas.u);
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aQ; attribute float aK; varying vec4 q; varying float kd; varying vec2 wp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nq = aQ; kd = aK; wp = (modelMatrix*vec4(position,1.)).xz;');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 q; varying float kd; varying vec2 wp; uniform sampler2D tS,tM,tB,tSn; float mk;').replace('#include <map_fragment>', `
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 q; varying float kd; varying vec2 wp; uniform sampler2D tS,tM,tB,tSn; float mk;\n' + HUE).replace('#include <map_fragment>', `
         vec3 A1 = texture2D(tM, wp/61.).rgb, A2 = texture2D(tM, wp.yx/19.+.3).rgb, D = texture2D(tS, wp/4.3).rgb; float d = dot(D, vec3(.33)), al = 1.; vec3 c; mk = 0.; vec4 W = texture2D(tB, wp/${(HALF * 2).toFixed(1)}+.5);
+        hC = hue(wp); W.r *= 1.-min(1.,hC.r*1.5);
         float cr = (1.-smoothstep(.0,.014,abs(texture2D(tM, wp/31.).g-.5)))*smoothstep(.45,.6,A2.b)+(1.-smoothstep(0.,.010,abs(texture2D(tM, wp.yx/47.+.6).r-.46)))*smoothstep(.5,.66,A1.b);
         if (kd < 2.5 || (kd > 3.5 && kd < 4.5)) {
           c = mix(vec3(.105,.105,.110), vec3(.175,.170,.163), smoothstep(.25,.75,A1.r*.55+A2.g*.45))*(.55+d*1.35); c = mix(c, vec3(.062,.062,.066)*(.7+d), smoothstep(.60,.63,A1.g)*.75); c *= 1.-cr*.62;
@@ -42,7 +44,7 @@ export class Asfalto {
           else { vec2 p = q.xy; float b = (1.-smoothstep(.05,.09,abs(fract(p.x/2.8)-.5)*2.8))*step(2.2, abs(p.y))*step(abs(p.y), 7.2); mk = b*smoothstep(.3,.5,A2.r); c = mix(c*.62, vec3(.60,.58,.52), mk*.7); al = smoothstep(0.,1.,e+(A2.g-.5)*1.4); }
           c = mix(c, texture2D(tSn, wp/13.).rgb*.93, W.r*.8*smoothstep(.3,.6,A2.g));
         } else { float r1 = dot(texture2D(tS, wp/7.).rgb, vec3(.33)); c = mix(vec3(.17,.125,.09), vec3(.30,.235,.175), smoothstep(.25,.75,A1.r*.5+A2.g*.5))*(.45+r1*1.5); vec2 h = q.zw-abs(q.xy); al = 1.; c *= mix(.45,1.,smoothstep(0.,2.4,min(h.x,h.y)+(A2.r-.5)*1.6)); }
-        diffuseColor = vec4(c*1.25, al);`);
+        c = mix(c, vec3(.17,.135,.095)*(.5+d), min(.62,hC.b*.75)); c = mix(c, vec3(.17,.010,.008), min(1.,hC.a)*.7); diffuseColor = vec4(c*1.25, al);`);
       relief(s, { bump: 0.05, spec: 0.05, gloss: 16, rim: 0.04, mat: 'gS += mk*.05;' });
     }; m.customProgramCacheKey = () => 'asfalto'; return m;
   }

@@ -20,7 +20,7 @@ const app = window.app = {
   applyUi() { const u = this.save.ui || 1, L = innerHeight <= 820 ? 212 : 264; document.documentElement.style.setProperty('--bz', u > 1 ? Math.min(1, (innerWidth / u - L) / (innerWidth - L)) : 1); document.documentElement.style.setProperty('--ui', u); this.hud._gy = 0; this.ctl.edge = this.save.edge !== false; this.ctl.camK = this.save.cam || 1; this.overlay.mute = this.save.bubbles === false; },
   toMenu() { this.game = null; this.tactical = false; this.speed = 1; this.film = null; this.cine = []; this.hud.hush(); if (this.radio) this.radio.g = null; this.audio.hush(); this.tut = null; this.ctl.enabled = false; document.body.className = 'inmenu'; this.world(); this.stage.fog = 0; this.hud.map(false); this.state = 'menu'; this.view(true); this.stage.zoomGoal = 44; this.stage.look(46, 40, true); this.hud.hint(null); this.hud.menu(); this.audio.music('menu'); },
   /** Prepara el suelo y el decorado de lo que se ve. */
-  view(all) { const s = this.stage; this.ground.update(s.target.x, s.target.z, s.reach, all, this.ctl?.follow?.next); this.map.cull(s); },
+  view(all) { const s = this.stage; this.ground.update(s.target.x, s.target.z, s.reach, all, this.ctl?.follow?.next); this.ground.huellas.update(this.state === 'play' && !this.tactical ? (this.game?.dt || 0) * (this.speed || 1) : 0); this.map.cull(s); },
   /** Guarda la partida en curso; durante la cuenta atrás se conserva la última copia. */
   keep() { const g = this.game; return !!g && !g.over && !g.mission && g.phase === 'war' && keepGame(g); },
   resumeGame(sv) {

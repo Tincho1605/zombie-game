@@ -1,6 +1,6 @@
 // Terreno: arena en mosaico + variación amplia + pintura de caminos y huellas; calcomanías persistentes.
 import * as THREE from 'three';
-import { A } from './assets.js'; import { relief } from './relief.js'; import { biomePixels, biomeAt, GRID } from '../game/biomes.js'; import { HALF } from '../game/nav.js';
+import { A } from './assets.js'; import { relief } from './relief.js'; import { biomePixels, biomeAt, GRID } from '../game/biomes.js'; import { HALF } from '../game/nav.js'; import { Huellas, HUE } from './huellas.js';
 
 export const SIZE = 3200; const TILES = 25, T = SIZE / TILES, W2 = (HALF * 2).toFixed(1);
 /**
@@ -9,7 +9,7 @@ export const SIZE = 3200; const TILES = 25, T = SIZE / TILES, W2 = (HALF * 2).to
  */
 export class Ground {
   constructor(stage) {
-    this.stage = stage; this.ops = []; this.res = stage.q === 'high' ? 1536 : stage.q === 'mid' ? 1280 : 768; this.keep = stage.q === 'low' ? 9 : 14; this.clock = 0;
+    this.stage = stage; this.huellas = new Huellas(stage); this.ops = []; this.res = stage.q === 'high' ? 1536 : stage.q === 'mid' ? 1280 : 768; this.keep = stage.q === 'low' ? 9 : 14; this.clock = 0;
     this.wres = stage.q === 'low' ? 2048 : 4096; this.wide = this.paper(this.wres); const bt = this.bio = new THREE.DataTexture(biomePixels(), GRID, GRID); bt.minFilter = bt.magFilter = THREE.LinearFilter; bt.needsUpdate = true; this.black = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); this.black.needsUpdate = true;
     this.tiles = []; this.has = new Set(); this.tgeo = new THREE.PlaneGeometry(T, T).rotateX(-Math.PI / 2);
     const out = new THREE.Mesh(new THREE.PlaneGeometry(SIZE * 1.5, SIZE * 1.5).rotateX(-Math.PI / 2), this.sand(this.black, SIZE, 0, 0).mat); out.position.y = -0.06; out.receiveShadow = true; stage.scene.add(out);
@@ -23,9 +23,9 @@ export class Ground {
   sand(tex, size, x, z) {
     const u = { tP: { value: tex }, uP: { value: new THREE.Vector3(size, x, z) } }, m = new THREE.MeshLambertMaterial({ color: 0xffffff });
     m.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, { tS: { value: A.tex.g_sand }, tM: { value: A.tex.g_macro }, tSn: { value: A.tex.g_snow }, tJ: { value: A.tex.g_jungle }, tV: { value: A.tex.g_valley }, tB: { value: this.bio }, uRel: this.stage.relief }, u);
+      Object.assign(s.uniforms, { tS: { value: A.tex.g_sand }, tM: { value: A.tex.g_macro }, tSn: { value: A.tex.g_snow }, tJ: { value: A.tex.g_jungle }, tV: { value: A.tex.g_valley }, tB: { value: this.bio }, uRel: this.stage.relief }, this.huellas.u, u);
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 wp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nwp = (modelMatrix*vec4(position,1.)).xz;');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 wp; uniform sampler2D tS,tM,tP,tSn,tJ,tV,tB; uniform vec3 uP; uniform float uRel;').replace('#include <map_fragment>', `
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 wp; uniform sampler2D tS,tM,tP,tSn,tJ,tV,tB; uniform vec3 uP; uniform float uRel;\n' + HUE).replace('#include <map_fragment>', `
         vec3 mA = texture2D(tM, wp/118.).rgb, mB = texture2D(tM, wp.yx/37.+.3).rgb, mC = texture2D(tM, wp.yx/410.+.17).rgb;
         vec3 s1 = texture2D(tS, wp/11.).rgb, s2 = texture2D(tS, wp.yx/27.+.37).rgb;
         vec3 c = mix(s1, s2, smoothstep(.38,.62,mB.r)); float lum = dot(c, vec3(.33));
@@ -41,10 +41,14 @@ export class Ground {
         float road = smoothstep(.12,.62,P.r+n*.5*step(.02,P.r)); c = mix(c, dry*mix(vec3(.92,.88,.84), vec3(.62,.55,.46), W.g), road*wg*.82); c = mix(c, vec3(.36,.36,.38)*(.7+lum), road*W.r*.6); c = mix(c, c*vec3(1.14,1.08,.98)+.012, road*.8);
         float dirt = smoothstep(.15,.75,P.g+n*.6*step(.02,P.g)); c = mix(c, c*vec3(.60,.50,.41), dirt);
         float trk = smoothstep(.10,.8,P.b); c *= 1.-trk*(.46-.2*W.r);
+        hC = hue(wp); float hd = hC.r*(1.-road*.45), hr = hC.g*(1.-road*.5), dz = max(0., 1.-W.r-W.g-W.b-U);
+        c = mix(c, c*vec3(.40,.50,.72), min(1.,hd*1.1)*W.r); c = mix(c, vec3(.30,.25,.21)*(.55+lum*1.2), smoothstep(.80,1.,hd)*W.r*.62); c *= 1.+hr*W.r*.22;
+        c = mix(c, vec3(.150,.108,.070)*(.55+lum*1.3), min(1.,hd*1.5)*W.g); c = mix(c, vec3(.215,.160,.105)*(.55+lum*1.3), smoothstep(.22,.9,hd)*W.b*.9); c = mix(c, c*vec3(1.24,1.16,.92), min(1.,hC.b*1.4)*(1.-smoothstep(.35,.9,hd))*W.b*.8);
+        c *= 1.-min(1.,hd*1.2)*(dz*.50+U*.34); c *= 1.+hr*dz*.30; c = mix(c, vec3(.20,.012,.010)*(.6+lum), min(1.,hC.a)*.78);
         float gry = dot(c,vec3(.33)); c = mix(vec3(gry), c, .80+.12*wg); diffuseColor.rgb = c*1.02; wS = W; wR = road; wT = trk;`).replace('#include <common>', '#include <common>\nvec3 wS; float wR, wT;');
-      relief(s, { bump: 0, spec: 0.03, gloss: 9, rim: 0.03, mat: `gS += wS.r*.10+wS.g*.07; gG += wS.r*26.+wS.g*24.;
+      relief(s, { bump: 0, spec: 0.03, gloss: 9, rim: 0.03, mat: `gS += wS.r*.10+wS.g*(.07+hC.r*.5)+hC.a*.25; gG += wS.r*26.+wS.g*24.;
         if (uRel > .5) { float e = max(.08, fwidth(wp.x)*1.1), h0, h1, h2, k; ${['wS.r > .5:tSn:15.:.16', 'wS.g > .5:tJ:13.:.34', 'wS.b > .5:tV:14.:.30', ':tS:11.:.30'].map((q) => { const [c, t, d, k] = q.split(':'), S = (o) => `dot(textureLod(${t}, (wp+${o})/${d}, log2(max(1., e*1024./${d}*.75))).rgb, vec3(.33))`; return `${c ? `if (${c})` : ''} { h0 = ${S('vec2(0.)')}; h1 = ${S('vec2(e,0.)')}; h2 = ${S('vec2(0.,e)')}; k = ${k}; }`; }).join(' else ')}
-          vec2 sl = clamp((vec2(h1,h2)-h0)/e*k*(1.-wR*.55), -.55, .55); normal = normalize((viewMatrix*vec4(-sl.x, 1., -sl.y, 0.)).xyz); }` });
+          vec2 sl = clamp((vec2(h1,h2)-h0)/e*k*(1.-wR*.55)*(1.-hC.r*.6), -.55, .55); { float e2 = max(.045, fwidth(wp.x)), q0 = hAlt(hC), am = (wS.r*.16+wS.g*.12+wS.b*.085+max(0.,1.-wS.r-wS.g-wS.b)*.10)*(1.-wR*.35); sl += clamp(vec2(hAlt(hue(wp+vec2(e2,0.)))-q0, hAlt(hue(wp+vec2(0.,e2)))-q0)/e2*am, -.85, .85); } normal = normalize((viewMatrix*vec4(-sl.x, 1., -sl.y, 0.)).xyz); }` });
     }; return { mat: m, u };
   }
   /** Repite los trazos que tocan una zona sobre un lienzo de resolución `res`. */
@@ -72,7 +76,7 @@ export class Ground {
     for (const t of all ? near.map((n) => n[1]) : best ? [best] : []) { const p = this.paper(this.res); this.paint(p.g, this.res, T, t.x, t.z); p.tex.onUpdate = () => { p.cv.width = p.cv.height = 1; p.tex.onUpdate = null; }; t.tex = p.tex; t.used = this.clock; t.m.u.tP.value = p.tex; t.m.u.uP.value.set(T, t.x, t.z); }
     const live = this.tiles.filter((t) => t.tex); if (live.length > this.keep) { const o = live.sort((a, b) => a.used - b.used)[0]; if (o.used < this.clock) { o.tex.dispose(); o.tex = null; o.m.u.tP.value = this.wide.tex; o.m.u.uP.value.set(SIZE, 0, 0); } }
   }
-  dispose() { for (const t of this.tiles) t.tex?.dispose(); this.wide.tex.dispose(); this.black.dispose(); }
+  dispose() { this.huellas.dispose(); for (const t of this.tiles) t.tex?.dispose(); this.wide.tex.dispose(); this.black.dispose(); }
   /** El cráter enseña la tierra de debajo: oscura en la nieve, rojiza en la selva. */
   crater(x, z, r) { this.decals.crater.add(x, z, r * 2.15, 0, Math.random() * 4 | 0, 1, SOIL[biomeAt(x, z)] || 0); }
   scorch(x, z, r, a = 0.8) { this.decals.scorch.add(x, z, r * 2, Math.random() * 6.28, 4 + (Math.random() * 4 | 0), a); }
