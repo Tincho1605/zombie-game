@@ -26,13 +26,14 @@ async function get(file) {
     try { const r = await fetch(`assets/${file}`); if (r.ok) return r; throw new Error(r.status); } catch (e) { if (i === 2) throw new Error('No se pudo cargar ' + file); await new Promise((ok) => setTimeout(ok, 500 * (i + 1))); }
   }
 }
-const bytes = (b64) => { const s = atob(b64), u = new Uint8Array(s.length); for (let i = 0; i < u.length; i++) u[i] = s.charCodeAt(i); return u.buffer; };
+export const raw = (b64) => { const s = atob(b64), u = new Uint8Array(s.length); for (let i = 0; i < u.length; i++) u[i] = s.charCodeAt(i); return u.buffer; };
+const bytes = (b64) => new Response(new Blob([raw(b64)]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
 const bin = async (name) => bytes(await (await get(name + '.json')).json());
 let chars; const cast = () => (chars ||= get('chars.json').then((r) => r.json()));
 
 /** Personaje: malla en reposo, dos huesos por vértice y una textura con la matriz de cada hueso en cada fotograma. */
 async function loadChar(name) {
-  const buf = bytes((await cast())[name]), dv = new DataView(buf), hl = dv.getUint32(0, true), m = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hl)));
+  const buf = await bytes((await cast())[name]), dv = new DataView(buf), hl = dv.getUint32(0, true), m = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hl)));
   const V = m.verts, F = m.frames, B = 16, H = THREE.DataUtils.toHalfFloat; let o = 4 + hl; const take = (T, n) => { const a = new T(buf.slice(o, o + n * T.BYTES_PER_ELEMENT)); o += n * T.BYTES_PER_ELEMENT; return a; };
   const mat = take(Int16Array, F * B * 12), p = take(Int16Array, V * 3), idx = take(Uint16Array, m.tris * 3), nor = take(Int8Array, V * 3), col = take(Uint8Array, V * 4), bi = take(Uint8Array, V * 2), bw = take(Uint8Array, V);
   const tb = new Uint16Array(F * B * 12); for (let i = 0; i < tb.length; i++) tb[i] = H(mat[i] / (i % 4 === 3 ? 4096 : 32767));

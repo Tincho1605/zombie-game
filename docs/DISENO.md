@@ -72,6 +72,31 @@ Cada bioma cambia una regla de combate y tiene un antídoto en la investigación
 
 Las guarniciones lejanas se crean al acercarse, para que un mapa cuatro veces mayor no cueste cuatro veces más.
 
+## Tácticas y mando automático
+
+Cada comportamiento sale de una práctica real, simplificada para que se lea desde arriba:
+
+| En el juego | De dónde viene |
+|---|---|
+| La mitad dispara y la otra avanza por saltos | Fuego y movimiento de la escuadra (ATP 3-21.8) |
+| Fases del automático: reunir, aproximación, base de fuego, flanqueo, asalto, consolidación y repliegue | Ejercicios de combate del pelotón: atacar, romper el contacto y reaccionar a una emboscada |
+| Sectores de vigilancia en círculo cuando no pasa nada | Seguridad en 360° de los altos |
+| Médicos: primero suprimir, después torniquete y arrastre a cubierto | Atención en combate (TCCC): bajo fuego, en campo y evacuación |
+| Puerta, granada, entrada y limpieza por plantas | Combate urbano (FM 3-06.11) |
+| Los blindados dan el frente y reculan cuando van tocados | Empleo del Bradley con infantería (FM 3-21.71) |
+| Doctrina defensiva, equilibrada u ofensiva | Reparto entre reserva, defensa y esfuerzo principal |
+
+Una orden del jugador siempre anula el automático de esa escuadra.
+
+Los explosivos caseros de la guerrilla son solo una mecánica: se ven, se detectan y estallan, y ni el juego ni sus textos explican cómo se hacen.
+
+## Modo historia
+
+Una perforación polar libera la Raíz; de ella sale Renacer, un medicamento que funciona hasta que los tratados mueren y se levantan en una sola noche. El ejército se retira y deja atrás a la escuadra del sargento Dávila, que acaba siendo el Cuervo, jefe de los bandidos. El jugador llega con la doctora Vera Salas, que propone fabricar un antígeno con cuatro nidos madre y dispersarlo con un cohete. Al final, la gente de Dávila cruza la muralla para ayudar.
+
+- Doce misiones en cinco campañas, sobre el mismo mapa de la guerra abierta. Cada una enseña una mecánica: barricadas, convoy, base, edificios, cuarentena, campamentos, explosivos, túneles, frío, nido madre y cuenta atrás.
+- La intensidad de las hordas se ajusta por misión (`heat` en `misiones.js`), jugándolas con el modo automático.
+
 ## Equilibrio
 
 Medido con un jugador automático (`src/dev-bot.js`) en Comandante:
@@ -107,6 +132,8 @@ Con el arsenal, las madrigueras y el desmembramiento (Comandante, 4 partidas de 
 
 ## Fuentes consultadas
 
+- Tácticas: [ATP 3-21.8](https://tamucc.edu/education/departments/rotc/files/atp_3-21.8.pdf), [ejercicios de combate](https://taskandpurpose.com/military-life/us-army-battle-drills/), [atención en combate](https://www.ncbi.nlm.nih.gov/books/NBK441967/), [combate urbano, FM 3-06.11](https://www.globalsecurity.org/military/library/policy/army/fm/3-06-11/ch3.htm) y [blindados con infantería, FM 3-21.71](https://www.globalsecurity.org/military/library/policy/army/fm/3-21-71/ch6.htm).
+- Interfaz: [resumen de la de Company of Heroes 3](https://community.companyofheroes.com/coh-franchise-home/company-of-heroes-3/forums/1-general-discussion/threads/1698-company-of-heroes-3-ux-ui-overview) y [consejos para interfaces de estrategia](https://www.gamedeveloper.com/design/ui-strategy-game-design-dos-and-don-ts).
 - Wiki de Factorio: [contaminación](https://wiki.factorio.com/Pollution), [evolución](https://wiki.factorio.com/Evolution) y [enemigos](https://wiki.factorio.com/Enemies).
 - [Análisis de Defilade en acceso anticipado](https://tryhardguides.com/defilade-early-access-review/) y [su avance](https://gamefo.cz/en/2026/12/06/defilade-rts-preview/): mando a distancia, artillería y sonido.
 - [Vice sobre They Are Billions](https://www.vice.com/en/article/they-are-billions-isnt-about-zombies-its-about-wishful-thinking/): tensión de la horda.

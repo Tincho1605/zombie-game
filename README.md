@@ -1,6 +1,6 @@
 # Horda Cero
 
-Estrategia en tiempo real con cámara isométrica: minas, laboratorio de armas, artillería y escuadras contra hordas de zombis y bandidos en un mundo abierto de 1152 × 1152 m con cuatro biomas: nieve, selva, desierto y valle. Para ordenador, con ratón y teclado. Todos los modelos, animaciones y explosiones están hechos con Blender.
+Estrategia en tiempo real con cámara isométrica: escuadras con tácticas reales, artillería, minas y laboratorio de armas contra hordas de zombis y una guerrilla con túneles. Un mundo abierto de 3 × 2,9 km con cinco biomas (nieve, selva, desierto, valle y ciudad) unidos por autopistas, y un modo historia de doce misiones. Para ordenador, con ratón y teclado. Todos los modelos, animaciones y explosiones están hechos con Blender.
 
 ## Jugar en local
 
@@ -11,7 +11,12 @@ npm start
 
 Después abre http://localhost:8080.
 
-## Objetivo
+## Modos de juego
+
+- **Historia**: un prólogo narrado cuenta cómo empezó la plaga y cinco campañas llevan de la caída de la ciudad al lanzamiento del Aurora: *Zona Cero*, *Ciudad muerta*, *Bajo tierra*, *Hielo negro* y *Aurora*. Cada misión da hasta tres estrellas (objetivos, bajas y tiempo) y medallas para las mejoras permanentes.
+- **Guerra abierta**: el mundo entero, tu base y el proyecto Aurora. Es la partida que se guarda sola.
+
+## Objetivo de la guerra abierta
 
 El **Proyecto Aurora**, un cohete que dispersará un antígeno contra la plaga:
 
@@ -29,13 +34,14 @@ Pierdes si cae tu base. La partida se guarda sola cada 30 segundos y al salir al
 | Nieve (norte) | Zombis un 32 % más lentos y menos numerosos | La infantería se congela lejos del calor |
 | Selva (oeste) | Minas un 50 % más ricas; la tropa se cura y se cubre | −28 % de alcance, más corredores y tóxicos |
 | Desierto (centro y este) | +8 % de alcance y vehículos más rápidos | Bandidos y tormentas de arena |
+| Ciudad (este) | Edificios de varias plantas para apostar tropa y tiradores | Infectados y tiradores dentro de los edificios; calles estrechas |
 | Valle (sur) | Más supervivientes y doble suministro por baja | Hordas un 40 % mayores |
 
 ## Arsenal
 
 | Grupo | Qué hay |
 |---|---|
-| Infantería | Fusileros, ametralladora, médicos, granaderos (M32), tiradores, lanzallamas y Javelin |
+| Infantería | Fusileros, ametralladora, médicos, zapadores, granaderos (M32), tiradores, lanzallamas, Javelin y operadores |
 | Vehículos | Humvee, Stryker, Bradley (25 mm y TOW), Abrams (120 mm), HIMARS, Paladin (155 mm) y Dark Eagle |
 | Aire | Black Hawk (lleva dos escuadras) y Apache (30 mm y cohetes Hydra) |
 | Apoyo | Morteros, B-52, A-10, AC-130 y dron Reaper con misiles Hellfire |
@@ -50,6 +56,29 @@ El Dark Eagle levanta el contenedor, un golpe de gas expulsa el misil, la tapa y
 - **Esc o clic**: volver enseguida. **WASD, rueda o minimapa**: quedarte donde estás.
 - En **Pausa** se puede desactivar la cámara del misil y elegir destellos suaves.
 
+## Tácticas
+
+Cada soldado tiene nombre, vida, arma y munición propias, y actúa según su especialidad:
+
+| Quién | Qué hace por su cuenta |
+|---|---|
+| Fusileros | Se cubren, recargan por turnos, avanzan por saltos mientras la otra mitad dispara, lanzan granadas y humo |
+| Ametralladora | Busca un punto con campo de tiro y fija al enemigo mientras otros rodean |
+| Operadores | Asaltan edificios planta por planta: puerta, granada, dentro |
+| Tiradores | Uno observa y otro dispara; primero los blancos peligrosos |
+| Médicos | Llegan al herido con humo, cortan la hemorragia y lo arrastran a cubierto |
+| Zapadores | Detectan y desactivan explosivos, levantan parapetos y hunden túneles |
+| Blindados | Dan el frente a los lanzacohetes, donde el blindaje aguanta más, y reculan si van tocados |
+
+- **Posturas** (O): *libre*, *firme* o *sigilo*.
+- **Automático por escuadra** (J): se agrupa, elige objetivo, coloca una base de fuego, rodea, asalta, asegura y se repliega si sufre.
+- **Mando automático** (K): un estado mayor dirige a todo el ejército con una doctrina defensiva, equilibrada u ofensiva. Tus órdenes siempre mandan.
+- **Pausa táctica** (Espacio): el tiempo se detiene y puedes seguir dando órdenes. + y − cambian la velocidad.
+
+### La guerrilla
+
+Los bandidos se cubren, flanquean y se retiran; colocan explosivos caseros en las rutas, usan drones, morteros improvisados y coches bomba, y se mueven por cinco redes de túneles. Clic derecho en una boca para bajar: dentro hay salas, trampas y poca luz. Una red despejada queda como atajo.
+
 ## Los infectados
 
 - Andan, cojean o corren según el individuo; tropiezan con los impactos, se levantan si los tira una explosión y muerden cuando llegan.
@@ -63,7 +92,7 @@ El Dark Eagle levanta el contenedor, un golpe de gas expulsa el misil, la tapa y
 | Mover, atacar nido o campamento, guarnecer edificio | Clic derecho |
 | Disparar artillería | Seleccionarla y clic |
 | Cámara | WASD, flechas, borde de la pantalla, botón central, rueda |
-| Reclutar, poner una defensa o pedir un avión | 1 – 7; Tab cambia de pestaña: infantería, vehículos, aire y defensas |
+| Reclutar, poner una defensa o pedir un avión | 1 – 9; Tab cambia de pestaña: infantería, vehículos, aire y defensas |
 | Embarcar en un Black Hawk | Seleccionar infantería y clic derecho sobre él, o seleccionar el helicóptero y pulsar G |
 | Desembarcar | Clic derecho en el destino, o G para bajar a la tropa donde esté |
 | Rearmar y reparar un helicóptero | Clic derecho en un helipuerto |
@@ -74,7 +103,11 @@ El Dark Eagle levanta el contenedor, un golpe de gas expulsa el misil, la tapa y
 | Los reclutas salen en la avanzada que mires | R |
 | Pedir un convoy o ir al que está en camino | V |
 | Mapa grande | M |
-| Todas las tropas, base, última alerta | E, H, Espacio |
+| Todas las tropas, base, última alerta | E, H, Q |
+| Pausa táctica, velocidad | Espacio, + y − |
+| Automático de la selección, mando general | J, K |
+| Alto, postura, humo, parapeto o hundir un túnel | L, O, I, T |
+| Cámara de superficie o de túnel | U |
 
 ## Estructura
 
@@ -84,8 +117,8 @@ El Dark Eagle levanta el contenedor, un golpe de gas expulsa el misil, la tapa y
 - `tools/audio/importar.py`: recorta y trata las voces, efectos y música generados con ElevenLabs. Requiere `numpy scipy` y `ffmpeg`.
 - `assets/`: resultado de lo anterior, listo para el juego.
 - `src/engine/`: render, multitudes, efectos, suelo y sonido. `relief.js` añade relieve y brillo a los materiales; `synth.js` calcula al arrancar los sonidos de rotores, cañones y tierra.
-- `src/game/`: mapa, navegación, datos y simulación. `frontier.js` contiene exploración, reservas, convoyes y bandidos; `industry.js`, mineros, laboratorio, supervivientes, clima y cohete; `biomes.js`, los biomas; `savegame.js`, el guardado; `night.js`, el día y la noche, las luces y los puestos de la muralla; `misil.js`, el misil balístico; `arsenal.js`, helicópteros, misiles, cañones, minas y aviones de apoyo; `gore.js`, heridas, desmembramiento y madrigueras.
-- `src/ui/`: interfaz, controles y tutorial.
+- `src/game/`: mapa, navegación, datos y simulación. `frontier.js` contiene exploración, reservas, convoyes y bandidos; `industry.js`, mineros, laboratorio, supervivientes, clima y cohete; `biomes.js`, los biomas; `savegame.js`, el guardado; `night.js`, el día y la noche, las luces y los puestos de la muralla; `misil.js`, el misil balístico; `arsenal.js`, helicópteros, misiles, cañones, minas y aviones de apoyo; `gore.js`, heridas, desmembramiento y madrigueras; `ciudad.js`, la ciudad y las autopistas; `tactics.js`, el comportamiento de cada soldado; `mando.js`, el modo automático; `guerrilla.js` y `tunel.js`, los bandidos y el subsuelo; `historia.js`, el motor de misiones, y `misiones.js`, las campañas y el guion del prólogo.
+- `src/ui/`: interfaz, controles y tutorial. `menu.js`, los menús y las campañas; `escuadra.js`, el panel de la selección, el mando y el tiempo; `prologo.js`, el prólogo.
 - `docs/DISENO.md`: decisiones de diseño y fuentes.
 
 ## Pruebas
@@ -127,6 +160,22 @@ node tests/arsenal.cjs a
 Las partes son `a` (helicópteros), `b` (blindados), `c` (apoyo aéreo y defensas), `d` (madrigueras y desmembramiento) y `e` (interfaz y guardado).
 
 ```bash
+node tests/tacticas.cjs a
+```
+
+Las partes son `a` (escuadra), `b` (edificios y túneles), `c` (guerrilla y blindados) y `d` (mando automático y guardado).
+
+```bash
+node tests/interfaz.cjs
+```
+
+```bash
+node tests/historia.cjs prologo
+```
+
+`historia.cjs` también juega cualquier misión con el modo automático: `barricada`, `ruta`, `base`, `azoteas`, `renacer`, `cuarentena`, `cuervos`, `minada`, `matadero`, `ultimaluz`, `madre` o `aurora`.
+
+```bash
 node tests/partida.cjs normal 1500 prueba 5 100
 ```
 
@@ -134,4 +183,4 @@ La última juega una partida completa con un jugador automático que decide cada
 
 ## Audio
 
-Las voces (94 frases), la música, los ambientes, las armas, las explosiones y los zombis están generados con [ElevenLabs](https://elevenlabs.io). Los sonidos de interfaz y los impactos pequeños son sintetizados. Se generaron con un plan gratuito de ElevenLabs: revisa sus condiciones de atribución y uso comercial antes de vender o monetizar el juego.
+Las voces (94 frases y la narración del prólogo), la música, los ambientes, las armas, las explosiones y los zombis están generados con [ElevenLabs](https://elevenlabs.io). Los sonidos de interfaz y los impactos pequeños son sintetizados. Se generaron con un plan gratuito de ElevenLabs: revisa sus condiciones de atribución y uso comercial antes de vender o monetizar el juego.
