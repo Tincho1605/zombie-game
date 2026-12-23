@@ -1,6 +1,6 @@
 // Desembarco: la gente y el material llegan en helicóptero, en camión o en aerodeslizador, y se despliegan en seguridad antes de levantar nada.
-import * as THREE from 'three'; import { mesh } from '../engine/assets.js'; import { HQ } from './map.js'; import { UNITS, ALLIES } from './data.js';
-const rnd = Math.random, TAU = Math.PI * 2, hyp = Math.hypot;
+import { rnd } from './azar.js'; import * as THREE from 'three'; import { mesh } from '../engine/assets.js'; import { HQ } from './map.js'; import { UNITS, ALLIES } from './data.js';
+const TAU = Math.PI * 2, hyp = Math.hypot;
 /** Cada vía de entrada tiene sus ventajas. t: segundos hasta la primera horda. */
 export const VIAS = {
   heli: { name: 'Helicóptero', icon: 'blackhawk', text: 'Llega antes y ve más terreno. Carga ligera.', sup: 250, t: 200, ver: 125, mats: { acero: 6 }, cajas: 3, aviso: 'Black Hawk entrando por el este. Diez segundos para la zona.' },
@@ -14,7 +14,7 @@ export const Desembarco = {
   /** Primer desembarco de la partida. */
   desembarca(via) {
     const V = VIAS[via] || VIAS.heli, p = this.nav.free(HQ.x - 9, HQ.z + 13, 14, true), Z = this.llano = { x: p[0], z: p[1] }; this.via = via; this.supply = V.sup + (this.perks.sup || 0) * 60; for (const k in V.mats) this.mats[k] += V.mats[k]; this.reveal(Z.x, Z.z, V.ver); this.fogPix.set(this.seen); this.fogMap.needsUpdate = true;
-    const C = [...GRUPO.map((c) => ({ ...c }))]; if (this.perks.mg) C.push({ k: 'tropa', type: 'mg', n: 2 }); if (V.veh) C.push({ k: 'veh', type: V.veh }); for (let i = 0; i < V.cajas; i++) C.push({ k: 'caja' }); return this.llega(via, Z, C, true);
+    const C = [...GRUPO.map((c) => ({ ...c }))]; if (this.perks.mg) C.push({ k: 'tropa', type: 'mg', n: 2 }); for (const q of this.eq) if (q?.n) C.push({ k: 'tropa', type: 'rifle', n: 3, due: q.n }); for (const q of this.eq) if (q) this.conocidos[q.pid] = 1; if (V.veh) C.push({ k: 'veh', type: V.veh }); for (let i = 0; i < V.cajas; i++) C.push({ k: 'caja' }); return this.llega(via, Z, C, true);
   },
   /** Vuelo con tres especialistas más: mineros, técnicos o constructores. */
   pideVuelo() {
@@ -41,7 +41,7 @@ export const Desembarco = {
   /** Baja una persona, un vehículo o una caja. */
   baja(L, c) {
     const [x, z, a] = this.puerta(L), Z = L.Z; this.sfx(c.k === 'caja' ? 'crate' : 'garrison', x, z, { v: 0.6 }); if (c.k === 'tropa') {
-      if (!c.s) { const p = this.nav.free(Z.x + Math.sin(a) * 13, Z.z + Math.cos(a) * 13, 10), s = c.s = this.squad(c.type, x, z, a); while (s.members.length) s.members.pop(); s.x = p[0]; s.z = p[1]; s.base = { x: p[0], z: p[1] }; if (this.mod.startRank) { /* ya asciende al crearse */ } c.i = 0; }
+      if (!c.s) { const p = this.nav.free(Z.x + Math.sin(a) * 13, Z.z + Math.cos(a) * 13, 10), s = c.s = this.squad(c.type, x, z, a); if (this.red) this.dueno(s, this.eq[c.due] ? c.due : 0); while (s.members.length) s.members.pop(); s.x = p[0]; s.z = p[1]; s.base = { x: p[0], z: p[1] }; if (this.mod.startRank) { /* ya asciende al crearse */ } c.i = 0; }
       const s = c.s; this.addMember(s, c.i++); const m = s.members.at(-1); m.x = x; m.z = z; m.yaw = a; m.post = null; if (c.i < c.n) return false; return true;
     }
     if (c.k === 'veh') { const s = this.squad(c.type, x, z, a); this.move(s, x + Math.sin(a) * 9, z + Math.cos(a) * 9); return true; }

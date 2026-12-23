@@ -1,5 +1,5 @@
 // Empaqueta el código y copia los recursos a dist/. Con --dev genera además la página de pruebas visuales.
-import { build } from 'esbuild'; import fs from 'node:fs'; import { gzipSync } from 'node:zlib';
+import { build, transform } from 'esbuild'; import fs from 'node:fs'; import { gzipSync } from 'node:zlib';
 const pack = (f) => gzipSync(fs.readFileSync(f), { level: 9 }).toString('base64');
 fs.rmSync('dist', { recursive: true, force: true }); fs.mkdirSync('dist/assets', { recursive: true });
 fs.cpSync('assets', 'dist/assets', { recursive: true });
@@ -10,7 +10,7 @@ for (const f of fs.readdirSync('dist/assets')) if (/\.glb$/.test(f)) { fs.writeF
 // las voces de radio, en un solo archivo
 { const D = 'dist/assets/sfx/', o = {}; for (const f of fs.readdirSync(D).filter((q) => q.startsWith('v_'))) { o[f.slice(0, -4)] = fs.readFileSync(D + f).toString('base64'); fs.rmSync(D + f); } fs.writeFileSync('dist/assets/voces.json', JSON.stringify(o)); }
 const dev = process.argv.includes('--dev');
-if (fs.existsSync('src/main.js')) { await build({ entryPoints: ['src/main.js'], bundle: true, minify: !dev, format: 'iife', outfile: 'dist/game.js', target: 'es2022' }); fs.copyFileSync('src/index.html', 'dist/index.html'); fs.copyFileSync('src/style.css', 'dist/style.css'); }
+if (fs.existsSync('src/main.js')) { const mates = (await transform(fs.readFileSync('src/engine/mates.js', 'utf8'), { minify: !dev })).code; await build({ entryPoints: ['src/main.js'], bundle: true, minify: !dev, format: 'iife', define: { VERSION: JSON.stringify(JSON.parse(fs.readFileSync('package.json')).version) }, banner: { js: mates }, supported: { 'exponent-operator': false }, outfile: 'dist/game.js', target: 'es2022' }); fs.copyFileSync('src/index.html', 'dist/index.html'); fs.copyFileSync('src/style.css', 'dist/style.css'); }
 if (dev) await build({ entryPoints: ['src/dev-bot.js'], bundle: true, format: 'esm', outfile: 'dist/dev-bot.js' });
 if (dev && fs.existsSync('src/dev.js')) { await build({ entryPoints: ['src/dev.js'], bundle: true, format: 'esm', outfile: 'dist/dev.js', target: 'es2022' }); fs.writeFileSync('dist/dev.html', '<!DOCTYPE html><body style="margin:0"><script type="module" src="dev.js"></script>'); }
 const kb = fs.readdirSync('dist', { recursive: true }).reduce((s, f) => s + (fs.statSync('dist/' + f).isFile() ? fs.statSync('dist/' + f).size : 0), 0); console.log('dist:', (kb / 1048576).toFixed(1), 'MB');

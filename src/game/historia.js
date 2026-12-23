@@ -1,6 +1,6 @@
 // Motor de misiones: objetivos encadenados, refuerzos, diálogos y condiciones de victoria y derrota sobre el mismo mundo de la guerra abierta.
-import { HQ, ROUTES } from './map.js'; import { AUTOPISTAS } from './ciudad.js'; import { UNITS } from './data.js';
-const rnd = Math.random, TAU = Math.PI * 2, hyp = Math.hypot, mmss = (t) => `${t / 60 | 0}:${String(Math.max(0, Math.floor(t % 60))).padStart(2, '0')}`;
+import { rnd } from './azar.js'; import { HQ, ROUTES } from './map.js'; import { AUTOPISTAS } from './ciudad.js'; import { UNITS } from './data.js';
+const TAU = Math.PI * 2, hyp = Math.hypot, mmss = (t) => `${t / 60 | 0}:${String(Math.max(0, Math.floor(t % 60))).padStart(2, '0')}`;
 export const ours = (g) => g.squads.filter((s) => s.alive && !s.d.npc && !s.d.fixed && !s.d.civil && !s.ally);
 const near = (g, x, z, r) => ours(g).filter((s) => hyp(s.x - x, s.z - z) < r), men = (s) => (s.veh ? 1 : s.members.length);
 const foes = (g, x, z, r, f) => { let n = 0; g.near(x, z, r, (q) => { if (!f || f(q)) n++; }); return n; };
@@ -46,7 +46,7 @@ export const Historia = {
     const M = this.mission; if (!M || M.over || !M.cur) return; M.t += dt; M.dt += dt; if (M.dt < 0.25) return; const k = M.dt; M.dt = 0; if (!ours(this).length && !M.def.base) return this.endMission(false, 'No queda nadie en pie.'); if (this.over) return; const r = M.cur.step(this, k); if (typeof r === 'string') return this.endMission(false, r); if (r === true) return this.nextObjective(); for (const e of M.def.events || []) if (!M.fired.has(e) && e.when(this, M)) { M.fired.add(e); e.run(this, M); }
   },
   /** Grupo de infectados que sale a la caza de un punto; si cae a la vista, brota del suelo. */
-  pack(x, z, n) { n = Math.max(3, Math.round(n * (this.mission.def.heat ?? 1.1) * this.diff.horde ** 0.6)); this.thin(n); const see = this.stage.onScreen(x, z, 1); if (see && this.diggable(x, z)) this.burrow(x, z, n, { warn: 3 }); else { const k = this.zeds.length; this.spawnPack(x, z, n, 9); if (!this.mission.def.base) for (const q of this.zeds.slice(k)) q.siege = false; } },
+  pack(x, z, n) { n = Math.max(3, Math.round(n * (this.mission.def.heat ?? 1.1) * this.diff.horde ** 0.6)); this.thin(n); const see = this.ve(x, z, 1); if (see && this.diggable(x, z)) this.burrow(x, z, n, { warn: 3 }); else { const k = this.zeds.length; this.spawnPack(x, z, n, 9); if (!this.mission.def.base) for (const q of this.zeds.slice(k)) q.siege = false; } },
   /** Hace sitio para un ataque: retira infectados dormidos que están lejos de toda la tropa. */
   thin(n) { let k = this.zeds.length + n - 820; if (k <= 0) return; const L = ours(this), far = (q) => !q.hunt && !q.d.bandit && !q.dead && !L.some((s) => hyp(s.x - q.x, s.z - q.z) < 130); for (const q of this.zeds) if (k > 0 && far(q)) { k--; q.dead = true; } },
   /** Banda enemiga que espera o ataca un punto. */

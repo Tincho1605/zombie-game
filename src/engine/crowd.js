@@ -1,5 +1,5 @@
 // Multitudes: cada tipo de personaje se dibuja en una llamada; el esqueleto animado en Blender se lee de una textura en la GPU.
-import * as THREE from 'three';
+import { rnd } from '../game/azar.js'; import * as THREE from 'three';
 import { A } from './assets.js'; import { relief } from './relief.js';
 
 export const BONE = { root: 0, spine: 1, chest: 2, head: 3, uaL: 4, faL: 5, uaR: 6, faR: 7, thL: 8, shL: 9, ftL: 10, thR: 11, shR: 12, ftR: 13, gun: 14, jaw: 15 };
@@ -82,7 +82,7 @@ export function jointAt(type, an, b, x, y, z, yaw, s) {
 }
 /** Estado de animación con fundido corto entre clips. */
 export class Anim {
-  constructor(type, clip) { const t = A.char[type]; this.c = t.clips; this.alt = {}; for (const k in t.alt) this.alt[k] = t.alt[k][Math.random() * t.alt[k].length | 0]; this.fa = this.fb = this.mix = 0; this.clip = null; this.blend = 1; this.speed = 1; this.t = 0; this.play(clip, true); this.t = Math.random() * this.cur.dur; }
+  constructor(type, clip) { const t = A.char[type]; this.c = t.clips; this.alt = {}; for (const k in t.alt) this.alt[k] = t.alt[k][rnd() * t.alt[k].length | 0]; this.fa = this.fb = this.mix = 0; this.clip = null; this.blend = 1; this.speed = 1; this.t = 0; this.play(clip, true); this.t = rnd() * this.cur.dur; }
   play(name, force) { if (this.clip === name && !force) return; this.from = this.mix > 0.5 ? this.fb : this.fa; this.blend = this.clip ? 0 : 1; this.clip = name; this.cur = this.c[this.alt[name] || name] || this.c.idle; this.t = 0; }
   get done() { return this.t >= this.cur.dur; }
   /** Ritmo del paso para que los pies no patinen a la velocidad `v`. */

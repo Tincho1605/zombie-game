@@ -1,7 +1,7 @@
 // Logística: munición y combustible que se gastan, puntos de reabastecimiento, camión de reparto, líneas de suministro que se cortan,
 // y las ventajas de colocarse bien: fuego cruzado, fuego rasante, altura y sectores de tiro asignados.
-import { HQ } from './map.js';
-const rnd = Math.random, hyp = Math.hypot, TAU = Math.PI * 2, gap = (a, b) => { const d = Math.abs(a - b) % TAU; return d > Math.PI ? TAU - d : d; };
+import { rnd } from './azar.js'; import { HQ } from './map.js';
+const hyp = Math.hypot, TAU = Math.PI * 2, gap = (a, b) => { const d = Math.abs(a - b) % TAU; return d > Math.PI ? TAU - d : d; };
 /** Cargadores que lleva encima cada soldado; el resto hay que traérselo. */
 export const CARGA = { rifle: 6, mg: 6, medic: 5, sap: 5, gren: 6, sniper: 10, at: 5, op: 8 };
 /** Metros que recorre cada vehículo con el depósito lleno: los más pesados beben más. */

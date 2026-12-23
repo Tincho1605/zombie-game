@@ -1,6 +1,6 @@
 // Industria: mineros, fundición, laboratorio de armamento, supervivientes, clima, evolución de la plaga y Proyecto Aurora.
-import { mesh } from '../engine/assets.js'; import { Anim } from '../engine/crowd.js'; import { DEPOSITS, HIDEOUTS, BASE, HQ } from './map.js'; import { biomeAt, BIOMES } from './biomes.js'; 
-const rnd = Math.random, TAU = Math.PI * 2, hyp = Math.hypot, GUNS = ['rifle', 'mg', 'sniper'];
+import { rnd } from './azar.js'; import { mesh } from '../engine/assets.js'; import { Anim } from '../engine/crowd.js'; import { DEPOSITS, HIDEOUTS, BASE, HQ } from './map.js'; import { biomeAt, BIOMES } from './biomes.js'; 
+const TAU = Math.PI * 2, hyp = Math.hypot, GUNS = ['rifle', 'mg', 'sniper'];
 const turn = (a, b, k) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return a + Math.max(-k, Math.min(k, d)); };
 
 export const MATS = {
@@ -95,7 +95,7 @@ export const Industry = {
     if (d.state === 'go') { if (s?.work) d.state = 'build'; return; }
     if (d.state === 'build') { if (s?.work) d.p += dt / 11 * (0.4 + 0.2 * s.members.length); if (d.p >= 1) { this.openMine(d); this.fx.dust(d.x, d.z, 14, 3); this.sfx('build', d.x, d.z); this.addXp(12); this.emit('mineUp', d); } return; }
     const b = d.b; if (b.broken) { this.fx.medium(d.x, d.z, 1); this.fx.burn(d.x, d.z, 25, 1.6, 0.8); this.sfx('collapse', d.x, d.z, { far: true }); if (s) { s.home = true; s.dep = s.work = null; this.sendTo(s, BASE.shelter.x, BASE.shelter.z + 8); } d.crew = null; this.closeMine(d); this.lastAlert = { x: d.x, z: d.z }; this.emit('mineLost', d); return; }
-    const vis = this.stage.onScreen(d.x, d.z, 1.2); d.run = !!s?.work && d.buf < 130; if (d.run) { d.buf += 0.42 * (this.tech.taladro ? 1.45 : 1) * (BIOMES[d.bio].mine || 1) * (s.members.length / CREW) * dt; d.head.rotation.y += dt * 5; d.head.position.y = Math.sin(this.t * 1.4) * 0.35 - 0.3; if (vis && rnd() < dt * 5) this.fx.dust(d.x + rnd() * 2 - 1, d.z + rnd() * 2 - 1, 1, 1.1); if (vis && rnd() < dt * 4) this.fx.puff(d.x + 3.2, 3.6, d.z - 0.7, { r: 0.22, g: 0.21, b: 0.2, al: 0.5, s0: 0.5, s1: 2.6, life: 2.4, vy: 2, vx: 0.8 }); }
+    const vis = this.ve(d.x, d.z, 1.2); d.run = !!s?.work && d.buf < 130; if (d.run) { d.buf += 0.42 * (this.tech.taladro ? 1.45 : 1) * (BIOMES[d.bio].mine || 1) * (s.members.length / CREW) * dt; d.head.rotation.y += dt * 5; d.head.position.y = Math.sin(this.t * 1.4) * 0.35 - 0.3; if (vis && rnd() < dt * 5) this.fx.dust(d.x + rnd() * 2 - 1, d.z + rnd() * 2 - 1, 1, 1.1); if (vis && rnd() < dt * 4) this.fx.puff(d.x + 3.2, 3.6, d.z - 0.7, { r: 0.22, g: 0.21, b: 0.2, al: 0.5, s0: 0.5, s1: 2.6, life: 2.4, vy: 2, vx: 0.8 }); }
     this.stepDumper(d, dt);
   },
   stepDumper(d, dt) {
@@ -106,7 +106,7 @@ export const Industry = {
     else if (hyp(t.x - BASE.dock.x, t.z - BASE.dock.z) < 12 && (hyp(t.x - BASE.dock.x, t.z - BASE.dock.z) < 7 || !t.path.length)) { const n = Math.round(t.load); this.mats[d.ore] += n; t.load = 0; t.cargo.visible = false; this.emit('float', t.x, t.z, `+${n} ${MATS[d.ore].name.toLowerCase()}`, MATS[d.ore].col); this.sfx('crate', t.x, t.z, { v: 0.5 }); this.fx.dust(t.x, t.z, 4, 1.4); t.go = 'mine'; this.sendTo(t, d.x - 6, d.z + 7); } else if (!t.path.length) this.retry(t, BASE.dock.x, BASE.dock.z, dt);
   },
   retry(s, x, z, dt) { s.rt = (s.rt || 0) - dt; if (s.rt <= 0) { s.rt = 2.5; this.sendTo(s, x, z); } },
-  smokeAt(x, y, z, dt, r = 5, k = 1) { if (rnd() < dt * r && this.stage.onScreen(x, z, 1.3)) { const c = 0.16 + rnd() * 0.12; this.fx.puff(x, y, z, { r: c, g: c, b: c, al: 0.55, s0: 0.9 * k, s1: 5 * k, life: 4.5, vy: 2.6, vx: 1.3, vz: -0.4 }); } },
+  smokeAt(x, y, z, dt, r = 5, k = 1) { if (rnd() < dt * r && this.ve(x, z, 1.3)) { const c = 0.16 + rnd() * 0.12; this.fx.puff(x, y, z, { r: c, g: c, b: c, al: 0.55, s0: 0.9 * k, s1: 5 * k, life: 4.5, vy: 2.6, vx: 1.3, vz: -0.4 }); } },
   stepSmelter(dt) {
     const b = this.map.smelter, M = this.mats; this.smelting = false; if (b.broken || this.phase === 'intro') return; const v = this.tech.horno ? 1.6 : 1;
     // dos líneas en paralelo; cada una reparte la mena para no dejar seca a la otra
@@ -118,7 +118,7 @@ export const Industry = {
     const v = this.labSpeed(); if (!v) return; if (!this.job) this.job = this.nextJob(); const J = this.job;
     if (J && (J.t += dt * v) >= J.max) { this.job = null; if (J.k in KITS) { this.kits[J.k]++; this.total.kits++; this.emit('kit', J.k); } else this.raise(J.i); this.sfx('ready', BASE.lab.x, BASE.lab.z); }
     const S = this.study; if (S && (S.p += dt * this.sci * 0.3) >= S.pts) { this.study = null; this.tech[S.id] = 1; if (S.id === 'guardas') for (const d of this.deps) if (d.state === 'on') { d.b.maxHp *= 2; d.b.hp *= 2; this.guard(d); } this.sfx('level'); this.emit('tech', TECHS.find((t) => t.id === S.id)); }
-    if ((J || S) && rnd() < dt * 3 && this.stage.onScreen(BASE.lab.x, BASE.lab.z, 1.2)) this.fx.puff(BASE.lab.x + 1.2, 7, BASE.lab.z - 1.8, { r: 0.4, g: 0.95, b: 1, al: 0.8, s0: 0.5, s1: 1.8, life: 0.25 });
+    if ((J || S) && rnd() < dt * 3 && this.ve(BASE.lab.x, BASE.lab.z, 1.2)) this.fx.puff(BASE.lab.x + 1.2, 7, BASE.lab.z - 1.8, { r: 0.4, g: 0.95, b: 1, al: 0.8, s0: 0.5, s1: 1.8, life: 0.25 });
   },
   nextJob() {
     const p = this.want[0]; if (p !== undefined && this.has2(PIECES[p].cost)) { this.want.shift(); this.pay(PIECES[p].cost); return { k: 'pieza', i: p, t: 0, max: 55 }; }

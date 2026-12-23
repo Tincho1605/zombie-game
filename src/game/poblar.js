@@ -1,6 +1,6 @@
 // Vida del mundo grande: infectados que aparecen por manzanas al acercarte, edificios tomados, botín y luces de la ciudad.
-import { BIOMES, CITY, biomeAt } from './biomes.js'; import { AUTOPISTAS, PUEBLOS, blockAt } from './ciudad.js'; import { SECTORS, NESTS } from './map.js'; import { SEE } from '../engine/relief.js'; import { HALF, SOUTH, isDeep } from './nav.js';
-const rnd = Math.random, TAU = Math.PI * 2, hyp = Math.hypot, NEAR = 118, AWAY = 215; let H = 7; const hr = () => { H = (H * 1103515245 + 12345) & 0x7fffffff; return H / 0x7fffffff; };
+import { rnd } from './azar.js'; import { BIOMES, CITY, biomeAt } from './biomes.js'; import { AUTOPISTAS, PUEBLOS, blockAt } from './ciudad.js'; import { SECTORS, NESTS } from './map.js'; import { SEE } from '../engine/relief.js'; import { HALF, SOUTH, isDeep } from './nav.js';
+const TAU = Math.PI * 2, hyp = Math.hypot, NEAR = 118, AWAY = 215; let H = 7; const hr = () => { H = (H * 1103515245 + 12345) & 0x7fffffff; return H / 0x7fffffff; };
 
 export const Poblar = {
   initPoblar() {
@@ -18,11 +18,11 @@ export const Poblar = {
   },
   corpsePose(q) { q.dx = q.dz = 0; q.yaw = rnd() * TAU; },
   stepPoblar(dt) {
-    if ((this.cityT -= dt) > 0) return; this.cityT = 0.5; const ours = this.squads.filter((s) => !s.d.fixed && !isDeep(s.z)), cam = this.stage.target, dist = (b) => { let d = 1e9; for (const s of ours) { const e = Math.max(Math.abs(s.x - b.x), Math.abs(s.z - b.z)); if (e < d) d = e; } return d; };
+    if ((this.cityT -= dt) > 0) return; this.cityT = 0.5; const ours = this.squads.filter((s) => !s.d.fixed && !isDeep(s.z)), dist = (b) => { let d = 1e9; for (const s of ours) { const e = Math.max(Math.abs(s.x - b.x), Math.abs(s.z - b.z)); if (e < d) d = e; } return d; };
     let done = 0; for (const L of [this.blocks, this.towns, this.lairs]) for (const b of L) {
       if (L === this.lairs && (!b.done || b.nest)) continue; if (L !== this.lairs && !b.out && b.n < b.max * 0.7 && (b.t = (b.t || 0) + 0.5) > 26) { b.t = 0; b.n++; }
       const d = dist(b); if (L !== this.lairs && !b.out) { if (d < NEAR && b.n > 0 && done < 2) { this.fill(b); done++; } continue; }
-      if (d > AWAY && Math.max(Math.abs(cam.x - b.x), Math.abs(cam.z - b.z)) > AWAY) b.gone = 1;
+      if (d > AWAY && this.lejos(b.x, b.z) > AWAY - 60) b.gone = 1;
     }
     const back = new Set(); for (const q of this.zeds) if (!q.hunt && !q.dead && q.cell?.gone) { q.dead = true; back.add(q.cell); q.cell.keep = (q.cell.keep || 0) + 1; }
     for (const b of [...this.blocks, ...this.towns, ...this.lairs]) if (b.gone) { b.gone = 0; b.n = b.keep || 0; b.keep = 0; b.out = false; if (b.done !== undefined) b.done = b.n < 2; }
@@ -35,7 +35,7 @@ export const Poblar = {
   // ---------- edificios por plantas ----------
   floorFall(b, n) {
     const y = b.h + 3; for (let i = 0; i < 16 * n; i++) { const a = rnd() * TAU, u = (rnd() - 0.5) * b.w, v = (rnd() - 0.5) * b.d; this.fx.chunk(b.x + u, y, b.z + v, 0.2 + rnd() * 0.5, Math.cos(a) * 5, 2 + rnd() * 6, Math.sin(a) * 5); } for (let i = 0; i < 12; i++) this.fx.puff(b.x + (rnd() - 0.5) * b.w, y - rnd() * 2, b.z + (rnd() - 0.5) * b.d, { r: 0.62, g: 0.58, b: 0.52, al: 0.75, s0: 3, s1: 9, life: 2.6 + rnd(), vy: 1.2, vx: rnd() * 4 - 2, vz: rnd() * 4 - 2, drag: 1.4 });
-    this.fx.dust(b.x, b.z + b.d / 2 + 1, 10, 3); this.sfx('collapse', b.x, b.z, { v: 0.7 }); if (this.stage.onScreen(b.x, b.z, 1.2)) this.stage.shake += 0.35; if (b.in?.length) b.in.length = Math.min(b.in.length, b.floors + 1);
+    this.fx.dust(b.x, b.z + b.d / 2 + 1, 10, 3); this.sfx('collapse', b.x, b.z, { v: 0.7 }); if (this.ve(b.x, b.z, 1.2)) this.stage.shake += 0.35; if (b.in?.length) b.in.length = Math.min(b.in.length, b.floors + 1);
     for (const s of [...b.squads]) for (const m of [...s.members]) { m.y = b.h; if (rnd() < 0.35) this.hurtSquad(s, m, 45); } this.near(b.x, b.z, Math.max(b.w, b.d) * 0.7, (q) => { if (rnd() < 0.4) this.hitZed(q, 160, null); });
   },
   /** Descubre con el radar las rutas, los pueblos y lo importante de cada zona. */

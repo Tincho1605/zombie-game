@@ -19,7 +19,7 @@ pide('pantalla', (si) => { win.setFullScreen(si ?? !win.isFullScreen()); return 
 pide('salir', () => app.quit());
 pide('carpeta', () => shell.openPath(carpeta()));
 pide('sala', async (si) => {
-  if (!si) { const s = sala; sala = null; await s?.cierra(); return null; } if (!sala) { const { abre } = require('../servidor/sala.cjs'); try { sala = await abre(PUERTO, '0.0.0.0'); } catch { sala = await abre(0, '0.0.0.0'); } }
+  if (!si) { const s = sala; sala = null; await s?.cierra(); return null; } if (!sala) { const { abre } = require('../servidor/sala.cjs'); try { sala = await abre(PUERTO, '0.0.0.0', true); } catch { sala = await abre(0, '0.0.0.0', true); } }
   const ip = Object.values(os.networkInterfaces()).flat().filter((q) => q.family === 'IPv4' && !q.internal && !q.address.startsWith('169.254.')).map((q) => q.address); return { port: sala.port, ip, fijo: PUERTO };
 });
 

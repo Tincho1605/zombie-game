@@ -1,7 +1,7 @@
 // Modo automático: un estado mayor que agrupa escuadras en fuerzas, les da objetivos y los ejecuta por fases como en un manual de infantería:
 // punto de reunión, base de fuego, flanqueo, asalto y consolidación. Tus órdenes siempre pesan más que las suyas.
-import { HQ } from './map.js'; import { UNITS, POWERS, HQ_LEVELS } from './data.js'; import { isDeep } from './nav.js';
-const rnd = Math.random, hyp = Math.hypot, TAU = Math.PI * 2, dist = (a, b) => hyp(a.x - b.x, a.z - b.z), ok = (m) => m.st === 'ok';
+import { rnd } from './azar.js'; import { HQ } from './map.js'; import { UNITS, POWERS, HQ_LEVELS } from './data.js'; import { isDeep } from './nav.js';
+const hyp = Math.hypot, TAU = Math.PI * 2, dist = (a, b) => hyp(a.x - b.x, a.z - b.z), ok = (m) => m.st === 'ok';
 export const DOCTRINE = {
   def: { name: 'Defensiva', text: 'Dos de cada tres fuerzas guardan la base. Solo salen a lo cercano.', home: 0.68, att: 0.45, reach: 170, icon: 'shield' },
   eq: { name: 'Equilibrada', text: 'La mitad guarda la base y el resto toma sectores y escolta convoyes.', home: 0.42, att: 1, reach: 330, icon: 'flag' },
@@ -13,11 +13,11 @@ export const Mando = {
   initMando() { this.cmd = { on: false, doc: 'eq', buy: true }; this.forces = []; this.mT = 0; this.fN = 1; },
   /** Pone o quita el modo automático a unas escuadras. */
   setAuto(L, v = !L.every((s) => s.auto)) { L = L.filter((s) => !s.d.npc && !s.d.fixed); if (!L.length) return; for (const s of L) { s.auto = v; s.manT = 0; if (!v) this.release(s); } this.sfx('order', undefined, undefined, { v: 0.5 }); this.emit('auto', v, L); },
-  setCmd(on = !this.cmd.on) { this.cmd.on = on; if (!on) for (const s of this.squads) if (!s.auto) this.release(s); this.sfx(on ? 'capture' : 'order', undefined, undefined, { v: 0.5 }); this.emit('cmd', on); },
+  setCmd(on) { if (this.red) { const D = this.cmd.de ||= []; on ??= !D[this.quien]; D[this.quien] = on; this.cmd.on = D.some(Boolean); if (!on) for (const s of this.squads) if (!s.auto && s.due === this.quien) this.release(s); this.sfx(on ? 'capture' : 'order', undefined, undefined, { v: 0.5 }); return this.emit('cmd', on); } on ??= !this.cmd.on; this.cmd.on = on; if (!on) for (const s of this.squads) if (!s.auto) this.release(s); this.sfx(on ? 'capture' : 'order', undefined, undefined, { v: 0.5 }); this.emit('cmd', on); },
   release(s) { if (!s.force) return; s.force.sq = s.force.sq.filter((q) => q !== s); s.force = null; s.duty = ''; s.pace = 1; },
   /** Una orden tuya aparta a la escuadra del plan durante medio minuto. */
-  override(L) { for (const s of L) if (s.auto || this.cmd.on) { s.manT = this.t + 30; this.release(s); } },
-  eligible(s) { return s.alive && s.type !== 'logi' && !s.d.npc && !s.d.fixed && !s.d.civil && !s.d.arty && !s.d.air && !s.aboard && (s.auto || this.cmd.on) && this.t > (s.manT || 0); },
+  override(L) { for (const s of L) if (s.auto || this.enMando(s)) { s.manT = this.t + 30; this.release(s); } },
+  eligible(s) { return s.alive && s.type !== 'logi' && !s.d.npc && !s.d.fixed && !s.d.civil && !s.d.arty && !s.d.air && !s.aboard && (s.auto || this.enMando(s)) && this.t > (s.manT || 0); },
   fit(s) { return (s.veh ? s.hp / s.maxHp : s.members.reduce((n, m) => n + (ok(m) ? Math.min(1, m.hp / m.maxHp) : 0), 0) / Math.max(1, s.d.n)) * Math.min(1, 0.35 + Math.min(s.mun ?? 1, s.gas ?? 1) * 3); },
   might(F) { return F.sq.reduce((n, s) => n + (POWER[s.type] || 3) * this.fit(s) * (1 + s.rank * 0.15) * this.mod.dmg, 0); },
   /** Fuerza enemiga alrededor de un punto, en la misma unidad. */
@@ -32,7 +32,7 @@ export const Mando = {
     for (const F of this.forces) F.sq = F.sq.filter((s) => { if (this.eligible(s) && s.force === F) return true; if (s.force === F) this.release(s); return false; }); this.forces = this.forces.filter((F) => F.sq.length);
     for (const s of this.squads) if (!s.force && this.eligible(s)) { const F = this.forces.filter((f) => f.sq.length < 5 && !/asalto|fuego/.test(f.ph) && isDeep(f.x3 || 0) === isDeep(s.z) && f.sq.some((q) => dist(q, s) < 60)).sort((a, b) => a.sq.length - b.sq.length)[0]; if (F) { F.sq.push(s); s.force = F; } else { const f = { id: this.fN++, sq: [s], ph: 'reunir', t: 0, task: null, home: false }; s.force = f; this.forces.push(f); } }
     const D = DOCTRINE[this.cmd.doc]; if (this.cmd.on) { let n = 0; const tot = this.forces.length; [...this.forces].sort((a, b) => dist(a.sq[0], HQ) - dist(b.sq[0], HQ)).forEach((F) => { F.home = n < Math.round(tot * D.home) || (tot === 1 && this.cmd.doc === 'def'); if (F.home) n++; }); } else for (const F of this.forces) F.home = false; if (this.mission && !this.mission.def.base) for (const F of this.forces) F.home = false;
-    for (const F of this.forces) this.runForce(F, 0.8, D); this.autoGuns(); if (this.cmd.on && this.cmd.buy) this.autoBuy();
+    for (const F of this.forces) this.runForce(F, 0.8, D); this.autoGuns(); if (this.cmd.on && this.cmd.buy && !this.red) this.autoBuy();
   },
   runForce(F, dt, D) {
     F.t += dt; F.x = F.sq.reduce((n, s) => n + s.x, 0) / F.sq.length; F.z = F.sq.reduce((n, s) => n + s.z, 0) / F.sq.length; F.x3 = F.z; F.fit = F.sq.reduce((n, s) => n + this.fit(s), 0) / F.sq.length; F.pw = this.might(F); F.hot = F.sq.some((s) => s.foe);
@@ -99,7 +99,7 @@ export const Mando = {
   doPatrol(F, T) { if (!F.at || F.t > 18) { const a = rnd() * TAU, p = this.nav.free(T.x + Math.sin(a) * 17, T.z + Math.cos(a) * 17, 8, true), t = F.t; F.at = { x: p[0], z: p[1] }; F.t = Math.max(0.1, t > 18 ? 0.1 : t); } F.sq.forEach((s, i) => { if (this.mission && (s.goBuilding || s.cqb || s.garrison)) { s.duty = 'Vigila desde el edificio'; return; } this.go(s, F.at.x + (i % 2 ? 5 : -5), F.at.z + (i >> 1) * 5, 5); s.duty = 'Patrulla'; }); },
   // ---------- artillería y reclutas ----------
   autoGuns() {
-    this.agT = (this.agT || 0) + 1; if (this.agT % 3) return; const G = this.squads.filter((s) => s.alive && s.d.arty && (s.auto || this.cmd.on) && this.t > (s.manT || 0) && s.reload <= 0 && s.state !== 'deploy'); if (!G.length) return; const H = this.zeds.filter((q) => !q.dead && (q.hunt || q.d.bandit) && !isDeep(q.z)); if (!H.length) return;
+    this.agT = (this.agT || 0) + 1; if (this.agT % 3) return; const G = this.squads.filter((s) => s.alive && s.d.arty && (s.auto || this.enMando(s)) && this.t > (s.manT || 0) && s.reload <= 0 && s.state !== 'deploy'); if (!G.length) return; const H = this.zeds.filter((q) => !q.dead && (q.hunt || q.d.bandit) && !isDeep(q.z)); if (!H.length) return;
     for (const s of G) { const need = s.d.arty === 'missile' ? 42 : s.d.arty === 'gun' ? 6 : 13, r = s.d.blast * this.mod.blast + 4; let b = null, bn = need; for (let i = 0; i < 26; i++) { const q = H[rnd() * H.length | 0], d = dist(q, s); if (d < s.d.min || d > s.d.range || !this.explored(q.x, q.z)) continue; const n = this.count(q.x, q.z, r); if (n > bn && !this.squads.some((o) => !(o.alt > 2) && dist(o, q) < r + 5) && dist(q, HQ) > r + 13) { bn = n; b = q; } } if (b && this.fire(s, b.x + (b.dx || 0) * 3, b.z + (b.dz || 0) * 3)) return; }
   },
   autoBuy() {

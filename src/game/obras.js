@@ -1,6 +1,6 @@
 // Obras: todo lo que levanta el propio personal. Un edificio no aparece hecho: alguien va hasta el solar, trabaja, y sube por capas.
-import * as THREE from 'three'; import { mesh } from '../engine/assets.js'; import { HQ, BASE, FOOT } from './map.js'; import { Anim } from '../engine/crowd.js';
-const rnd = Math.random, TAU = Math.PI * 2, hyp = Math.hypot, H = Math.PI / 2, HQ0 = { ...HQ }, BASE0 = JSON.parse(JSON.stringify(BASE));
+import { rnd } from './azar.js'; import * as THREE from 'three'; import { mesh } from '../engine/assets.js'; import { HQ, BASE, FOOT } from './map.js'; import { Anim } from '../engine/crowd.js';
+const TAU = Math.PI * 2, hyp = Math.hypot, H = Math.PI / 2, HQ0 = { ...HQ }, BASE0 = JSON.parse(JSON.stringify(BASE));
 const turn = (a, b, k) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return a + Math.max(-k, Math.min(k, d)); };
 /** Edificios de la base. work: segundos de trabajo de una persona; uno: solo hace falta uno; s: sitio recomendado respecto al mando. */
 export const OBRAS = {
@@ -102,7 +102,7 @@ export const Obras = {
   },
   stepObras(dt) {
     this.stepFolk(dt); if (!this.obras.length) return; for (const o of [...this.obras]) {
-      o.gente = o.n; const v = Math.min(12, o.mano / Math.max(dt, 1e-4)); o.mano = 0; o.n = 0; if (v > 0) { o.p = Math.min(1, o.p + v * dt / o.work); if (o.campo) this.subeCampo(o); else this.sube(o); if (this.stage.onScreen(o.x, o.z, 1.1)) { if (rnd() < dt * v * 0.7) this.fx.dust(o.x + (rnd() - 0.5) * o.w, o.z + (rnd() - 0.5) * o.d2, 1, 0.9); if (!o.campo && rnd() < dt * v * 0.5) this.fx.muzzle(o.x + (rnd() - 0.5) * o.w, 0.8 + o.p * 3, o.z + (rnd() - 0.5) * o.d2, 0.35); } if ((o.ruido = (o.ruido || 0) - dt) <= 0) { o.ruido = 1.1 + rnd(); this.sfx(o.campo ? 'arm' : 'thud', o.x, o.z, { v: 0.35 }); } }
+      o.gente = o.n; const v = Math.min(12, o.mano / Math.max(dt, 1e-4)); o.mano = 0; o.n = 0; if (v > 0) { o.p = Math.min(1, o.p + v * dt / o.work); if (o.campo) this.subeCampo(o); else this.sube(o); if (this.ve(o.x, o.z, 1.1)) { if (rnd() < dt * v * 0.7) this.fx.dust(o.x + (rnd() - 0.5) * o.w, o.z + (rnd() - 0.5) * o.d2, 1, 0.9); if (!o.campo && rnd() < dt * v * 0.5) this.fx.muzzle(o.x + (rnd() - 0.5) * o.w, 0.8 + o.p * 3, o.z + (rnd() - 0.5) * o.d2, 0.35); } if ((o.ruido = (o.ruido || 0) - dt) <= 0) { o.ruido = 1.1 + rnd(); this.sfx(o.campo ? 'arm' : 'thud', o.x, o.z, { v: 0.35 }); } }
       if (o.p >= 1) o.campo ? this.acabaCampo(o) : this.acaba(o);
     }
   },

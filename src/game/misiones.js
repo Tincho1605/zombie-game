@@ -1,5 +1,5 @@
 // La historia de Horda Cero: cinco campañas y doce misiones sobre el mismo mundo.
-import { Obj as O, tramo, ROUTES, ours } from './historia.js'; import { HQ } from './map.js';
+import { rnd } from './azar.js'; import { Obj as O, tramo, ROUTES, ours } from './historia.js'; import { HQ } from './map.js';
 const IB = 'Coronel Ibarra', VE = 'Dra. Vera Salas', RI = 'Sargento Rivas', DA = 'Sargento Dávila', CU = 'El Cuervo', hyp = Math.hypot;
 export const CAMPAIGNS = [
   { id: 'zona', name: 'Zona Cero', text: 'La última noche de la ciudad y la primera de la base.', icon: 'flag' }, { id: 'ciudad', name: 'Ciudad muerta', text: 'De vuelta a las calles, a por el secreto de Renacer.', icon: 'hq' }, { id: 'tierra', name: 'Bajo tierra', text: 'Los que abandonaste cavaron su propio ejército.', icon: 'pick' }, { id: 'hielo', name: 'Hielo negro', text: 'Al norte, donde empezó todo.', icon: 'snow' }, { id: 'aurora', name: 'Aurora', text: 'Un cohete, una noche y todos los muertos del mundo.', icon: 'star' },
@@ -23,7 +23,7 @@ export const MISSIONS = [
     brief: 'La base tiene muros, un lanzamisiles y casi nada más. Toma el Mercado para tener comida y detén las dos primeras hordas.', tip: 'Recluta con las tarjetas de abajo. La ametralladora rinde más quieta.',
     troops: ['tel', 'rifle', 'mg', 'technical', 'medic'], stars: [0.2, 420],
     intro: [[HQ.x, HQ.z, 34, 3.6, 'Dos meses después.'], [61, 27, 32, 3.6, 'Los muertos ya saben dónde estás.']],
-    objs: () => [O.bajas('Rompe la horda de la avenida con el misil', 34, { see: true, at: { x: 61, z: 27 }, r: 18, say: [[IB, 'Tiene un misil cargado y una avenida llena. Ya sabe qué hacer.']], spawn: [(g) => { for (let i = 0; i < 60; i++) { const a = Math.random() * 6.28, d = Math.sqrt(Math.random()) * 14, p = g.nav.free(61 + Math.cos(a) * d * 0.8, 27 + Math.sin(a) * d, 5); g.zed(['man', 'woman', 'runner'][i % 3], p[0], p[1], false); } }] }),
+    objs: () => [O.bajas('Rompe la horda de la avenida con el misil', 34, { see: true, at: { x: 61, z: 27 }, r: 18, say: [[IB, 'Tiene un misil cargado y una avenida llena. Ya sabe qué hacer.']], spawn: [(g) => { for (let i = 0; i < 60; i++) { const a = rnd() * 6.28, d = Math.sqrt(rnd()) * 14, p = g.nav.free(61 + Math.cos(a) * d * 0.8, 27 + Math.sin(a) * d, 5); g.zed(['man', 'woman', 'runner'][i % 3], p[0], p[1], false); } }] }),
       O.sector('Toma el Mercado', 'mercado', { say: [[VE, 'Hay comida enlatada en el mercado. Sin eso no pasamos la semana.']] }), O.oleadas('Detén dos hordas', 2, { first: 40, say: [[IB, 'Dos nidos se han despertado. Refuerce la base y apunte al norte.']] })],
     outro: [[VE, 'Resistimos. Ahora necesito volver a la ciudad… al hospital donde lo inventaron.']] },
   { id: 'azoteas', camp: 'ciudad', name: 'Azotea por azotea', place: 'Ciudad · barrio oeste', at: [780, -54], yaw: 1.57, hour: 40, icon: 'nvg',
@@ -72,7 +72,7 @@ export const MISSIONS = [
     brief: 'El primer nido, el más viejo. Los túneles de Dávila te acercan; el resto es acero, fuego y artillería.', tip: 'Tienes morteros (Z) y bombardeo (X). Úsalos sobre el nido y sobre los grupos.',
     troops: [['tank', 1], ['bradley', 1], ['rifle', 1], 'at', 'gren', 'flame', 'medic', 'paladin'], stars: [0.2, 240], quiet: [[-60, -440, 40]], setup: (g) => { const n = g.nests[5]; n.hp = n.maxHp *= 3; },
     intro: [[-150, -490, 36, 4.2, 'Cien mil años bajo el hielo.'], [-60, -440, 28, 3.2, 'Ya ha dormido bastante.']],
-    objs: () => [O.nido('Destruye a la madre de hielo', 5, { say: [[CU, 'Mis hombres han cerrado los túneles del oeste. No le vendrán por la espalda.'], [VE, 'Apunten a la base. Necesito un trozo entero.', 7]], spawn: [(g) => { const f = () => { if (g.over || !g.nests[5].alive) return; g.pack(-150 + (Math.random() - 0.5) * 60, -520, 16 + g.mission.t / 16); g.after(17, f); }; g.after(10, f); }] })],
+    objs: () => [O.nido('Destruye a la madre de hielo', 5, { say: [[CU, 'Mis hombres han cerrado los túneles del oeste. No le vendrán por la espalda.'], [VE, 'Apunten a la base. Necesito un trozo entero.', 7]], spawn: [(g) => { const f = () => { if (g.over || !g.nests[5].alive) return; g.pack(-150 + (rnd() - 0.5) * 60, -520, 16 + g.mission.t / 16); g.after(17, f); }; g.after(10, f); }] })],
     outro: [[VE, 'Muestra conseguida. Con las otras tres ya podemos cargar el Aurora.']] },
   { id: 'aurora', camp: 'aurora', name: 'Cuenta atrás', place: 'Base Cero · plataforma del Aurora', at: [100, 128], yaw: 0, hour: 116, wave: 9, base: true, supply: 1400, own: ['mercado', 'hospital', 'cuartel', 'deposito', 'radio'], icon: 'star',
     brief: 'El Aurora está en la plataforma con el antígeno dentro. La Raíz lo sabe. Todos los muertos del mundo caminan hacia aquí. Prepárate y aguanta la cuenta atrás.', tip: 'Tienes un minuto y medio para fortificar. K activa el mando automático de toda la tropa.',

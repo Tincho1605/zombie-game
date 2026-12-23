@@ -1,7 +1,7 @@
 // Mundo abierto: niebla de exploración, reservas de la base, convoyes del cuartel y bandidos.
-import * as THREE from 'three';
+import { rnd } from './azar.js'; import * as THREE from 'three';
 import { mesh } from '../engine/assets.js'; import { Anim } from '../engine/crowd.js'; import { HALF } from './nav.js'; import { HQ, FORT, CAMPS, ROUTES } from './map.js'; import { BANDITS, STOCK } from './data.js';
-const rnd = Math.random, TAU = Math.PI * 2, pick = (a) => a[rnd() * a.length | 0], hyp = Math.hypot, EC = 8, E = HALF * 2 / EC;
+const TAU = Math.PI * 2, pick = (a) => a[rnd() * a.length | 0], hyp = Math.hypot, EC = 8, E = HALF * 2 / EC;
 const turn = (a, b, k) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return a + Math.max(-k, Math.min(k, d)); };
 const DROP = { x: 122, z: 95 };   // muelle de descarga, junto a la base
 
@@ -48,7 +48,7 @@ export const Frontier = {
       s.done = true; s.pace = 1; if (s.type === 'truck') { C.inn++; const before = this.stock; this.stock = Math.min(100, this.stock + STOCK.truck); this.supply += STOCK.supply; this.addXp(8); this.sfx('crate', s.x, s.z); this.emit('float', s.x, s.z, `+${STOCK.supply}`); this.emit('delivery', C, Math.round(this.stock - before)); }
       s.path = [{ x: DROP.x + 14, z: DROP.z + 4 }, ...[...C.pts].reverse().slice(1).map(([x, z]) => ({ x: x + 4, z }))]; s.state = 'move';
     }
-    for (const s of C.cars) if (s.alive && s.done && (!s.path.length || (hyp(s.x - HQ.x, s.z - HQ.z) > 66 && !this.stage.onScreen(s.x, s.z, 1.2)))) { s.alive = false; this.squads.splice(this.squads.indexOf(s), 1); this.scene.remove(s.obj); }
+    for (const s of C.cars) if (s.alive && s.done && (!s.path.length || (hyp(s.x - HQ.x, s.z - HQ.z) > 66 && !this.ve(s.x, s.z, 1.2)))) { s.alive = false; this.squads.splice(this.squads.indexOf(s), 1); this.scene.remove(s.obj); }
     C.lost = C.cars.filter((s) => s.type === 'truck' && !s.alive && !s.done).length;
     if (!C.over && C.inn + C.lost >= C.trucks) { C.over = true; if (C.inn) this.delivered++; this.convoyCd = C.inn ? STOCK.cooldown : 32; this.emit('convoyEnd', C); }
     if (C.over && !C.cars.some((s) => s.alive)) this.convoy = null;
@@ -105,12 +105,12 @@ export const Frontier = {
   banditRocket(q, x, z, air) { const D = hyp(x - q.x, z - q.z), X = x + (rnd() - 0.5) * 5, Z = z + (rnd() - 0.5) * 5; this.proj.push({ kind: 'rpg', sx: q.x, sz: q.z, x: q.x, y: 1.9 + q.y, y0: 1.9 + q.y, z: q.z, tx: X, tz: Z, t: 0, T: 0.2 + D / 42, ...(air ? { air, y1: air.alt } : {}) }); this.sfx('rocket', q.x, q.z, { v: 0.6 }); this.fx.muzzle(q.x, q.y + 1.9, q.z, 2); for (let i = 0; i < 3; i++) this.fx.puff(q.x - (x - q.x) / D * 1.5, 1.6, q.z - (z - q.z) / D * 1.5, { s0: 0.8, s1: 3, life: 1, al: 0.6 }); this.noise(q.x, q.z, 40); },
   /** Blindaje según el lado: el frente aguanta, la trasera no. Los blindados giran hacia quien les dispara. */
   plate(s, f, aimed) {
-    if (!s.d.armor) return 1; const c = Math.cos(Math.atan2(f.x - s.x, f.z - s.z) - s.yaw), k = c > 0.6 ? 0.6 : c < -0.5 ? 1.6 : 1.1; if (aimed) { s.face = { x: f.x, z: f.z, t: this.t + 7, hit: true, back: s.face?.back || 0 }; if (!s.d.npc && this.stage.onScreen(s.x, s.z)) this.emit('float', s.x, s.z, k < 1 ? 'FRENTE' : k > 1.3 ? 'TRASERA' : 'COSTADO', k < 1 ? '#9bd84f' : '#ff8a6b'); } return k;
+    if (!s.d.armor) return 1; const c = Math.cos(Math.atan2(f.x - s.x, f.z - s.z) - s.yaw), k = c > 0.6 ? 0.6 : c < -0.5 ? 1.6 : 1.1; if (aimed) { s.face = { x: f.x, z: f.z, t: this.t + 7, hit: true, back: s.face?.back || 0 }; if (!s.d.npc && this.ve(s.x, s.z)) this.emit('float', s.x, s.z, k < 1 ? 'FRENTE' : k > 1.3 ? 'TRASERA' : 'COSTADO', k < 1 ? '#9bd84f' : '#ff8a6b'); } return k;
   },
   /** Impacto enemigo: a los nuestros, a la base y a los zombis; no hiere a otros bandidos. */
   enemyBlast(x, z, r, dmg, from) {
     for (const s of [...this.squads]) { if (s.garrison || s.alt > 3) continue; if (s.veh) { const d = hyp(s.x - x, s.z - z); if (d < r + s.d.radius) this.hurtSquad(s, null, dmg * (1 - d / (r + s.d.radius) * 0.6) * this.plate(s, from || { x, z }, !!from)); } else for (const m of [...s.members]) { const d = hyp(m.x - x, m.z - z); if (d < r) this.hurtSquad(s, m, dmg * 0.42 * (1 - d / r * 0.7)); } }
-    for (const b of this.map.buildings) if (b.alive && this.rectDist(b, x, z) < r * 0.6) { if (b === this.hq) this.hurtHQ(dmg * 0.8, { x, z }); else if (b.type !== 'shack' && b.type !== 'watchtower') this.damageBuilding(b, dmg * 1.4, { x, z, y: 1.2 + rnd() * Math.min(9, (b.h || 3) * 0.7), r: r * 1.8 }); } this.near(x, z, r, (o) => { if (!o.d.bandit) this.hitZed(o, dmg, null); }); this.fx.medium(x, z, 0.5); this.ground.scorch(x, z, r * 0.8, 0.7); this.sfx('boom', x, z, { v: 0.7 }); if (this.stage.onScreen(x, z)) this.stage.shake += 0.1; this.noise(x, z, 34);
+    for (const b of this.map.buildings) if (b.alive && this.rectDist(b, x, z) < r * 0.6) { if (b === this.hq) this.hurtHQ(dmg * 0.8, { x, z }); else if (b.type !== 'shack' && b.type !== 'watchtower') this.damageBuilding(b, dmg * 1.4, { x, z, y: 1.2 + rnd() * Math.min(9, (b.h || 3) * 0.7), r: r * 1.8 }); } this.near(x, z, r, (o) => { if (!o.d.bandit) this.hitZed(o, dmg, null); }); this.fx.medium(x, z, 0.5); this.ground.scorch(x, z, r * 0.8, 0.7); this.sfx('boom', x, z, { v: 0.7 }); if (this.ve(x, z)) this.stage.shake += 0.1; this.noise(x, z, 34);
   },
   stepRaider(q, dt, tx, tz) {
     const D = hyp(tx - q.x, tz - q.z), T = q.tgt, n = this.nav; q.rp = (q.rp || 0) - dt; if (T && T.D < 24) { q.orb = (q.orb ?? rnd() * 6) + dt * 0.35; tx = T.x + Math.cos(q.orb) * 17; tz = T.z + Math.sin(q.orb) * 17; } if (q.rp <= 0) { q.rp = 1.6 + rnd(); q.path = D > 4 || T ? n.path(q.x, q.z, tx, tz, true) : []; }

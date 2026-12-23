@@ -1,7 +1,7 @@
 // Fortificación de campaña: trincheras que abren el suelo, alambradas, sacos, gaviones, erizos, fosos, nidos y bengalas.
 // Medidas y criterios de manuales públicos: trazado en zigzag para que ni una ráfaga de enfilada ni una explosión recorran la zanja, parapeto hacia el enemigo y alambre fuera del alcance de una granada.
-import { mesh } from '../engine/assets.js'; import { CELL, N } from './nav.js'; import { HQ, BASE } from './map.js'; import { OBRAS } from './obras.js'; import { UNITS } from './data.js';
-const rnd = Math.random, TAU = Math.PI * 2, H = Math.PI / 2, hyp = Math.hypot, HONDO = 1.37, cel = (v) => Math.floor(v / CELL) * CELL + CELL / 2;
+import { rnd } from './azar.js'; import { mesh } from '../engine/assets.js'; import { CELL, N } from './nav.js'; import { HQ, BASE } from './map.js'; import { OBRAS } from './obras.js'; import { UNITS } from './data.js';
+const TAU = Math.PI * 2, H = Math.PI / 2, hyp = Math.hypot, HONDO = 1.37, cel = (v) => Math.floor(v / CELL) * CELL + CELL / 2;
 export const ZANJA = 1, ALAMBRE = 2, FOSO = 3, ERIZO = 4;
 Object.assign(OBRAS, {
   zanja: { name: 'Trinchera', icon: 'dig', cost: 3, work: 3.2, campo: true, linea: true, paso: 2, max: 60, acto: 'Cava la trinchera', desc: 'Arrastra para trazarla. La tropa dentro queda cubierta casi por completo; lo que cae en ella tarda en salir. Los tramos largos se quiebran solos.', nota: '3 por tramo de 2 m' },

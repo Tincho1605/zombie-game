@@ -1,7 +1,7 @@
 // La plaga aprende: observa cómo, dónde y a manos de quién mueren los suyos y cambia su manera de atacar en la horda siguiente.
 // No mejora sus números: cambia rutas, separación, ángulos, presas y paciencia. Lo que se deja de usar contra ella, lo olvida.
-import { HQ } from './map.js'; import { HALF, N } from './nav.js';
-const rnd = Math.random, hyp = Math.hypot, TAU = Math.PI * 2, H = 8, HN = Math.ceil(HALF * 2 / H), hc = (v) => Math.max(0, Math.min(HN - 1, (v + HALF) / H | 0));
+import { rnd } from './azar.js'; import { HQ } from './map.js'; import { HALF, N } from './nav.js';
+const hyp = Math.hypot, TAU = Math.PI * 2, H = 8, HN = Math.ceil(HALF * 2 / H), hc = (v) => Math.max(0, Math.min(HN - 1, (v + HALF) / H | 0));
 /** Rasgos que puede desarrollar: qué hace en cada nivel y cómo se le responde. */
 export const RASGOS = {
   ruta: { name: 'Recuerda el camino', icon: 'move', text: ['Rodea los lugares donde murieron más', 'Da rodeos largos para no pisar una zona de muerte', 'Busca siempre el hueco que no cubres'], util: 'Cambia de sitio tus armas o deja un paso «abierto» que sea una trampa.' },

@@ -1,14 +1,14 @@
 // Cuerpos: heridas, miembros arrancados, derribos y zombis que salen de debajo de la tierra.
-import { CUTS, jointAt } from '../engine/crowd.js'; import { Pool } from '../engine/assets.js'; import { HQ } from './map.js'; import { HALF } from './nav.js';
-const rnd = Math.random, TAU = Math.PI * 2, hyp = Math.hypot, pick = (a) => a[rnd() * a.length | 0];
+import { rnd } from './azar.js'; import { CUTS, jointAt } from '../engine/crowd.js'; import { Pool } from '../engine/assets.js'; import { HQ } from './map.js'; import { HALF } from './nav.js';
+const TAU = Math.PI * 2, hyp = Math.hypot, pick = (a) => a[rnd() * a.length | 0];
 const ARMS = ['armL', 'armR', 'foreL', 'foreR'], LEGS = ['legL', 'legR', 'shinL', 'shinR'], ALL = [...ARMS, ...LEGS, 'head'], MOUNDS = 150;
 export const Gore = {
-  initGore() { this.gibs = []; this.burrows = []; this.gibMax = { low: 70, mid: 130 }[this.stage.q] || 190; const P = this.moundPool = new Pool(this.scene, 'mound', MOUNDS); for (let i = 0; i < MOUNDS; i++) P.hide(i); P.trim(-1); this.mounds = Array.from({ length: MOUNDS }, () => null); this.mi = 0; this.ambushT = 70; },
+  initGore() { this.gibs = []; this.burrows = []; this.gibMax = { low: 70, mid: 130 }[this.cal] || 190; const P = this.moundPool = new Pool(this.scene, 'mound', MOUNDS); for (let i = 0; i < MOUNDS; i++) P.hide(i); P.trim(-1); this.mounds = Array.from({ length: MOUNDS }, () => null); this.mi = 0; this.ambushT = 70; },
 
   // ---------- heridas ----------
   /** Arranca una parte del cuerpo; si se ve, sale volando el trozo. */
   sever(q, cut, vx = 0, vz = 0, vy = 4) {
-    const c = CUTS[cut], had = c.m & ~q.mask; if (!had || q.d.bandit) return false; q.mask |= c.m; if (!this.stage.onScreen(q.x, q.z, 1.2)) return true;
+    const c = CUTS[cut], had = c.m & ~q.mask; if (!had || q.d.bandit) return false; q.mask |= c.m; if (!this.ve(q.x, q.z, 1.2)) return true;
     const [x, y, z] = jointAt(q.d.ch, q.an, c.b, q.x, q.y, q.z, q.yaw, q.s), k = q.char ? 0.28 : 1; this.fx.gush(x, y, z, vx, vz, q.d.heavy ? 1.7 : 1);
     if (this.gibs.length >= this.gibMax) { const o = this.gibs.find((g) => g.rest); if (!o) return true; this.gibs.splice(this.gibs.indexOf(o), 1); }
     this.gibs.push({ ch: q.d.ch, an: { fa: q.an.fa, fb: q.an.fa, mix: 0 }, m: had, b: c.b + 1, x, y: Math.max(0.2, y), z, vx: vx * 0.8 + (rnd() - 0.5) * 4, vy: vy * (0.6 + rnd() * 0.8), vz: vz * 0.8 + (rnd() - 0.5) * 4, yaw: q.yaw, s: q.s, r: q.r * k, g: q.g * k, bl: q.b * k, seed: q.seed, spin: 0, w: (rnd() - 0.5) * 18, t: 0, d: 0, heavy: q.d.heavy }); return true;
@@ -49,7 +49,7 @@ export const Gore = {
   stepMounds(dt) { let last = -1; for (let i = 0; i < MOUNDS; i++) { const m = this.mounds[i]; if (!m) continue; last = i; const was = m.t; m.t += dt; if (m.t < 0.5) this.moundPool.set(i, m.x, -0.25 * (1 - m.t * 2), m.z, m.ry, m.s * (0.4 + m.t * 1.2)); else if (was < 0.5) this.moundPool.set(i, m.x, 0, m.z, m.ry, m.s); else if (m.t > 70) { this.moundPool.set(i, m.x, -(m.t - 70) * 0.14, m.z, m.ry, m.s); if (m.t > 74) { this.moundPool.hide(i); this.mounds[i] = null; } } } this.moundPool.trim(last); },
   /** Un zombi se abre paso hasta la superficie justo aquí. */
   emerge(type, x, z, o = {}) {
-    const q = this.zed(type, x, z); if (!q) return null; const see = this.stage.onScreen(x, z, 1.1); q.an.play(q.an.c.rise ? 'rise' : 'idle', true); q.an.blend = 1; q.an.speed = 0.9 + rnd() * 0.4; q.an.step(0); q.busy = q.an.cur.dur / q.an.speed; q.rising = 1; if (o.siege) q.siege = true;
+    const q = this.zed(type, x, z); if (!q) return null; const see = this.ve(x, z, 1.1); q.an.play(q.an.c.rise ? 'rise' : 'idle', true); q.an.blend = 1; q.an.speed = 0.9 + rnd() * 0.4; q.an.step(0); q.busy = q.an.cur.dur / q.an.speed; q.rising = 1; if (o.siege) q.siege = true;
     if (see) { this.mound(x, z, (q.d.heavy ? 2.4 : 1.15) * (0.85 + rnd() * 0.3)); this.fx.dirt(x, z, q.d.heavy ? 2.2 : 1); this.sfx('dig', x, z); } return q;
   },
   /** Madriguera: la tierra tiembla unos segundos y luego salen `n` zombis. */
@@ -69,7 +69,7 @@ export const Gore = {
   stepBurrows(dt) {
     this.stepAmbush(dt); this.stepMounds(dt); if (!this.burrows.length) return;
     this.burrows = this.burrows.filter((b) => {
-      const see = this.stage.onScreen(b.x, b.z, 1.2); b.t -= dt; b.cd -= dt;
+      const see = this.ve(b.x, b.z, 1.2); b.t -= dt; b.cd -= dt;
       if (b.t > 0) { const k = 1 - b.t / b.max; if (see) { this.stage.shake = Math.max(this.stage.shake, 0.05 + k * 0.16); if (b.cd <= 0) { b.cd = 0.11 - k * 0.05; const a = rnd() * TAU, d = Math.sqrt(rnd()) * b.r * (0.4 + k * 0.6), x = b.x + Math.cos(a) * d, z = b.z + Math.sin(a) * d; this.fx.dirt(x, z, 0.25 + k * 0.35); if (rnd() < 0.12) this.mound(x, z, 0.4 + k * 0.4); } } if ((b.s = (b.s || 0) - dt) <= 0) { b.s = 1.9; this.sfx('rumble', b.x, b.z, { v: 0.6 + k * 0.4 }); } return true; }
       if (!b.out) { b.out = true; this.ground.crater(b.x, b.z, b.r * 0.55); if (see) { this.fx.dirt(b.x, b.z, 2.6); this.stage.shake += 0.35; } this.sfx('burst', b.x, b.z, { far: true }); this.noise(b.x, b.z, 18); if (b.brute) this.emerge('brute', b.x, b.z, b); }
       if (b.n > 0 && b.cd <= 0) { b.cd = 0.09 + rnd() * 0.16; const a = rnd() * TAU, d = Math.sqrt(rnd()) * b.r, x = b.x + Math.cos(a) * d, z = b.z + Math.sin(a) * d; b.n--; if (!this.nav.isBlocked(x, z)) this.emerge(pick(this.mix(this.biome(x, z))), x, z, b); } return b.n > 0;

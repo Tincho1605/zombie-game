@@ -73,20 +73,20 @@ export class Nav {
   /** Encarga un campo de flujo nuevo; el anterior sigue en uso hasta que el nuevo está completo. */
   request(name, src) { if (src.length) { this.jobs = this.jobs.filter((j) => j.name !== name); this.jobs.push({ name, src }); } }
   /** Avanza el cálculo pendiente durante unos milisegundos (Dijkstra multiorigen por cubos). */
-  work(ms = 2) {
-    const end = performance.now() + ms; let J = this.job, B = this.buckets;
+  work(ms = 2, cupo = 0) { // con cupo, se cuentan casillas en vez de tiempo: así avanza igual en todos los equipos
+    if (this.firme && !cupo) cupo = 1e12; const end = cupo ? 0 : performance.now() + ms; let van = 0; let J = this.job, B = this.buckets;
     for (;;) {
       if (!J) { const n = this.jobs.shift(); if (!n) return; J = this.job = { name: n.name, F: this.spare.fill(FAR), d: Infinity, count: 0, q: 0 }; for (const s of n.src) { const c = Math.max(0, s.cost | 0); if (c < J.F[s.i]) { J.F[s.i] = c; B[c & 255].push(s.i); J.count++; if (c < J.d) J.d = c; } } }
       const { F } = J, { block, near, pena } = this; let guard = 0;
       while (J.count > 0) {
         const d = J.d, L = B[d & 255];
         for (; J.q < L.length; J.q++) {
-          if ((++guard & 255) === 0 && performance.now() > end) return; const i = L[J.q]; J.count--; if (F[i] !== d) continue; const c = i % N, r = (i / N) | 0;
+          if (cupo ? ++van > cupo : (++guard & 255) === 0 && performance.now() > end) return; const i = L[J.q]; J.count--; if (F[i] !== d) continue; const c = i % N, r = (i / N) | 0;
           for (let q = 0; q < 8; q++) { const u = c + D8[q][0], v = r + D8[q][1]; if (u < 0 || v < 0 || u >= N || v >= N) continue; const j = i + OFF[q], k = block[j]; if (k === 1 || (q > 3 && (block[r * N + u] || block[v * N + c]))) continue; const n = d + D8[q][2] + (k === 2 ? 110 : 0) + near[j] * 5 + pena[j]; if (n < F[j] && n < LIM) { F[j] = n; B[n & 255].push(j); J.count++; } }
         }
         L.length = 0; J.q = 0; J.d++;
       }
-      for (const b of B) b.length = 0; this.spare = this[J.name]; this[J.name] = F; this.job = J = null; if (performance.now() > end) return;
+      for (const b of B) b.length = 0; this.spare = this[J.name]; this[J.name] = F; this.job = J = null; if (!cupo && performance.now() > end) return;
     }
   }
 }

@@ -1,6 +1,6 @@
 // Erosión: el tiempo también destruye. La ciudad se agrieta, se cubre de hierba, suelta cornisas y, cuando un edificio ya no puede más, cruje y se cae.
-import { VE } from '../engine/vejez.js'; import { biomeAt } from './biomes.js';
-const rnd = Math.random, TAU = Math.PI * 2, hyp = Math.hypot, azar = (n) => { let h = Math.imul(n ^ 0x5bd1e995, 1540483477); h = Math.imul(h ^ (h >>> 15), 1540483477); return ((h ^ (h >>> 13)) >>> 0) / 4294967296; };
+import { rnd } from './azar.js'; import { VE } from '../engine/vejez.js'; import { biomeAt } from './biomes.js';
+const TAU = Math.PI * 2, hyp = Math.hypot, azar = (n) => { let h = Math.imul(n ^ 0x5bd1e995, 1540483477); h = Math.imul(h ^ (h >>> 15), 1540483477); return ((h ^ (h >>> 13)) >>> 0) / 4294967296; };
 /** La humedad pudre, el hielo abre las grietas y el aire seco conserva. */
 const CLIMA = { selva: 1.35, nieve: 1.18, valle: 1.05, ciudad: 1, desierto: 0.82 };
 /** Edades (en unidades de vejez) desde las que un edificio suelta piezas y desde las que puede caer. */
@@ -22,18 +22,18 @@ export const Erosion = {
     for (const q of [...this.crujen]) this.stepCruje(q, dt);
     if ((this.gastaT -= dt) > 0) return; this.gastaT = 1.1; if (!this.vivos || (this.vivosT -= 1) <= 0) { this.vivosT = 40; this.vivos = this.map.buildings.filter((b) => b.alive && (b.tower || b.w * b.d > 30) && !['shack', 'hut', 'miltent', 'tent'].includes(b.type)); } const L = this.vivos; if (!L.length) return;
     // de cuando en cuando una pieza; si hay algo viejo a la vista, tiene preferencia para que se note
-    for (let i = 0; i < 14; i++) { const b = L[rnd() * L.length | 0]; if (!b.alive || this.cuidado(b)) continue; const e = this.desgaste(b); if (e < FASE.suelta) continue; const cerca = this.stage.onScreen(b.x, b.z, 1.2); if (e >= FASE.cae && this.caducos && (this.caeT -= 1.1) <= 0 && !b.cruje) { this.cruje(b); this.caeT = 26 + rnd() * 40 / Math.max(0.6, this.vejez); return; } if ((cerca || i > 10) && (b.R || this.rotos.length < 90) && rnd() < 0.12 + (e - FASE.suelta)) { this.descascara(b, cerca ? 1 + (rnd() * 2 | 0) : 3); return; } }
+    for (let i = 0; i < 14; i++) { const b = L[rnd() * L.length | 0]; if (!b.alive || this.cuidado(b)) continue; const e = this.desgaste(b); if (e < FASE.suelta) continue; const cerca = this.ve(b.x, b.z, 1.2); if (e >= FASE.cae && this.caducos && (this.caeT -= 1.1) <= 0 && !b.cruje) { this.cruje(b); this.caeT = 26 + rnd() * 40 / Math.max(0.6, this.vejez); return; } if ((cerca || i > 10) && (b.R || this.rotos.length < 90) && rnd() < 0.12 + (e - FASE.suelta)) { this.descascara(b, cerca ? 1 + (rnd() * 2 | 0) : 3); return; } }
   },
   /** Se desprende un trozo de cornisa o de esquina: arriba y por fuera, que es donde trabaja el agua. */
   descascara(b, n = 1) {
-    const R = this.ruina(b), a = rnd() * TAU, x = Math.cos(a) * R.M.W * 0.5, z = Math.sin(a) * R.M.D * 0.5, y = b.h * (0.55 + rnd() * 0.45); const k = this.muerde(R, x, y, z, Math.max(1, Math.round(n * (1.5 + rnd() * 2.5))), 0.6, true); if (!k) return; R.rev = Math.max(R.rev, 0.1); const [wx, wz] = this.aMundo(R, x, z); if (!this.stage.onScreen(wx, wz, 1.2)) return;
+    const R = this.ruina(b), a = rnd() * TAU, x = Math.cos(a) * R.M.W * 0.5, z = Math.sin(a) * R.M.D * 0.5, y = b.h * (0.55 + rnd() * 0.45); const k = this.muerde(R, x, y, z, Math.max(1, Math.round(n * (1.5 + rnd() * 2.5))), 0.6, true); if (!k) return; R.rev = Math.max(R.rev, 0.1); const [wx, wz] = this.aMundo(R, x, z); if (!this.ve(wx, wz, 1.2)) return;
     this.sfx('crumble', wx, wz, { v: 0.6 }); for (const s of this.squads) if (!s.garrison && !s.veh && !(s.alt > 1) && hyp(s.x - wx, s.z - wz) < 2.6 && rnd() < 0.5) { const m = s.members[rnd() * s.members.length | 0]; if (m) this.hurtSquad(s, m, 22); } for (const q of this.zeds) if (!q.dead && Math.abs(q.x - wx) < 1.8 && Math.abs(q.z - wz) < 1.8) this.hitZed(q, 60, null); this.noise?.(wx, wz, 14);
   },
   /** Aviso antes del derrumbe: gemidos de hierro, polvo por las juntas y cascotes. Da tiempo a salir. */
   cruje(b) { if (b.cruje) return; b.cruje = true; const q = { b, t: AVISO + rnd() * 4, p: 0 }; this.crujen.push(q); this.emit('cruje', b, this.squads.some((s) => !s.d.npc && hyp(s.x - b.x, s.z - b.z) < Math.max(b.w, b.d) * 0.5 + 14)); },
   stepCruje(q, dt) {
     const b = q.b, fin = () => { b.cruje = false; this.crujen.splice(this.crujen.indexOf(q), 1); }; if (!b.alive) return fin(); q.t -= dt; if (this.cuidado(b)) { b.eroQ *= 0.6; this.emit('apuntalado', b); return fin(); }
-    const ve = this.stage.onScreen(b.x, b.z, 1.3); if ((q.p -= dt) <= 0) { q.p = 0.35 + rnd() * 0.5; if (ve) { const a = rnd() * TAU, x = b.x + Math.cos(a) * b.w * 0.5, z = b.z + Math.sin(a) * b.d * 0.5; this.polvo(x, b.h * (0.3 + rnd() * 0.7), z, 2, 0.9 + rnd() * 0.5, this.ruina(b)); this.sfx(rnd() < 0.3 ? 'rumble' : 'crumble', b.x, b.z, { v: 0.5 }); if (rnd() < 0.4) this.descascara(b, 1); } }
+    const ve = this.ve(b.x, b.z, 1.3); if ((q.p -= dt) <= 0) { q.p = 0.35 + rnd() * 0.5; if (ve) { const a = rnd() * TAU, x = b.x + Math.cos(a) * b.w * 0.5, z = b.z + Math.sin(a) * b.d * 0.5; this.polvo(x, b.h * (0.3 + rnd() * 0.7), z, 2, 0.9 + rnd() * 0.5, this.ruina(b)); this.sfx(rnd() < 0.3 ? 'rumble' : 'crumble', b.x, b.z, { v: 0.5 }); if (rnd() < 0.4) this.descascara(b, 1); } }
     if (q.t <= 0) { fin(); if (ve || this.squads.some((s) => hyp(s.x - b.x, s.z - b.z) < 60)) { const R = this.ruina(b); if (rnd() < 0.6 && b.h > 7) { R.v = 1.2; this.muerde(R, (rnd() - 0.5) * R.M.W, 1, (rnd() < 0.5 ? -1 : 1) * R.M.D * 0.5, R.M.cap[1] * 0.7 | 0, 2, true); this.desploma(R); } else this.desploma(R); this.sfx('collapse', b.x, b.z, { far: true }); this.noise?.(b.x, b.z, 70); } else this.arrasa(b); this.emit('viejo', b); }
   },
   /** Hierba y arbustos que irán brotando: su sitio está decidido desde el principio y cada uno sale a su hora. */

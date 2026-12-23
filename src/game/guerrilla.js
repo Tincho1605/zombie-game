@@ -1,6 +1,6 @@
 // Guerrilla: bandidos que se cubren, flanquean, golpean y se retiran; explosivos improvisados, drones, mortero casero y redes de túneles.
-import * as THREE from 'three'; import { mesh } from '../engine/assets.js'; import { isDeep, SOUTH } from './nav.js'; import { HQ, ROUTES } from './map.js'; import { AUTOPISTAS } from './ciudad.js'; import { NETS, digNet } from './tunel.js';
-const rnd = Math.random, TAU = Math.PI * 2, hyp = Math.hypot, pick = (a) => a[rnd() * a.length | 0], cl = (v) => Math.max(0, Math.min(1, v));
+import { rnd } from './azar.js'; import * as THREE from 'three'; import { mesh } from '../engine/assets.js'; import { isDeep, SOUTH } from './nav.js'; import { HQ, ROUTES } from './map.js'; import { AUTOPISTAS } from './ciudad.js'; import { NETS, digNet } from './tunel.js';
+const TAU = Math.PI * 2, hyp = Math.hypot, pick = (a) => a[rnd() * a.length | 0], cl = (v) => Math.max(0, Math.min(1, v));
 const turn = (a, b, k) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return a + Math.max(-k, Math.min(k, d)); }, gap = (a, b) => { let d = Math.abs(a - b) % TAU; return d > Math.PI ? TAU - d : d; };
 const CLIP = { gun: 30, mg: 100, snip: 5, sap: 30 }, LOAD = { gun: 2.3, mg: 4.5, snip: 2.8, sap: 2.3 };
 export const Guerrilla = {
@@ -55,7 +55,7 @@ export const Guerrilla = {
     if (b.kind === 'convoy' && b.road && !b.laid && tech && !b.spot && hyp(tech.x - b.road.x, tech.z - b.road.z) < 26) { b.laid = true; tech.job = { x: b.road.x, z: b.road.z, t: 0 }; }
     if (!/guard|tunel|back/.test(b.kind) && b.n0 > 4 && b.men.length < b.n0 * 0.38 && eng) { b.kind = 'back'; const H = this.nets.filter((n) => !n.cleared).flatMap((n) => n.ends).filter((e) => !e.dead && hyp(e.x - b.x, e.z - b.z) < 95).sort((p, q) => hyp(p.x - b.x, p.z - b.z) - hyp(q.x - b.x, q.z - b.z))[0]; b.esc = H || null; b.goal = H ? { x: H.x, z: H.z } : { x: b.camp.x, z: b.camp.z }; b.rt = 0; b.convoy = null; const m = b.men[0]; if (T) this.popSmoke((m.x * 2 + T.x) / 3, (m.z * 2 + T.z) / 3); if (tech) this.plant(tech.x, tech.z); this.emit('retreat', b, H); }
   },
-  vanish(b) { const e = b.esc; if (!e || e.dead) return; for (const q of b.men) if (hyp(q.x - e.x, q.z - e.z) < 4.5 || (hyp(b.x - e.x, b.z - e.z) < 3 && !this.stage.onScreen(q.x, q.z))) { q.dead = true; if (q.obj) this.scene.remove(q.obj); if (!e.seen && this.squads.some((s) => hyp(s.x - e.x, s.z - e.z) < 46)) this.spotHole(e); } },
+  vanish(b) { const e = b.esc; if (!e || e.dead) return; for (const q of b.men) if (hyp(q.x - e.x, q.z - e.z) < 4.5 || (hyp(b.x - e.x, b.z - e.z) < 3 && !this.ve(q.x, q.z))) { q.dead = true; if (q.obj) this.scene.remove(q.obj); if (!e.seen && this.squads.some((s) => hyp(s.x - e.x, s.z - e.z) < 46)) this.spotHole(e); } },
   stepBandit(q, dt) {
     const d = q.d, b = q.band; q.fl = Math.max(0, q.fl - dt * 5); q.fire = Math.max(0, q.fire - dt); q.cd -= dt; q.sup = Math.max(0, (q.sup || 0) - dt * 0.3); if (q.burn > 0) { q.burn -= dt; q.hp -= 17 * dt; if (rnd() < dt * 9) this.fx.flame(q.x, 1.4, q.z, { s0: 1, s1: 2, life: 0.4, vy: 1.6 }); if (q.hp <= 0) return this.killZed(q); }
     if (q.tower && !q.tower.alive) return this.killZed(q); q.think -= dt; if (q.think <= 0) { q.think = 0.35 + rnd() * 0.2; q.tgt = this.sight(q); if (!d.veh) this.mind(q); } if (!this.alive(q.tgt)) q.tgt = null; const T = q.tgt; if (q.load > 0 && (q.load -= dt) <= 0) q.mag = CLIP[q.type];

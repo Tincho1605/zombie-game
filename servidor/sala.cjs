@@ -4,7 +4,8 @@ const http = require('node:http'), { WebSocketServer } = require('ws'), { random
 const LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', MAX = 8, SALAS = 400, PESO = 1 << 20;
 const codigo = (S) => { for (;;) { let c = ''; for (let i = 0; i < 5; i++) c += LETRAS[randomInt(LETRAS.length)]; if (!S.has(c)) return c; } };
 
-function abre(port = 0, host) {
+/** `local`: sala propia de un equipo, donde se entra sin código si solo hay una partida. */
+function abre(port = 0, host, local = false) {
   const salas = new Map(), intentos = new Map();
   const web = http.createServer((q, r) => { r.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Access-Control-Allow-Origin': '*' }); r.end(`Horda Cero: sala de encuentro. Partidas abiertas: ${salas.size}`); });
   const wss = new WebSocketServer({ server: web, maxPayload: PESO, perMessageDeflate: false }), di = (w, o) => { if (w && w.readyState === 1) w.send(JSON.stringify(o)); };
@@ -23,7 +24,7 @@ function abre(port = 0, host) {
       if (!S) {
         if (m.t === 'crear') { if (salas.size >= SALAS) return echa(w, 'lleno'); const cod = codigo(salas), s = { cod, v: String(m.v || '').slice(0, 20), p: [w], max: Math.min(MAX, Math.max(2, m.max | 0 || MAX)), cerrada: false }; salas.set(cod, s); w.sala = s; w.n = 0; di(w, { t: 'sala', cod }); }
         else if (m.t === 'entrar') {
-          const n = intentos.get(ip) || 0; if (n > 30) return echa(w, 'espera'); const s = salas.get(String(m.cod || '').toUpperCase().trim()); if (!s) { intentos.set(ip, n + 1); return echa(w, 'codigo'); } if (s.v !== String(m.v || '')) return echa(w, 'version'); if (s.cerrada) return echa(w, 'cerrada');
+          const n = intentos.get(ip) || 0; if (n > 30) return echa(w, 'espera'); const cod = String(m.cod || '').toUpperCase().trim(), s = local && cod === 'LOCAL' && salas.size === 1 ? [...salas.values()][0] : salas.get(cod); if (!s) { intentos.set(ip, n + 1); return echa(w, 'codigo'); } if (s.v !== String(m.v || '')) return echa(w, 'version'); if (s.cerrada) return echa(w, 'cerrada');
           let i = 1; while (s.p[i]) i++; if (i >= s.max) return echa(w, 'llena'); s.p[i] = w; w.sala = s; w.n = i; di(w, { t: 'dentro', n: i }); di(s.p[0], { t: 'llega', n: i });
         } else w.close(); if (w.sala) clearTimeout(plazo); return;
       }
