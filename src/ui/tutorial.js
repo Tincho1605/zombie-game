@@ -11,6 +11,8 @@ export class Tutorial {
       { k: 'Industria', text: () => 'Abre la <b>Industria con N</b>: abre también cobre y carbón, y el laboratorio armará solo a cada escuadra que pase por la base.', ok: () => app.hud.factory.open, max: 40 },
       { k: 'Guarnece', text: () => `Selecciona una escuadra de infantería y haz clic derecho en un <b>edificio</b>: dispara más lejos y los zombis tienen que derribarlo.`, ok: () => this.gar, max: 45 },
       { k: 'Reservas', text: () => 'La base gasta <b>reservas</b> y solo las repone un convoy del cuartel. Cuando salga uno, cúbrelo: los bandidos lo esperan en la carretera. <b>V</b> te lleva hasta él.', ok: () => g.delivered > 0, max: 22 },
+      { k: 'Arsenal', text: () => 'Con <b>Tab</b> cambias de pestaña: infantería, <b>vehículos</b> y <b>aire y defensas</b>. Los sectores que captures desbloquean Abrams, Apache, Black Hawk y aviones de apoyo.', ok: () => app.hud.ti > 0, max: 26 },
+      { k: 'Madrigueras', text: () => 'Los infectados también <b>salen de debajo de la tierra</b>, dentro de tus líneas. Cuando el suelo tiemble tienes unos segundos: apártate, o entiérralos con morteros.', ok: () => false, max: 13 },
       { k: 'Explora', text: () => 'Hay <b>nieve</b> al norte, <b>selva</b> al oeste, <b>valle</b> al sur y dunas al este. Cada bioma ayuda y castiga a su manera. <b>M</b> abre el mapa.', ok: () => false, max: 14 },
       { k: 'Objetivo', text: () => 'El <b>Proyecto Aurora</b> acabará con la plaga: levanta la industria, arranca una muestra al nido madre de cada bioma, monta el cohete y defiéndelo. Tu progreso está a la izquierda.', ok: () => false, max: 14 },
     ]; }

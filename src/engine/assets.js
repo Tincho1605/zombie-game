@@ -1,9 +1,9 @@
 // Carga de modelos (GLB horneados en Blender), atlas y personajes animados por vértice.
-import * as THREE from 'three';
+import * as THREE from 'three'; import { surface } from './relief.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-const GROUPS = ['apt_a', 'apt_b', 'house_a', 'house_b', 'walls', 'bunker', 'hospital', 'depot', 'radio', 'nest', 'light', 'heavy', 'air', 'flora', 'market', 'cars', 'props', 'convoy', 'camp', 'army', 'mesas', 'field', 'fsnow', 'fjungle', 'fvalley', 'cliffs', 'ores', 'posts', 'industry', 'mining', 'aurora', 'rampart'];
-const CHARS = ['z_man', 'z_woman', 'z_runner', 'z_bloat', 'z_brute', 'z_scream', 's_rifle', 's_mg', 's_sniper', 's_flame', 's_medic', 'b_gun', 'b_rpg', 'c_miner', 'c_sci', 'c_civ', 'c_civ2'];
+const GROUPS = ['apt_a', 'apt_b', 'house_a', 'house_b', 'walls', 'bunker', 'hospital', 'depot', 'radio', 'nest', 'light', 'heavy', 'air', 'armor', 'helo', 'defs', 'flora', 'market', 'cars', 'props', 'convoy', 'camp', 'army', 'mesas', 'field', 'fsnow', 'fjungle', 'fvalley', 'cliffs', 'ores', 'posts', 'industry', 'mining', 'aurora', 'rampart'];
+const CHARS = ['z_man', 'z_woman', 'z_runner', 'z_bloat', 'z_brute', 'z_scream', 's_rifle', 's_mg', 's_sniper', 's_flame', 's_medic', 's_gren', 's_at', 'b_gun', 'b_rpg', 'c_miner', 'c_sci', 'c_civ', 'c_civ2'];
 const TEX = ['g_sand', 'g_snow', 'g_jungle', 'g_valley', 'g_macro', 'g_splats', 'fx_big', 'fx_mid', 'fx_puff', 'fx_fire', 'fx_crater'];
 
 export const A = { geo: {}, mat: {}, char: {}, tex: {} };
@@ -14,7 +14,7 @@ function loadTex(name, srgb = true) {
     new THREE.TextureLoader().load(url, (t) => {
       URL.revokeObjectURL(url);
       if (srgb) t.colorSpace = THREE.SRGBColorSpace;
-      t.anisotropy = 4;
+      t.anisotropy = 8;
       ok(t);
     }, undefined, () => no(new Error('No se pudo leer ' + name)));
   }));
@@ -24,30 +24,22 @@ async function get(file) {
     try { const r = await fetch(`assets/${file}`); if (r.ok) return r; throw new Error(r.status); } catch (e) { if (i === 2) throw new Error('No se pudo cargar ' + file); await new Promise((ok) => setTimeout(ok, 500 * (i + 1))); }
   }
 }
-async function bin(name) { const s = atob(await (await get(name + '.json')).json()), u = new Uint8Array(s.length); for (let i = 0; i < u.length; i++) u[i] = s.charCodeAt(i); return u.buffer; }
+const bytes = (b64) => { const s = atob(b64), u = new Uint8Array(s.length); for (let i = 0; i < u.length; i++) u[i] = s.charCodeAt(i); return u.buffer; };
+const bin = async (name) => bytes(await (await get(name + '.json')).json());
+let chars; const cast = () => (chars ||= get('chars.json').then((r) => r.json()));
 
+/** Personaje: malla en reposo, dos huesos por vértice y una textura con la matriz de cada hueso en cada fotograma. */
 async function loadChar(name) {
-  const buf = await bin(name + '_bin'), dv = new DataView(buf), hl = dv.getUint32(0, true);
-  const meta = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hl)));
-  const { verts: V, frames: F } = meta, n = V * F;
-  let o = 4 + hl;
-  const pos = new Int16Array(buf, o, n * 3); o += n * 6;
-  const nor = new Int8Array(buf, o, n * 3); o += n * 3;
-  const col = new Uint8Array(buf, o, V * 4); o += V * 4;
-  const idx = new Uint16Array(buf.slice(o, o + meta.tris * 6));
-  const pf = new Uint16Array(n * 4), nf = new Uint8Array(n * 4), H = THREE.DataUtils.toHalfFloat;
-  // tabla de conversión: Int16 -> half (valor/8192)
-  for (let i = 0; i < n; i++) {
-    pf[i * 4] = H(pos[i * 3] / 8192); pf[i * 4 + 1] = H(pos[i * 3 + 1] / 8192); pf[i * 4 + 2] = H(pos[i * 3 + 2] / 8192); pf[i * 4 + 3] = 15360;
-    nf[i * 4] = nor[i * 3] + 128; nf[i * 4 + 1] = nor[i * 3 + 1] + 128; nf[i * 4 + 2] = nor[i * 3 + 2] + 128; nf[i * 4 + 3] = 255;
-  }
-  const pt = new THREE.DataTexture(pf, V, F, THREE.RGBAFormat, THREE.HalfFloatType);
-  const nt = new THREE.DataTexture(nf, V, F, THREE.RGBAFormat, THREE.UnsignedByteType);
-  for (const t of [pt, nt]) { t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true; }
-  const clips = {};
-  for (const c of meta.clips) clips[c.name] = c;
-  let height = 0; for (let i = 0; i < V; i++) height = Math.max(height, pos[i * 3 + 1] / 8192);
-  return { V, idx, col, pt, nt, clips, height };
+  const buf = bytes((await cast())[name]), dv = new DataView(buf), hl = dv.getUint32(0, true), m = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hl)));
+  const V = m.verts, F = m.frames, B = 16, H = THREE.DataUtils.toHalfFloat; let o = 4 + hl; const take = (T, n) => { const a = new T(buf.slice(o, o + n * T.BYTES_PER_ELEMENT)); o += n * T.BYTES_PER_ELEMENT; return a; };
+  const mat = take(Int16Array, F * B * 12), p = take(Int16Array, V * 3), idx = take(Uint16Array, m.tris * 3), nor = take(Int8Array, V * 3), col = take(Uint8Array, V * 4), bi = take(Uint8Array, V * 2), bw = take(Uint8Array, V);
+  const tb = new Uint16Array(F * B * 12); for (let i = 0; i < tb.length; i++) tb[i] = H(mat[i] / (i % 4 === 3 ? 4096 : 32767));
+  const bones = new THREE.DataTexture(tb, B * 3, F, THREE.RGBAFormat, THREE.HalfFloatType); bones.minFilter = bones.magFilter = THREE.NearestFilter; bones.generateMipmaps = false; bones.needsUpdate = true;
+  const pos = new Float32Array(V * 3), skin = new Float32Array(V * 3); for (let i = 0; i < V * 3; i++) pos[i] = p[i] / 8192; for (let i = 0; i < V; i++) { skin[i * 3] = bi[i * 2]; skin[i * 3 + 1] = bi[i * 2 + 1]; skin[i * 3 + 2] = bw[i] / 255; }
+  const clips = {}; for (const c of m.clips) clips[c.name] = c;
+  // variantes: el juego pide «walk» y cada individuo usa siempre la suya
+  const alt = {}; for (const k of ['walk', 'run', 'attack']) alt[k] = [k, k + '_b', k + '_c', ...(k === 'attack' ? ['bite'] : [])].filter((n) => clips[n]);
+  return { V, F, idx, pos, nor, col, skin, bones, clips, alt, J: m.J, soft: m.soft, height: m.height, mat, zombie: name[0] === 'z' };
 }
 
 export async function loadAll(onProgress) {
@@ -58,15 +50,15 @@ export async function loadAll(onProgress) {
     ...GROUPS.map(async (g) => {
       const [model, map] = await Promise.all([bin(g + '_glb').then((b) => gltf.parseAsync(b, '')).then(tick), loadTex(g).then(tick)]);
       map.flipY = false; map.needsUpdate = true;
-      const mat = new THREE.MeshLambertMaterial({ map, side: ['fsnow', 'fjungle', 'fvalley', 'posts', 'industry', 'mining'].includes(g) || g === 'flora' || g === 'bunker' || g === 'market' || g === 'convoy' || g === 'camp' || g === 'army' ? THREE.DoubleSide : THREE.FrontSide });
+      const mat = surface(new THREE.MeshLambertMaterial({ map, side: ['fsnow', 'fjungle', 'fvalley', 'posts', 'industry', 'mining'].includes(g) || g === 'flora' || g === 'bunker' || g === 'market' || g === 'convoy' || g === 'camp' || g === 'army' ? THREE.DoubleSide : THREE.FrontSide }), g);
       A.mat[g] = mat;
-      model.scene.traverse((o) => { if (o.isMesh) { const k = o.name.replace(/\.\d+$/, ''); A.geo[k] = o.geometry; o.geometry.userData.mat = mat; o.geometry.computeBoundingBox(); } });
+      model.scene.traverse((o) => { if (o.isMesh) { const k = o.name.replace(/\.\d+$/, ''); A.geo[k] = o.geometry; o.geometry.name = k; o.geometry.userData.mat = mat; o.geometry.computeBoundingBox(); } });
     }),
     ...CHARS.map(async (c) => { A.char[c] = tick(await loadChar(c)); }),
     ...TEX.map(async (t) => { A.tex[t] = tick(await loadTex(t, t !== 'g_macro')); }),
   ]);
   for (const t of ['g_sand', 'g_macro', 'g_snow', 'g_jungle', 'g_valley']) A.tex[t].wrapS = A.tex[t].wrapT = THREE.RepeatWrapping;
-  for (const t of ['g_sand', 'g_snow', 'g_jungle', 'g_valley']) A.tex[t].anisotropy = 8;
+  for (const t of ['g_sand', 'g_snow', 'g_jungle', 'g_valley']) A.tex[t].anisotropy = 12;
 }
 
 export const mesh = (name) => {
@@ -91,6 +83,8 @@ export class Pool {
     this.m.setMatrixAt(i, o.matrix); this.m.instanceMatrix.needsUpdate = true;
   }
   hide(i) { this.set(i, 0, -500, 0, 0, 0.0001); }
+  /** Para huecos que se reutilizan: dibuja solo hasta el último ocupado. */
+  trim(last) { this.m.count = last + 1; }
 }
 
 /** Decorado repartido por todo el mundo: guarda cada pieza y solo envía a la GPU las que están cerca de la cámara. */

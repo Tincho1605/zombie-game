@@ -6,12 +6,14 @@ import { AMB, CAM, SUN } from './scene.js';
 const RIGHT = new THREE.Vector3(1, 0, -1).normalize(), UP = new THREE.Vector3().crossVectors(CAM, RIGHT).normalize();
 const V3 = (v) => `vec3(${v.x.toFixed(5)},${v.y.toFixed(5)},${v.z.toFixed(5)})`;
 
+/** El humo rebaja el canal alfa de la imagen para que la oclusión de lo que tapa no se vea a través de él. */
+const VEIL = { blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor };
 /** Capa de carteles animados que comparten atlas. */
 class Layer {
   constructor(scene, map, cols, rows, max, order, additive = false) {
     this.max = max; this.items = []; const g = this.g = new THREE.InstancedBufferGeometry(), q = new THREE.PlaneGeometry(1, 1); g.index = q.index; g.attributes.position = q.attributes.position; g.attributes.uv = q.attributes.uv;
     const at = (k) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); return a; }; this.a = at('iA'); this.b = at('iB'); this.c = at('iC');
-    this.mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending, uniforms: { t: { value: map }, amb: AMB },
+    this.mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, ...(additive ? { blending: THREE.AdditiveBlending } : VEIL), uniforms: { t: { value: map }, amb: AMB },
       vertexShader: `attribute vec4 iA,iB,iC; varying vec2 u0,u1,q; varying float m; varying vec4 c;
         vec2 fr(float f){ return vec2((mod(f,${cols}.)+uv.x)/${cols}., 1.-(floor(f/${cols}.)+1.-uv.y)/${rows}.); }
         void main(){ float f = floor(iB.z); u0 = fr(f); u1 = fr(f+1.); m = iB.z-f; q = uv; c = iC; float a = iB.w; vec2 p = vec2(position.x*cos(a)-position.y*sin(a), position.x*sin(a)+position.y*cos(a))*iB.xy;
@@ -55,6 +57,11 @@ export class FX {
   puff(x, y, z, o = {}) { return this.puffs.add({ ...base, x, y, z, life: 1.6, s0: 1, s1: 3, n: 12, rot: Math.random() * 0.8 - 0.4, w: Math.random() < 0.5 ? -1 : 1, fout: 0.25, ...o }); }
   dust(x, z, n = 1, s = 1) { for (let i = 0; i < n; i++) this.puff(x + (Math.random() - 0.5) * s * 2, 0.4 * s, z + (Math.random() - 0.5) * s * 2, { r: 0.98, g: 0.78, b: 0.52, al: 0.5, s0: 0.7 * s, s1: 2.6 * s, life: 0.9 + Math.random() * 0.7, vx: (Math.random() - 0.5) * 2 * s, vz: (Math.random() - 0.5) * 2 * s, vy: 0.5 * s, drag: 2 }); }
   bloodHit(x, y, z, k = 1) { this.puff(x, y, z, { r: 0.62, g: 0.07, b: 0.045, al: 0.8, s0: 0.35 * k, s1: 1.15 * k, life: 0.32, vx: (Math.random() - 0.5) * 3, vz: (Math.random() - 0.5) * 3, vy: 1.2, fout: 0.1 }); }
+  /** Chorro de sangre al arrancar un miembro. */
+  gush(x, y, z, vx, vz, k = 1) { for (let i = 0; i < 4; i++) this.puff(x, y, z, { r: 0.46, g: 0.03, b: 0.02, al: 0.95, s0: 0.22 * k, s1: (0.7 + Math.random() * 0.7) * k, life: 0.4 + Math.random() * 0.3, vx: vx * 0.4 + (Math.random() - 0.5) * 5, vz: vz * 0.4 + (Math.random() - 0.5) * 5, vy: 1.5 + Math.random() * 3.5, drag: 1.6, fout: 0.1 }); }
+  drip(x, y, z, k = 1) { this.puff(x, y, z, { r: 0.42, g: 0.03, b: 0.02, al: 0.85, s0: 0.24 * k, s1: 0.42 * k, life: 0.34, vy: -1.5, fout: 0.1 }); }
+  /** Tierra que salta por los aires. */
+  dirt(x, z, k = 1) { const n = Math.ceil(3 * k); for (let i = 0; i < n; i++) this.puff(x + (Math.random() - 0.5) * k, 0.3 * k, z + (Math.random() - 0.5) * k, { r: 0.50, g: 0.36, b: 0.23, al: 0.85, s0: 0.6 * k ** 0.6, s1: 2.1 * k ** 0.7, life: 0.7 + Math.random() * 0.6, vx: (Math.random() - 0.5) * 4, vz: (Math.random() - 0.5) * 4, vy: 1.2 + Math.random() * 2.4 * k ** 0.4, drag: 2 }); if (k > 0.7) for (let i = 0; i < Math.min(9, 2 * k); i++) { const a = Math.random() * 6.28, v = 1.5 + Math.random() * 2.5; this.chunk(x, 0.2, z, 0.07 + Math.random() * 0.12 * k ** 0.5, Math.cos(a) * v, 4 + Math.random() * 4 * k ** 0.4, Math.sin(a) * v); } }
   smokeTrail(x, y, z, s = 1, c = 0.92) { this.puff(x, y, z, { r: c, g: c, b: c, al: 0.75, s0: 0.8 * s, s1: 2.7 * s, life: 1.5 + Math.random() * 0.9, vx: (Math.random() - 0.5) * 0.8, vz: (Math.random() - 0.5) * 0.8, vy: 0.3, drag: 1 }); }
   tracer(a, b, col = [1, 0.7, 0.28], w = 0.13, len = 5) { if (this.tr.length < 300) { const d = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z); this.tr.push({ a, b, d, t: 0, v: 125, col, w, len }); } }
   muzzle(x, y, z, s = 1) { this.fires.add({ ...base, x, y, z, life: 0.055, s0: 1.1 * s, s1: 1.4 * s, w: 0.62, n: 24, loop: true, f0: Math.random() * 20, fps: 30, rot: Math.random() * 6.28, fout: 0.95, push: 0.5, r: 1.6, g: 1.5, b: 1.2 }); }

@@ -26,9 +26,9 @@ export const Night = {
     if (!this.sites.includes(this.map.pad)) L.add(BASE.pad.x, BASE.pad.z, 24, 0.8, COLD);
     for (const [i, s] of this.sectors.entries()) if (s.own && on(s)) { L.add(s.x, s.z, 27, 0.9, WARM); sweep(s.x, s.z, i, 52, 1.1); }
     for (const w of this.map.lampWalls) if (w.alive && on(w)) { const v = w.post.d > w.post.w; for (const k of [-1, 1]) L.add(w.x, w.z, 25, 2.1, COLD, 0.72, v ? k * Math.PI / 2 : k > 0 ? 0 : Math.PI); }
-    for (const s of this.squads) { if (!on(s)) continue; if (s.veh) { if (s.type === 'turret') L.add(s.x, s.z, 34, 1.5, COLD, 0.24, s.tyaw); else { const a = s.turret && s.targets.length ? s.tyaw : s.yaw; L.add(s.x, s.z, 7, 0.6, WARM); L.add(s.x, s.z, 36, 1.7, WARM, 0.3, a); } } else { L.add(s.x, s.z, 8, 0.55, WARM); if (!s.d.civil) for (const m of s.members) if (m.i < 3) L.add(m.x, m.z, 19, 0.7, COLD, 0.26, m.yaw); } }
+    for (const s of this.squads) { if (!on(s)) continue; if (s.veh) { if (s.d.fixed) L.add(s.x, s.z, 34, 1.5, COLD, 0.24, s.tyaw); else if (s.d.air) { const k = Math.min(1, s.alt / 8), q = s.targets[0], a = q ? Math.atan2(q.x - s.x, q.z - s.z) : s.yaw, D = q ? Math.min(30, hyp(q.x - s.x, q.z - s.z)) : 13; L.add(s.x, s.z, 9, 0.5, COLD); if (k > 0.2) L.add(s.x + Math.sin(a) * D, s.z + Math.cos(a) * D, 11, 2.6 * k, COLD); } else { const a = s.turret && s.targets.length ? s.tyaw : s.yaw; L.add(s.x, s.z, 7, 0.6, WARM); L.add(s.x, s.z, 36, 1.7, WARM, 0.3, a); } } else { L.add(s.x, s.z, 8, 0.55, WARM); if (!s.d.civil) for (const m of s.members) if (m.i < 3) L.add(m.x, m.z, 19, 0.7, COLD, 0.26, m.yaw); } }
     for (const [i, [x, z]] of this.fires.entries()) if (on({ x, z })) L.add(x, z, 12 + Math.sin(T * 9 + i * 3), 1.3, FIRE);
     for (const c of this.camps) if (c.alive && on(c)) L.add(c.x, c.z, 24, 0.8, FIRE); for (const q of this.nests) if (q.alive && on(q)) L.add(q.x, q.z, 19 + Math.sin(q.pulse * 1.7) * 2, 1, RED);
-    let k = 0; for (const f of this.fx.fires.items) { if (k++ > 90) break; L.add(f.x, f.z, 3 + f.s1 * 3.2, 1.1, FIRE); } if (this.fly) L.add(BASE.pad.x, BASE.pad.z, 90, 3.5, FIRE);
+    let k = 0; for (const f of this.fx.fires.items) { if (k++ > 90) break; L.add(f.x, f.z, 3 + f.s1 * 3.2, 1.1, FIRE); } for (const p of [BASE.heli1, BASE.heli2]) if (on(p)) L.add(p.x, p.z, 15, 0.9, COLD); if (this.fly) L.add(BASE.pad.x, BASE.pad.z, 90, 3.5, FIRE);
   },
 };

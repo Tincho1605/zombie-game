@@ -2,28 +2,13 @@
 from lib import *
 from buildings import *
 from vehicles import wheel, cab, tyre, GREEN
+from usarmy import truck
 
 OLIVE = lambda: flat('oliva', '#5f6140', .3, 3, .4)
 def scrap(c='#7a5236'): return flat('chapa'+c, c, .45, 2.2, .3, '#2b1a10')
 def canvas(c='#8b8357'): return flat('lona'+c, c, .3, 1.6, .45, '#4d4830')
 
 # ---------- vehículos ----------
-def truck():
-    """Camión militar 6x6 con lona y carga a la vista por detrás."""
-    b = Build('truck', 31); m = GREEN(); dk = dark(); cab(b, -2.75, 2.4, 1.8, 1.0, 1.75, m); lona = canvas()
-    b.box((0, -3.9, 1.35), (1.7, .9, .75), m, bevel=.1); b.box((0, -4.38, 1.3), (1.3, .06, .5), dk); b.box((0, -4.45, .85), (2.3, .18, .26), dk)
-    for s in (-1, 1): b.box((s*.95, -4.36, 1.35), (.28, .08, .26), flat('lamp', '#e8ddb8', .1)); b.box((s*1.0, -3.85, 1.2), (.35, 1.1, .16), m)
-    b.box((0, .1, .9), (1.0, 7.6, .28), dk); b.box((0, 1.2, 1.2), (2.4, 5.0, .16), m)
-    for s in (-1, 1):
-        for y in (-3.7, .9, 2.4): wheel(b, s*1.02, y, .56, .42)
-        b.box((s*1.18, 1.2, 1.55), (.08, 5.0, .55), m); b.box((s*1.05, -.9, .95), (.45, 1.0, .5), m, bevel=.05)
-        for i in range(5): b.box((s*1.24, -.9+i*1.05, 1.55), (.06, .08, .6), dk)
-    b.sheet(lambda u, v: (math.cos(math.pi*u)*1.24, -1.25+v*4.0, 1.75+math.sin(math.pi*u)**.55*1.35-.07*math.sin(math.pi*v*4)**2), 14, 16, lona, .04)
-    b.poly([(math.cos(math.pi*i/14)*1.22, -1.24, 1.75+math.sin(math.pi*i/14)**.55*1.33) for i in range(15)], [tuple(range(15))], lona)
-    for i in range(3): b.box((-.7+i*.7, 3.1, 1.65), (.62, .85, .75), b.r.choice([wood(), OLIVE()]), (0, 0, b.r.uniform(-.1, .1)), .03)
-    b.box((0, 3.68, 1.45), (2.35, .08, .4), m); b.cyl((0, -1.0, 3.18), .33, .02, flat('blanco', '#e6dfcc', .1), seg=5)
-    return b.join()
-
 def raider():
     """Camioneta de bandidos: planchas soldadas, pinchos y parachoques."""
     b = Build('raider', 32); m = flat('rojob', '#6e2a1f', .45, 1.6, .35, '#2a120c'); pl = scrap(); dk = dark(); gl = glass(); bone = flat('hueso', '#d8cba6', .25, 5, .1)
@@ -110,21 +95,28 @@ def container(name, col, seed):
     return b.join()
 
 # ---------- paisaje ----------
+def butte(b, seed, R, H, m, sx=1., rubble=20, crown=.12):
+    """Peñasco erosionado: cárcavas verticales, estratos en voladizo, cima irregular y talud de derrubios."""
+    r = b.r; o = Vector((seed*7.3, seed*3.1, 0)); nu, nv, nt = 104, 26, 7; led = sorted(r.uniform(.2, .94) for _ in range(5))
+    def ridge(p): return 1-abs(noise.noise(p))*2
+    def pt(i, j):
+        a = 2*math.pi*i/nu; t = j/nv; d = Vector((math.cos(a), math.sin(a), 0)); base = R*(1+.30*noise.noise(d*1.3+o)+.12*noise.noise(d*3.1+o))
+        gul = .085*ridge(d*3.4+o*2+Vector((0, 0, t*.5)))+.05*ridge(d*8.5+o+Vector((0, 0, t*1.4))); cut = sum(.055 for z in led if t > z)+sum(.05*math.exp(-((t-z+.018)/.016)**2) for z in led)
+        q = base*((1.17-.45*(t/.2)**.6 if t < .2 else .72-.13*(t-.2))-cut*(.4+.6*t)+gul*(1.2 if t > .16 else .35)+.03*noise.noise(d*14+o+Vector((0, 0, t*6)))); h = H*(1+.16*noise.noise(d*1.7+o*2)); return (d.x*q*sx, d.y*q, h*t**1.06+.10*noise.noise(d*9+Vector((0, 0, t*9))+o))
+    V = [pt(i, j) for j in range(nv+1) for i in range(nu)]; F = [(j*nu+i, j*nu+(i+1) % nu, (j+1)*nu+(i+1) % nu, (j+1)*nu+i) for j in range(nv) for i in range(nu)]; T = V[nv*nu:]; cz = sum(v[2] for v in T)/nu; mr = [sum(math.hypot(T[(i+q) % nu][0], T[(i+q) % nu][1]) for q in range(-9, 10))/19 for i in range(nu)]
+    for k in range(1, nt):
+        f = 1-k/nt
+        for i in range(nu): g = f**2; an = math.atan2(T[i][1], T[i][0]); x, y = (T[i][0]*g+math.cos(an)*mr[i]*(1-g))*f, (T[i][1]*g+math.sin(an)*mr[i]*(1-g))*f; V.append((x, y, T[i][2]*f**2+cz*(1-f**2)+(1-f)*H*crown*(.6+noise.noise(Vector((x*.35, y*.35, seed))))+.22*noise.noise(Vector((x*1.1, y*1.1, seed+3)))))
+        j = nv+k; F += [((j-1)*nu+i, (j-1)*nu+(i+1) % nu, j*nu+(i+1) % nu, j*nu+i) for i in range(nu)]
+    V.append((0, 0, cz+H*crown*.7)); F += [((nv+nt-1)*nu+i, (nv+nt-1)*nu+(i+1) % nu, len(V)-1) for i in range(nu)]; b.poly(V, F, m, smooth=True) if 'smooth' in b.poly.__code__.co_varnames else b.poly(V, F, m)
+    for k in range(rubble): a = r.uniform(0, 6.28); d = R*r.uniform(1.12, 1.45); s = r.uniform(.25, .7) if k % 5 else r.uniform(.9, 1.4); b.sph((math.cos(a)*d*sx, math.sin(a)*d, s*.12), s, m, (1, .85, .72), 2, rough=.55, freq=1.5, smooth=False)
 def mesa(name, seed, R, H, sx=1.0):
     """Peñasco del desierto con estratos y pie de escombros."""
     b = Build(name, seed); r = b.r; o = Vector((seed*7.3, seed*3.1, 0))
     def f(n):
         z = n.sep(n.pos)[2]; s = n.math('ADD', n.math('MULTIPLY', z, .55), n.math('MULTIPLY', n.noise(.25, 5), 1.6)); k = n.math('FRACT', s)
         c = n.ramp(k, [(0, '#8c5a35'), (.25, '#b98250'), (.5, '#a06a3e'), (.72, '#c89a63'), (.95, '#7e4e2d')]); c = n.mix(n.math('MULTIPLY', n.noise(2.2, 9, .75), .5), c, '#6b4427'); return n.finish(c, ao=3, dust=.7, dust_col='#cfa468', ao_col=(.34, .22, .15))
-    m = mat('estratos', f); bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=True, segments=72, radius1=R, radius2=R*.62, depth=1); bmesh.ops.triangulate(bm, faces=bm.faces[:]); bm.free()
-    nu, nv = 64, 12
-    def pt(i, j):
-        a = 2*math.pi*i/nu; t = j/nv; d = Vector((math.cos(a), math.sin(a), 0)); n1 = noise.noise(d*1.4+o); n2 = noise.noise(d*4+o+Vector((0, 0, t*2))); step = .14*(math.floor(t*4)/4)+.05*t
-        q = R*(1+.34*n1+.13*n2)*(1.12-.42*min(1, t*1.0)-step*.5); z = H*(t**1.35)*(1+.12*noise.noise(d*2+o*2)) if t > .12 else H*t*.35; return (d.x*q*sx, d.y*q, z)
-    V = [pt(i, j) for j in range(nv+1) for i in range(nu)]; F = [(j*nu+i, j*nu+(i+1) % nu, (j+1)*nu+(i+1) % nu, (j+1)*nu+i) for j in range(nv) for i in range(nu)]
-    top = nv*nu; cz = sum(V[top+i][2] for i in range(nu))/nu; V += [(V[top+i][0]*.5, V[top+i][1]*.5, cz+.35*noise.noise(Vector((i*.3, seed, 1)))+.3) for i in range(nu)]+[(0, 0, cz+.35)]; F += [(top+i, top+(i+1) % nu, top+nu+(i+1) % nu, top+nu+i) for i in range(nu)]+[(top+nu+i, top+nu+(i+1) % nu, len(V)-1) for i in range(nu)]
-    b.poly(V, F, m)
-    for _ in range(26): a = r.uniform(0, 6.28); d = R*r.uniform(1.0, 1.32); b.sph((math.cos(a)*d*sx, math.sin(a)*d, .1), r.uniform(.3, 1.1), m, (1, .85, .7), 1, rough=.6, freq=1.6, smooth=False)
+    butte(b, seed, R, H, mat('estratos', f), sx, 26)
     return b.join()
 
 def pumpjack():

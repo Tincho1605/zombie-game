@@ -2,7 +2,7 @@
 from lib import *
 from buildings import *
 from vehicles import wheel, tyre
-from frontier import scrap, canvas, container
+from frontier import scrap, canvas, container, butte
 
 SNOW = '#eef4fb'
 def snowy(name, c, k=1.6, var=.3, sc=3): return mat(name, lambda n: n.finish(n.mix(n.math('MULTIPLY', n.noise(sc, 8, .7), var*2), c, tuple(x*.45 for x in rgba(c)[:3])), ao=1.4, ao_col=(.34, .40, .55), dust=k, dust_col=SNOW, ao2=.3))
@@ -102,12 +102,7 @@ def cliff(name, seed, R, H, kind, sx=1.0):
     b = Build(name, seed); r = b.r; o = Vector((seed*7.3, seed*3.1, 0)); pal = {'n': (['#5d646e', '#7d858f', '#6a717b', '#8f98a3', '#525963'], '#464c56', SNOW, 1.9, (.34, .40, .55)), 's': (['#5a5946', '#77745c', '#64634c', '#7f7a60', '#4c4c3a'], '#3f4a2c', '#4f7a30', .85, (.18, .22, .14)), 'v': (['#8b8371', '#a59c87', '#948b76', '#b3a992', '#7c7462'], '#6a6350', '#7f9a42', .8, (.28, .26, .2))}[kind]
     def f(n):
         z = n.sep(n.pos)[2]; k = n.math('FRACT', n.math('ADD', n.math('MULTIPLY', z, .42), n.math('MULTIPLY', n.noise(.25, 5), 1.8))); c = n.ramp(k, list(zip((0, .25, .5, .72, .95), pal[0]))); c = n.mix(n.math('MULTIPLY', n.noise(2.2, 9, .75), .5), c, pal[1]); return n.finish(c, ao=3, dust=pal[3], dust_col=pal[2], ao_col=pal[4])
-    m = mat('piedra_'+kind, f); nu, nv = 56, 11
-    def pt(i, j):
-        a = 2*math.pi*i/nu; t = j/nv; d = Vector((math.cos(a), math.sin(a), 0)); q = R*(1+.36*noise.noise(d*1.4+o)+.15*noise.noise(d*4+o+Vector((0, 0, t*2))))*(1.14-.55*t-.1*math.floor(t*3)/3); z = H*(t**1.2)*(1+.35*noise.noise(d*1.6+o*2+Vector((0, 0, t)))) if t > .1 else H*t*.35; return (d.x*q*sx, d.y*q, z)
-    V = [pt(i, j) for j in range(nv+1) for i in range(nu)]; F = [(j*nu+i, j*nu+(i+1) % nu, (j+1)*nu+(i+1) % nu, (j+1)*nu+i) for j in range(nv) for i in range(nu)]; top = nv*nu; cz = sum(V[top+i][2] for i in range(nu))/nu
-    V += [(V[top+i][0]*.5, V[top+i][1]*.5, cz+.5+.6*noise.noise(Vector((i*.3, seed, 1)))) for i in range(nu)]+[(0, 0, cz+.9)]; F += [(top+i, top+(i+1) % nu, top+nu+(i+1) % nu, top+nu+i) for i in range(nu)]+[(top+nu+i, top+nu+(i+1) % nu, len(V)-1) for i in range(nu)]; b.poly(V, F, m)
-    for _ in range(16): a = r.uniform(0, 6.28); d = R*r.uniform(1.0, 1.3); b.sph((math.cos(a)*d*sx, math.sin(a)*d, .1), r.uniform(.3, 1.1), m, (1, .85, .7), 1, rough=.6, freq=1.6, smooth=False)
+    butte(b, seed, R, H, mat('piedra_'+kind, f), sx, 16, .2)
     return b.join()
 
 # ---------- vetas ----------

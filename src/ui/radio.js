@@ -15,7 +15,7 @@ export class Radio {
   bind(g) {
     this.last = {}; const on = (k, f) => g.listen(k, f), S = (key, who = 'm') => this.say(key, who); this.g = g;
     on('wave', () => S('wave')); on('capture', () => S('cap')); on('sectorAttack', () => S('satk')); on('sectorLost', () => S('slost')); on('nest', (n, left) => S(left ? 'nest' : 'nestlast')); on('tide', () => this.after(4.5, () => S('tide'))); on('end', (win) => S(win ? 'win' : 'lose'));
-    on('hq', (k) => S(k)); on('loaded', () => S('loaded')); on('power', (id) => S(id)); on('fire', (s) => S('fire', this.who(s)));
+    on('hq', (k) => S(k)); on('loaded', () => S('loaded')); on('power', (id) => S(id === 'mortar' ? id : 'air')); on('fire', (s) => S('fire', this.who(s)));
     on('order', (kind, x, z, list) => S({ garrison: 'gar', attack: 'attack' }[kind] || 'go', this.who(list[0]))); on('lost', (s) => { if (!s.d.fixed) S('down', this.who(s)); }); on('combo', (n) => { if (n >= 20) S('big', this.any()); }); on('scream', (q) => { if (g.stage.onScreen(q.x, q.z)) S('scream', this.any()); }); on('ready', (s) => S('ready', this.who(s)));
     const seen = (s) => g.stage.onScreen(s.x, s.z);
     on('convoy', () => { S('convoy'); this.after(4, () => S('start', 'c')); }); on('convoyHit', (C, s) => { S('ambush'); this.after(3, () => { if (g.convoy === C) S('hit', 'c'); }); this.after(6.5, () => { if (s.alive && seen(s)) S('loot', 'd'); }); });

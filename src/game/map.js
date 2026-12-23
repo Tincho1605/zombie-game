@@ -36,7 +36,7 @@ export const DEPOSITS = [
   { ore: 'litio', x: 90, z: 440 }, { ore: 'litio', x: -60, z: 430 }, { ore: 'hierro', x: 150, z: 366 }, { ore: 'carbon', x: -110, z: 370 },
 ].map((d, i) => ({ ...d, i }));
 /** Industria de la base y plataforma de la Aurora. */
-export const BASE = { lab: { x: 100, z: 134 }, smelter: { x: 80, z: 133 }, shelter: { x: 120, z: 136 }, pad: { x: 100, z: 172 }, dock: { x: 82, z: 122 } };
+export const BASE = { lab: { x: 100, z: 134 }, smelter: { x: 80, z: 133 }, shelter: { x: 120, z: 136 }, pad: { x: 100, z: 172 }, dock: { x: 82, z: 122 }, heli1: { x: 142, z: 122 }, heli2: { x: 142, z: 144 } };
 /** Grupos de supervivientes escondidos. */
 export const HIDEOUTS = [[-6, 98, 3], [44, -72, 4], [-222, -56, 4], [-236, 214, 5], [252, 206, 4], [-156, -110, 4], [116, 256, 4], [90, -300 - 60, 4], [-110, -340, 5], [180, -470, 4], [-330, -90, 4], [-450, 30, 5], [-360, 200, 4], [110, 340, 5], [-60, 340, 5], [250, 470, 5], [-20, 500, 5], [340, -40, 4], [500, 60, 4], [360, 240, 5]];
 /** Campamentos de bandidos: de aquí salen los asaltos a la base y las emboscadas a los convoyes. */

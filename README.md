@@ -31,13 +31,35 @@ Pierdes si cae tu base. La partida se guarda sola cada 30 segundos y al salir al
 | Desierto (centro y este) | +8 % de alcance y vehículos más rápidos | Bandidos y tormentas de arena |
 | Valle (sur) | Más supervivientes y doble suministro por baja | Hordas un 40 % mayores |
 
+## Arsenal
+
+| Grupo | Qué hay |
+|---|---|
+| Infantería | Fusileros, ametralladora, médicos, granaderos (M32), tiradores, lanzallamas y Javelin |
+| Vehículos | Humvee, Stryker, Bradley (25 mm y TOW), Abrams (120 mm), HIMARS, Paladin (155 mm) y Pershing II |
+| Aire | Black Hawk (lleva dos escuadras) y Apache (30 mm y cohetes Hydra) |
+| Apoyo | Morteros, B-52, A-10, AC-130 y dron Reaper con misiles Hellfire |
+| Defensas | Torreta de 12,7 mm, C-RAM (derriba cohetes y escombros en vuelo), Claymore y muralla |
+
+Cada sector que capturas desbloquea parte de la lista.
+
+## Los infectados
+
+- Andan, cojean o corren según el individuo; tropiezan con los impactos, se levantan si los tira una explosión y muerden cuando llegan.
+- Pierden brazos, piernas y cabeza según el arma. Sin una pierna siguen adelante a rastras.
+- Desde la segunda horda una parte llega **bajo tierra**: el suelo tiembla unos segundos y salen dentro de tus líneas. La artillería puede sepultarlos antes.
+- Los brutos arrancan escombros y los lanzan contra vehículos, torretas y edificios ocupados.
+
 | Acción | Control |
 |---|---|
 | Seleccionar | Clic o recuadro; doble clic, todas las del mismo tipo |
 | Mover, atacar nido o campamento, guarnecer edificio | Clic derecho |
 | Disparar artillería | Seleccionarla y clic |
 | Cámara | WASD, flechas, borde de la pantalla, botón central, rueda |
-| Reclutar | 1 – 9 |
+| Reclutar, poner una defensa o pedir un avión | 1 – 7; Tab cambia de pestaña: infantería, vehículos, aire y defensas |
+| Embarcar en un Black Hawk | Seleccionar infantería y clic derecho sobre él, o seleccionar el helicóptero y pulsar G |
+| Desembarcar | Clic derecho en el destino, o G para bajar a la tropa donde esté |
+| Rearmar y reparar un helicóptero | Clic derecho en un helipuerto |
 | Morteros, bombardeo, torreta, muralla | Z, X, C, B (la muralla se arrastra) |
 | Industria: mineros, laboratorio, investigación, cohete | N |
 | Enviar mineros | Clic en un yacimiento |
@@ -53,8 +75,8 @@ Pierdes si cae tu base. La partida se guarda sola cada 30 segundos y al salir al
 - `tools/audio/synth.py`: sintetiza los efectos básicos. Requiere `numpy scipy lameenc`.
 - `tools/audio/importar.py`: recorta y trata las voces, efectos y música generados con ElevenLabs. Requiere `numpy scipy` y `ffmpeg`.
 - `assets/`: resultado de lo anterior, listo para el juego.
-- `src/engine/`: render, multitudes, efectos, suelo y sonido.
-- `src/game/`: mapa, navegación, datos y simulación. `frontier.js` contiene exploración, reservas, convoyes y bandidos; `industry.js`, mineros, laboratorio, supervivientes, clima y cohete; `biomes.js`, los biomas; `savegame.js`, el guardado; `night.js`, el día y la noche, las luces y los puestos de la muralla.
+- `src/engine/`: render, multitudes, efectos, suelo y sonido. `relief.js` añade relieve y brillo a los materiales; `synth.js` calcula al arrancar los sonidos de rotores, cañones y tierra.
+- `src/game/`: mapa, navegación, datos y simulación. `frontier.js` contiene exploración, reservas, convoyes y bandidos; `industry.js`, mineros, laboratorio, supervivientes, clima y cohete; `biomes.js`, los biomas; `savegame.js`, el guardado; `night.js`, el día y la noche, las luces y los puestos de la muralla; `arsenal.js`, helicópteros, misiles, cañones, minas y aviones de apoyo; `gore.js`, heridas, desmembramiento y madrigueras.
 - `src/ui/`: interfaz, controles y tutorial.
 - `docs/DISENO.md`: decisiones de diseño y fuentes.
 
@@ -82,7 +104,13 @@ node tests/voces.cjs
 node tests/industria.cjs a
 ```
 
-El último admite las partes `a` (industria), `b` (biomas), `c` (cohete y guardado), `d` (defensa) y `e` (noche y muralla).
+`industria.cjs` admite las partes `a` (industria), `b` (biomas), `c` (cohete y guardado), `d` (defensa) y `e` (noche y muralla).
+
+```bash
+node tests/arsenal.cjs a
+```
+
+Las partes son `a` (helicópteros), `b` (blindados), `c` (apoyo aéreo y defensas), `d` (madrigueras y desmembramiento) y `e` (interfaz y guardado).
 
 ```bash
 node tests/partida.cjs normal 1500 prueba 5 100

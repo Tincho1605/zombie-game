@@ -5,22 +5,37 @@ export const UNITS = {
   sniper: { name: 'Tiradores', icon: 'sniper', ch: 's_sniper', n: 2, hp: 50, speed: 5.4, range: 54, dmg: 210, rate: 0.62, cost: 150, time: 10, pop: 1, still: true, pose: 'prone', elite: true, req: 'cuartel', desc: 'Alcance enorme. Busca brutos y aulladoras.' },
   flame: { name: 'Lanzallamas', icon: 'flame', ch: 's_flame', n: 3, hp: 90, speed: 5.4, range: 12, dmg: 62, rate: 6, cost: 160, time: 10, pop: 1, req: 'cuartel', desc: 'Quema todo a corta distancia.' },
   medic: { name: 'Médicos', icon: 'medic', ch: 's_medic', n: 2, hp: 60, speed: 5.8, range: 18, dmg: 11, rate: 1.6, cost: 100, time: 8, pop: 1, heal: 9, req: 'hospital', desc: 'Curan y reponen bajas a su alrededor.' },
-  technical: { name: 'Técnica', icon: 'truck', veh: ['technical', 'technical_turret', [0, 1.12, -1.35]], n: 1, hp: 460, speed: 13, range: 32, dmg: 15, rate: 8, cost: 190, time: 10, pop: 1, radius: 1.9, crush: 5, desc: 'Muy rápida. Atropella y barre con calibre pesado.' },
-  apc: { name: 'Blindado', icon: 'apc', veh: ['apc', 'apc_turret', [0, 2.25, 0.2]], n: 1, hp: 1700, speed: 8.5, range: 34, dmg: 40, rate: 3.2, splash: 2.4, cost: 320, time: 18, pop: 2, radius: 2.7, crush: 3, reinforce: true, req: 'deposito', desc: 'Cañón automático. Repone escuadras cercanas.' },
-  mlrs: { name: 'Lanzacohetes', icon: 'mlrs', veh: ['mlrs', 'mlrs_turret', [0, 1.6, -1.6]], n: 1, hp: 420, speed: 8.5, range: 125, min: 32, arty: 'rockets', shots: 12, spread: 12, blast: 6.2, dmg: 260, reload: 24, cost: 340, time: 16, pop: 2, radius: 2.7, req: 'deposito', desc: 'Salva de 12 cohetes sobre una zona.' },
-  tel: { name: 'Misil balístico', icon: 'missile', veh: ['tel', null, null], n: 1, hp: 420, speed: 6.5, range: 400, min: 42, arty: 'missile', shots: 1, spread: 2, blast: 21, dmg: 3000, reload: 62, cost: 700, time: 28, pop: 3, radius: 3, req: 'radio', desc: 'Borra una manzana entera. Recarga lenta.' },
-  turret: { name: 'Torreta', icon: 'turret', veh: ['sandbags', 'technical_turret', [0, 0.55, 0]], n: 1, hp: 750, speed: 0, range: 34, dmg: 21, rate: 7, cost: 130, time: 0, pop: 0, radius: 1.8, fixed: true, desc: 'Defensa fija. Colócala cerca de tu base, de una mina o de un sector tuyo.' },
+  technical: { name: 'Humvee', icon: 'truck', muzzle: [2.1, 3.0], heavyCal: true, veh: ['technical', 'technical_turret', [0, 1.95, 0.1]], n: 1, hp: 460, speed: 13, range: 32, dmg: 15, rate: 8, cost: 190, time: 10, pop: 1, radius: 1.9, crush: 5, desc: 'M1151 con ametralladora de 12,7 mm. Muy rápido: atropella y barre.' },
+  apc: { name: 'Stryker', icon: 'apc', armor: 0.7, muzzle: [3.2, 3.0], veh: ['apc', 'apc_turret', [0, 2.1, 0.2]], n: 1, hp: 1700, speed: 8.5, range: 34, dmg: 40, rate: 3.2, splash: 2.4, cost: 320, time: 18, pop: 2, radius: 2.7, crush: 3, reinforce: true, req: 'deposito', desc: 'Blindado de ocho ruedas con cañón de 30 mm. Repone escuadras cercanas.' },
+  mlrs: { name: 'HIMARS', icon: 'mlrs', veh: ['mlrs', 'mlrs_turret', [0, 1.5, -1.6]], n: 1, hp: 420, speed: 8.5, range: 125, min: 32, arty: 'rockets', shots: 12, spread: 12, blast: 6.2, dmg: 260, reload: 24, cost: 340, time: 16, pop: 2, radius: 2.7, req: 'deposito', desc: 'Artillería de cohetes: salva de 12 sobre una zona.' },
+  tel: { name: 'Pershing II', icon: 'missile', veh: ['tel', null, null], n: 1, hp: 420, speed: 6.5, range: 400, min: 42, arty: 'missile', shots: 1, spread: 2, blast: 21, dmg: 3000, reload: 62, cost: 700, time: 28, pop: 3, radius: 3, req: 'radio', desc: 'Misil balístico. Borra una manzana entera. Recarga lenta.' },
+  turret: { name: 'Torreta', icon: 'turret', muzzle: [2, 1.7], heavyCal: true, bags: true, veh: ['sandbags', 'm2_nest', [0, 0, 0]], n: 1, hp: 750, speed: 0, range: 34, dmg: 21, rate: 7, cost: 130, time: 0, pop: 0, radius: 1.8, fixed: true, desc: 'Defensa fija. Colócala cerca de tu base, de una mina o de un sector tuyo.' },
+  gren: { name: 'Granaderos', icon: 'gren', ch: 's_gren', n: 3, hp: 64, speed: 5.2, range: 31, dmg: 105, blast: 3.6, rate: 0.62, lob: true, cost: 150, time: 9, pop: 1, req: 'cuartel', desc: 'Lanzagranadas M32: revienta grupos por encima de los muros.' },
+  at: { name: 'Javelin', icon: 'javelin', ch: 's_at', n: 2, hp: 62, speed: 5.0, range: 27, dmg: 13, rate: 2.2, anti: { range: 62, dmg: 1650, r: 4.6, cd: 8.5, top: true }, cost: 210, time: 12, pop: 1, req: 'deposito', desc: 'Misil guiado que cae desde arriba. Busca brutos, camionetas y nidos; con el resto usa la carabina.' },
+  bradley: { name: 'Bradley', icon: 'bradley', armor: 0.6, muzzle: [3.7, 2.5], veh: ['bradley', 'bradley_turret', [0.12, 1.82, 0.1]], n: 1, hp: 2300, speed: 8, range: 37, dmg: 46, rate: 4, splash: 2, anti: { range: 52, dmg: 1200, r: 4, cd: 11, h: 3 }, cost: 460, time: 20, pop: 2, radius: 2.7, crush: 4, req: 'deposito', desc: 'M2A3 con cañón de 25 mm y misiles TOW contra brutos y camionetas.' },
+  tank: { name: 'Abrams', icon: 'tank', armor: 0.42, muzzle: [6.2, 2.1], turn: 1.5, veh: ['tank_hull', 'tank_turret', [0, 1.52, 0.1]], n: 1, hp: 4000, speed: 7, range: 44, dmg: 15, rate: 9, cannon: { dmg: 620, r: 6.2, cd: 4.6 }, cost: 720, time: 28, pop: 3, radius: 3.1, crush: 9, req: 'refineria', or: 'control', desc: 'M1A2: cañón de 120 mm, coaxial y 60 toneladas que lo aplastan todo.' },
+  paladin: { name: 'Paladin', icon: 'paladin', armor: 0.7, muzzle: [6.4, 3.2], veh: ['paladin', 'paladin_turret', [0, 1.46, -0.75]], n: 1, hp: 900, speed: 7, range: 230, min: 44, arty: 'gun', gap: 0.85, shots: 6, spread: 7, blast: 8.4, dmg: 520, reload: 21, cost: 520, time: 20, pop: 2, radius: 2.9, req: 'control', desc: 'Obús M109 de 155 mm: seis proyectiles muy agrupados a gran distancia.' },
+  apache: { name: 'Apache', icon: 'apache', air: true, armor: 1, veh: ['apache', null, null], n: 1, hp: 900, alt: 15, speed: 24, range: 40, dmg: 44, rate: 5, splash: 2.2, ammo: 260, rcd: 3.4, rdmg: 230, cost: 640, time: 24, pop: 3, radius: 3, req: 'radio', desc: 'Vuela sobre todo y los zombis no lo alcanzan. Cañón de 30 mm y cohetes Hydra; vuelve al helipuerto a rearmarse.' },
+  blackhawk: { name: 'Black Hawk', icon: 'blackhawk', air: true, armor: 1, veh: ['blackhawk', null, null], n: 1, hp: 1100, alt: 14, speed: 26, range: 30, dmg: 12, rate: 13, heavyCal: true, cap: 2, cost: 420, time: 18, pop: 2, radius: 3, req: 'hospital', desc: 'Lleva dos escuadras a cualquier punto del mapa. Selecciónalo y pulsa G para embarcar o desembarcar.' },
+  cram: { name: 'C-RAM', icon: 'cram', muzzle: [2.6, 2.1], heavyCal: true, turn: 9, veh: ['cram', 'cram_turret', [0, 1.15, 0]], n: 1, hp: 1300, speed: 0, range: 44, dmg: 17, rate: 17, cost: 380, time: 0, pop: 0, radius: 2.4, fixed: true, req: 'deposito', desc: 'Phalanx de 20 mm: tritura hordas y derriba en vuelo cohetes y escombros. Colócalo cerca de tu base, una mina o un sector.' },
+  claymore: { name: 'Claymore', icon: 'claymore', n: 0, cost: 20, time: 0, pop: 0, fixed: true, desc: 'Mina direccional: 700 bolas de acero hacia fuera en cuanto se acerca un zombi. Mayús para poner varias.' },
 };
 /** Tropas del cuartel: no se controlan. */
 export const ALLIES = {
   truck: { name: 'Camión de suministros', icon: 'supply', veh: ['truck', null, null], n: 1, hp: 1150, speed: 7.2, range: 0, npc: true, unarmed: true, pop: 0, radius: 2.4, crush: 3 },
-  escort: { name: 'Escolta', icon: 'truck', veh: ['technical', 'technical_turret', [0, 1.12, -1.35]], n: 1, hp: 620, speed: 7.6, range: 30, dmg: 8, rate: 6, npc: true, pop: 0, radius: 1.9, crush: 4 },
+  escort: { name: 'Escolta', icon: 'truck', muzzle: [2.1, 3.0], heavyCal: true, veh: ['technical', 'technical_turret', [0, 1.95, 0.1]], n: 1, hp: 620, speed: 7.6, range: 30, dmg: 8, rate: 6, npc: true, pop: 0, radius: 1.9, crush: 4 },
   miner: { name: 'Mineros', icon: 'pick', ch: 'c_miner', n: 3, hp: 85, speed: 5.6, range: 0, npc: true, civil: true, unarmed: true, pop: 0 },
   civ: { name: 'Supervivientes', icon: 'people', ch: 'c_civ', n: 3, hp: 90, speed: 6, range: 0, npc: true, civil: true, unarmed: true, pop: 0 },
   civ2: { name: 'Supervivientes', icon: 'people', ch: 'c_civ2', n: 3, hp: 90, speed: 6, range: 0, npc: true, civil: true, unarmed: true, pop: 0 },
   dumper: { name: 'Volquete', icon: 'truck', veh: ['dumper', null, null], n: 1, hp: 780, speed: 10.5, range: 0, npc: true, unarmed: true, pop: 0, radius: 2.2, crush: 3 },
 };
-export const BUILD_ORDER = ['rifle', 'mg', 'technical', 'medic', 'sniper', 'flame', 'apc', 'mlrs', 'tel'];
+/** Pestañas de la barra: cada una con sus tarjetas, que responden a las teclas 1 a 7. */
+export const TABS = [
+  { id: 'inf', name: 'Infantería', icon: 'rifle', list: ['rifle', 'mg', 'medic', 'gren', 'sniper', 'flame', 'at'] },
+  { id: 'veh', name: 'Vehículos', icon: 'tank', list: ['technical', 'apc', 'bradley', 'tank', 'mlrs', 'paladin', 'tel'] },
+  { id: 'air', name: 'Aire y defensas', icon: 'apache', list: ['blackhawk', 'apache', 'a10', 'ac130', 'reaper', 'cram', 'claymore'] },
+];
+export const BUILD_ORDER = TABS.flatMap((t) => t.list);
 
 export const ZOMBIES = {
   man: { ch: 'z_man', hp: 62, speed: 2.35, dmg: 12, cd: 1.1, clip: 'walk', xp: 1, sup: 1, r: 0.5 },
@@ -41,7 +56,10 @@ export const STOCK = { drain: 0.42, farm: 0.6, low: 45, truck: 34, supply: 130, 
 
 export const POWERS = {
   mortar: { name: 'Morteros', icon: 'mortar', cd: 42, radius: 10, desc: '9 proyectiles sobre una zona. Siempre disponible.' },
-  air: { name: 'Bombardeo', icon: 'plane', cd: 80, radius: 12, req: 'radio', desc: 'Un bombardero barre una franja de 70 m.' },
+  air: { name: 'Bombardeo', icon: 'plane', cd: 80, radius: 12, req: 'radio', desc: 'Un B-52 barre una franja de 70 m.' },
+  a10: { name: 'A-10', icon: 'a10', cd: 58, radius: 9, req: 'radio', desc: 'Pasada rasante con el cañón de 30 mm: una línea de 75 m, muy precisa. Puedes pedirla cerca de tu tropa.' },
+  ac130: { name: 'AC-130', icon: 'ac130', cd: 190, radius: 30, dur: 26, req: 'control', desc: 'Cañonero que da vueltas 26 s sobre la zona con 25, 40 y 105 mm.' },
+  reaper: { name: 'Reaper', icon: 'reaper', cd: 120, radius: 34, dur: 34, req: 'cuartel', desc: 'Dron MQ-9 que vigila la zona 34 s y lanza misiles Hellfire a brutos, camionetas y grupos.' },
 };
 export const HQ_LEVELS = [{ cost: 260, text: 'Más resistencia, 2 de mando y una ametralladora extra' }, { cost: 480, text: 'Más resistencia, 3 de mando y recarga de artillería un 20 % más rápida' }];
 

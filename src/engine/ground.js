@@ -1,6 +1,6 @@
 // Terreno: arena en mosaico + variación amplia + pintura de caminos y huellas; calcomanías persistentes.
 import * as THREE from 'three';
-import { A } from './assets.js'; import { biomePixels, GRID } from '../game/biomes.js';
+import { A } from './assets.js'; import { relief } from './relief.js'; import { biomePixels, GRID } from '../game/biomes.js';
 
 export const SIZE = 1280; const TILES = 10, T = SIZE / TILES;
 /**
@@ -20,9 +20,9 @@ export class Ground {
   sand(tex, size, x, z) {
     const u = { tP: { value: tex }, uP: { value: new THREE.Vector3(size, x, z) } }, m = new THREE.MeshLambertMaterial({ color: 0xffffff });
     m.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, { tS: { value: A.tex.g_sand }, tM: { value: A.tex.g_macro }, tSn: { value: A.tex.g_snow }, tJ: { value: A.tex.g_jungle }, tV: { value: A.tex.g_valley }, tB: { value: this.bio } }, u);
+      Object.assign(s.uniforms, { tS: { value: A.tex.g_sand }, tM: { value: A.tex.g_macro }, tSn: { value: A.tex.g_snow }, tJ: { value: A.tex.g_jungle }, tV: { value: A.tex.g_valley }, tB: { value: this.bio }, uRel: this.stage.relief }, u);
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 wp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nwp = (modelMatrix*vec4(position,1.)).xz;');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 wp; uniform sampler2D tS,tM,tP,tSn,tJ,tV,tB; uniform vec3 uP;').replace('#include <map_fragment>', `
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 wp; uniform sampler2D tS,tM,tP,tSn,tJ,tV,tB; uniform vec3 uP; uniform float uRel;').replace('#include <map_fragment>', `
         vec3 mA = texture2D(tM, wp/118.).rgb, mB = texture2D(tM, wp.yx/37.+.3).rgb, mC = texture2D(tM, wp.yx/410.+.17).rgb;
         vec3 s1 = texture2D(tS, wp/11.).rgb, s2 = texture2D(tS, wp.yx/27.+.37).rgb;
         vec3 c = mix(s1, s2, smoothstep(.38,.62,mB.r)); float lum = dot(c, vec3(.33));
@@ -37,7 +37,10 @@ export class Ground {
         float road = smoothstep(.12,.62,P.r+n*.5*step(.02,P.r)); c = mix(c, dry*mix(vec3(.92,.88,.84), vec3(.62,.55,.46), W.g), road*wg*.82); c = mix(c, vec3(.36,.36,.38)*(.7+lum), road*W.r*.6); c = mix(c, c*vec3(1.14,1.08,.98)+.012, road*.8);
         float dirt = smoothstep(.15,.75,P.g+n*.6*step(.02,P.g)); c = mix(c, c*vec3(.60,.50,.41), dirt);
         float trk = smoothstep(.10,.8,P.b); c *= 1.-trk*(.46-.2*W.r);
-        float gry = dot(c,vec3(.33)); c = mix(vec3(gry), c, .80+.12*wg); diffuseColor.rgb = c*1.02;`);
+        float gry = dot(c,vec3(.33)); c = mix(vec3(gry), c, .80+.12*wg); diffuseColor.rgb = c*1.02; wS = W; wR = road; wT = trk;`).replace('#include <common>', '#include <common>\nvec3 wS; float wR, wT;');
+      relief(s, { bump: 0, spec: 0.03, gloss: 9, rim: 0.03, mat: `gS += wS.r*.10+wS.g*.07; gG += wS.r*26.+wS.g*24.;
+        if (uRel > .5) { float e = max(.08, fwidth(wp.x)*1.1), h0, h1, h2, k; ${['wS.r > .5:tSn:15.:.16', 'wS.g > .5:tJ:13.:.34', 'wS.b > .5:tV:14.:.30', ':tS:11.:.30'].map((q) => { const [c, t, d, k] = q.split(':'), S = (o) => `dot(textureLod(${t}, (wp+${o})/${d}, log2(max(1., e*1024./${d}*.75))).rgb, vec3(.33))`; return `${c ? `if (${c})` : ''} { h0 = ${S('vec2(0.)')}; h1 = ${S('vec2(e,0.)')}; h2 = ${S('vec2(0.,e)')}; k = ${k}; }`; }).join(' else ')}
+          vec2 sl = clamp((vec2(h1,h2)-h0)/e*k*(1.-wR*.55), -.55, .55); normal = normalize((viewMatrix*vec4(-sl.x, 1., -sl.y, 0.)).xyz); }` });
     }; return { mat: m, u };
   }
   /** Repite los trazos que tocan una zona sobre un lienzo de resolución `res`. */
@@ -80,11 +83,11 @@ class Decals {
   constructor(scene, map, cols, rows, max, order) {
     const g = new THREE.InstancedBufferGeometry(), q = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2); g.index = q.index; g.attributes.position = q.attributes.position; g.attributes.uv = q.attributes.uv; g.attributes.normal = q.attributes.normal;
     this.a = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); this.b = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); g.setAttribute('iA', this.a); g.setAttribute('iB', this.b); g.instanceCount = 0; this.max = max; this.i = 0; this.g = g;
-    const m = new THREE.MeshLambertMaterial({ map, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -order, polygonOffsetUnits: -order });
+    const m = new THREE.MeshLambertMaterial({ map, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -order, polygonOffsetUnits: -order }); m.customProgramCacheKey = () => 'decal-' + order;
     m.onBeforeCompile = (s) => {
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 iA,iB; varying float vA;').replace('#include <uv_vertex>', `#include <uv_vertex>\nvA = iB.z; vMapUv = vec2((mod(iB.y,${cols}.)+uv.x)/${cols}., 1.-(floor(iB.y/${cols}.)+1.-uv.y)/${rows}.);`)
         .replace('#include <begin_vertex>', 'float ca=cos(iB.x),sa=sin(iB.x); vec3 transformed = vec3(position.x*ca-position.z*sa,0.,position.x*sa+position.z*ca)*iA.z+vec3(iA.x,.02+iA.w,iA.y);');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vA;').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.a *= vA; diffuseColor.rgb *= 1.12;');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vA;').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.a *= vA; diffuseColor.rgb *= 1.12;'); relief(s, { bump: 0.05, spec: order === 3 ? 0.35 : 0.02, gloss: order === 3 ? 60 : 9, rim: 0 });
     };
     const me = new THREE.Mesh(g, m); me.frustumCulled = false; me.renderOrder = order; me.receiveShadow = true; scene.add(me);
   }

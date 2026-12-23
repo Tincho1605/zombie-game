@@ -1,6 +1,7 @@
 """Vehículos (con piezas móviles separadas), avión y objetos sueltos."""
 from lib import *
 from buildings import *
+from usarmy import technical, apc, mlrs, tel, plane, tank, bradley, paladin, apache, blackhawk, rotor, helipad, jets, cram, claymore, mound, slab
 
 GREEN = lambda: camo('camog', '#8f8763', '#6b6a48', '#a89c78', .9, .45)
 def tyre(): return flat('tyre', '#231f1b', .2, 6, .6)
@@ -17,85 +18,6 @@ def cab(b, y, w, l, z0, h, m, flatnose=True):
         b.box((s*w*.36, y-l*.505, z0+h*.24), (.34, .08, .22), flat('lamp', '#e8ddb8', .1)); b.box((s*w*.5, y, z0+h*.3), (.05, .5, .06), dk)
     b.box((0, y-l*.51, z0+h*.3), (w*.45, .06, h*.2), dk); b.box((0, y-l*.54, z0), (w*1.02, .22, .34), dk, bevel=.04)
     b.box((0, y+.1, z0+h+.1), (w*.5, l*.4, .18), m)
-
-def technical():
-    b = Build('technical', 2); m = flat('paintw', '#c2b494', .35, 1.5, .5, '#6b4a2c'); dk, gl = dark(), glass()
-    b.box((0, 0, .75), (1.8, 4.9, .5), m, bevel=.08); b.box((0, -1.75, 1.08), (1.74, 1.35, .35), m, bevel=.1); b.box((0, -.35, 1.45), (1.66, 1.75, .85), m, bevel=.12, taper=(.86, .72))
-    b.box((0, -1.17, 1.5), (1.4, .08, .5), gl, (-.45, 0, 0)); b.box((0, .42, 1.5), (1.35, .06, .42), gl, (.3, 0, 0))
-    for s in (-1, 1): b.box((s*.8, -.35, 1.5), (.05, 1.3, .42), gl); b.box((s*.87, 1.5, 1.15), (.08, 1.9, .45), m); b.box((s*.62, -2.44, .95), (.34, .06, .2), flat('lamp', '#e8ddb8', .1))
-    b.box((0, 2.42, 1.15), (1.8, .08, .45), m); b.box((0, 1.5, .98), (1.7, 1.9, .06), rust()); b.box((0, -2.5, .62), (1.85, .16, .28), dk); b.box((0, -2.46, .95), (.8, .05, .18), dk)
-    for x in (-.8, .8):
-        for y in (-1.6, 1.5): wheel(b, x, y, .42, .3)
-    b.tube([(-.8, -2.7, .5), (-.8, -2.75, 1.1), (.8, -2.75, 1.1), (.8, -2.7, .5)], .05, rust()); b.box((.4, 2.1, 1.2), (.7, .5, .35), wood()); b.cyl((-.5, .9, 1.25), .18, .5, rust())
-    hull = b.join()
-    t = Build('technical_turret', 3); t.cyl((0, 0, .25), .06, .6, metal(), seg=8); t.box((0, -.1, .62), (.2, .8, .22), dark(), bevel=.03); t.cyl((0, -1.0, .65), .035, 1.2, metal('#3a3936'), (math.pi/2, 0, 0), 8)
-    t.box((0, -.28, .78), (.95, .05, .62), rust(), (.12, 0, 0)); t.box((.2, -.05, .6), (.22, .3, .25), flat('olive', '#5a5a3a', .25, 4, .35))
-    # tirador
-    sk = flat('skin', '#a57a56', .1); cl = flat('uni', '#6f6845', .3, 5); t.box((0, .52, .35), (.4, .26, .62), cl, bevel=.06); t.sph((0, .5, .82), .14, sk); t.sph((0, .52, .88), .17, cl, (1, 1.1, .8)); [t.tube([(s*.22, .5, .55), (s*.1, .15, .6)], .06, cl) for s in (-1, 1)]; t.box((0, .55, -.1), (.34, .26, .5), flat('pants', '#4e4a35', .3))
-    return hull, t.join()
-
-def apc():
-    b = Build('apc', 4); m = GREEN(); dk = dark()
-    prof = [(-3.6, 1.15), (-3.3, .75), (3.2, .65), (3.5, 1.1), (3.35, 2.15), (-1.6, 2.25), (-3.0, 1.7)]
-    vs = [(s*1.0 if z < 1 or z > 2 else s*1.42, y, z) for s in (-1, 1) for y, z in prof]; n = len(prof)
-    fs = [tuple(range(n))[::-1], tuple(range(n, 2*n))] + [(i, (i+1) % n, n+(i+1) % n, n+i) for i in range(n)]
-    b.poly(vs, fs, m)
-    for s in (-1, 1):
-        b.box((s*1.3, .1, 1.35), (.3, 6.2, .5), m, bevel=.05)
-        for y in (-2.35, -.85, .75, 2.25): wheel(b, s*1.2, y, .58, .42)
-        for i in range(4): b.box((s*1.36, 1.0+i*.5, 1.85), (.1, .32, .16), dk)
-        b.box((s*1.4, -.4, 1.75), (.18, 1.4, .42), m, bevel=.03); b.box((s*.7, -3.2, 1.5), (.3, .16, .18), flat('lamp', '#e8ddb8', .1)); b.box((s*.5, -2.55, 2.0), (.5, .3, .1), glass(), (.4, 0, 0))
-        b.box((s*.62, 2.4, 2.22), (.8, 1.2, .08), m); b.cyl((s*.9, 3.3, 1.6), .13, 1, rust(), seg=8)
-    for i in range(5): b.box((-.8+i*.4, 2.9-(i % 2)*.3, 2.38), (.4, .6, .3), b.r.choice([bag(), wood(), flat('olive', '#5a5a3a', .25, 4, .35)]), (0, 0, b.r.uniform(-.2, .2)))
-    b.cyl((.8, 1.2, 3.4), .02, 2.4, dk, seg=4); hull = b.join()
-    t = Build('apc_turret', 5); t.cyl((0, 0, .1), .95, .2, m, seg=18); t.box((0, .05, .42), (1.5, 1.9, .55), m, bevel=.12, taper=(.72, .7)); t.cyl((0, -1.7, .48), .065, 2.3, metal('#4a483f'), (math.pi/2, 0, 0), 10); t.cyl((0, -2.8, .48), .095, .22, dk, (math.pi/2, 0, 0), 10); t.box((0, -.85, .46), (.4, .5, .36), m, bevel=.05)
-    t.box((.95, 0, .55), (.34, 1.3, .34), m, bevel=.03); t.cyl((-.35, .3, .75), .3, .1, m, seg=12); t.box((.35, -.2, .8), (.28, .28, .22), glass())
-    return hull, t.join()
-
-def mlrs():
-    b = Build('mlrs', 6); m = GREEN(); dk = dark(); cab(b, -3.3, 2.5, 1.9, 1.0, 1.9, m)
-    b.box((0, .3, .95), (1.1, 7.6, .3), dk); b.box((0, 1.0, 1.25), (2.4, 5.6, .16), m); 
-    for s in (-1, 1):
-        for y in (-3.2, .6, 1.95, 3.2): wheel(b, s*1.05, y, .58, .42)
-        b.box((s*1.05, -1.2, 1.05), (.5, 1.3, .55), m, bevel=.05); b.box((s*1.0, 3.95, 1.0), (.2, .16, .9), dk)
-    b.box((0, -1.7, 1.7), (2.2, .8, .9), m, bevel=.05); b.cyl((0, 1.6, 1.45), .8, .3, dk, seg=18); hull = b.join()
-    t = Build('mlrs_turret', 7); t.box((0, .2, .3), (1.5, 1.8, .5), m, bevel=.05)
-    for i in range(8):
-        for j in range(4): t.cyl((-.98+i*.28, -.4, .95+j*.27), .115, 3.4, m, (math.pi/2, 0, 0), 10); t.cyl((-.98+i*.28, -2.11, .95+j*.27), .09, .03, dk, (math.pi/2, 0, 0), 8)
-    for y in (-1.8, -.4, 1.1): t.box((0, y, 1.35), (2.42, .12, 1.25), m)
-    return hull, t.join()
-
-def tel():
-    """Lanzador pesado de 8x8: chasis, brazo elevador y misil por separado."""
-    b = Build('tel', 8); m = camo('camot', '#a89b76', '#837a58', '#bfb390', .7, .5); dk = dark(); cab(b, -5.6, 2.9, 2.1, 1.15, 2.0, m)
-    b.box((0, .5, 1.05), (1.3, 11.4, .4), dk); b.box((0, -3.6, 1.95), (2.8, 1.7, 1.5), m, bevel=.08)
-    for s in (-1, 1):
-        for y in (-5.1, -3.3, 1.7, 3.4, 5.1): wheel(b, s*1.2, y, .66, .5)
-        b.box((s*1.25, 1.2, 1.75), (.35, 7.6, .55), m, bevel=.05); b.box((s*1.2, -.7, 1.1), (.55, 2.2, .7), m, bevel=.05)
-        for i in range(6): b.box((s*1.44, -1.8+i*1.25, 1.75), (.05, .08, .5), dk)
-        b.cyl((s*1.35, 6.0, .75), .14, 1.3, metal(), seg=8); b.cyl((s*1.35, 6.0, .1), .4, .16, dk, seg=12)
-    for i in range(4): b.box((-.9+i*.6, -3.6, 2.74), (.4, 1.2, .08), dk)
-    b.box((0, 6.0, 1.2), (2.6, .4, .5), m); hull = b.join()
-    a = Build('tel_arm', 9)   # origen en la bisagra trasera; tumbado hacia -Y
-    for s in (-1, 1): a.box((s*.62, -4.0, .1), (.22, 8.6, .34), m); a.box((s*.75, -.2, .1), (.3, .8, .7), m)
-    for y in (-7.6, -5, -2.4): a.box((0, y, .0), (1.5, .3, .25), m); [a.box((s*.72, y, .45), (.12, .24, .9), m) for s in (-1, 1)]
-    a.box((0, -.1, -.1), (1.7, .3, 1.2), dk); arm = a.join()
-    k = Build('tel_missile', 10); mm = flat('miss', '#8d8a6c', .25, 1.2, .1, '#5a573e')   # vertical: base en z=0
-    k.cyl((0, 0, 3.0), .52, 6.0, mm, seg=22); k.cyl((0, 0, 7.1), .52, 2.2, mm, r2=.27, seg=22); k.cyl((0, 0, 8.6), .27, .9, dk, r2=.03, seg=22)
-    for z in (.1, 2.4, 5.9): k.cyl((0, 0, z), .54, .12, dk, seg=22)
-    k.box((0, .5, 3.4), (.16, .1, 4.4), mm)
-    for i in range(4): x = i*math.pi/2; k.box((math.cos(x)*.72, math.sin(x)*.72, .5), (.5, .06, .9), dk, (0, 0, x))
-    return hull, arm, k.join()
-
-def plane():
-    b = Build('plane', 11); m = flat('grey', '#6e7274', .2, .6, .1); dk = dark()
-    b.cyl((0, 0, 0), 1.7, 22, m, (math.pi/2, 0, 0), 18); b.sph((0, -11, 0), 1.7, m, (1, 1.7, 1), 3); b.cyl((0, 14, .4), 1.7, 6, m, (-math.pi/2+.13, 0, 0), 18, .4)
-    for s in (-1, 1):
-        b.poly([(s*1, -4.5, .6), (s*18, 3.5, 1.4), (s*18, 5.2, 1.4), (s*1, 2.5, .6)], [(0, 1, 2, 3)], m, thick=.35); b.poly([(s*.4, 13, 1), (s*6.5, 16, 1.2), (s*6.5, 17.2, 1.2), (s*.4, 16.4, 1)], [(0, 1, 2, 3)], m, thick=.2)
-        for x in (6, 11): b.cyl((s*x, x*.42-3.2, -.2), .75, 3.4, dk, (math.pi/2, 0, 0), 12)
-    b.poly([(0, 12, 1.5), (0, 16, 6.5), (0, 17.6, 6.5), (0, 16.6, 1.5)], [(0, 1, 2, 3)], m); o = b.join()
-    k = Build('bomb', 12); g = flat('bombm', '#4c5038', .2, 3, .1); k.cyl((0, 0, 0), .32, 1.8, g, (math.pi/2, 0, 0), 14); k.sph((0, -.9, 0), .32, g, (1, 1.8, 1)); k.cyl((0, 1.2, 0), .3, .8, g, (-math.pi/2, 0, 0), 12, .12); k.box((0, 1.5, 0), (.9, .5, .04), dk); k.box((0, 1.5, 0), (.04, .5, .9), dk)
-    return o, k.join()
 
 # ---------- objetos ----------
 def palm(name, seed, h=8, fallen=False):
@@ -141,17 +63,32 @@ def stall(name, col, seed):
     return b.join()
 
 def car(name, col, seed, wreck=False):
-    b = Build(name, seed); m = char() if wreck else flat('car'+col, col, .3, 1.5, .5, '#5e4a36'); dk, gl = dark(), dark() if wreck else glass(); z = -.14 if wreck else 0
-    b.box((0, 0, .62+z), (1.72, 4.3, .5), m, bevel=.12); b.box((0, .15, 1.08+z), (1.5, 2.2, .55), m, bevel=.12, taper=(.84, .72))
-    b.box((0, -.86, 1.1+z), (1.22, .08, .42), gl, (-.62, 0, 0)); b.box((0, 1.16, 1.1+z), (1.22, .08, .42), gl, (.62, 0, 0))
+    """Turismo: carrocería por secciones, cabina acristalada con montantes, pasos de rueda y óptica."""
+    b = Build(name, seed); m = char() if wreck else flat('car'+col, col, .3, 1.5, .5, '#5e4a36'); dk, gl = dark(), char() if wreck else glass(); z = -.13 if wreck else 0; r = b.r; chrome = flat('cromo', '#a9aaa6', .2, 6, .15)
+    J = (lambda k=.05: r.uniform(-k, k)) if wreck else (lambda k=0: 0)
+    # secciones: y, semiancho, bajo, cintura
+    S = [(-2.20, .66, .44, .60), (-2.14, .78, .32, .68), (-1.85, .84, .28, .77), (-1.0, .87, .27, .86), (-.55, .88, .27, .91), (.6, .89, .27, .93), (1.35, .88, .28, .95), (1.85, .85, .32, .93), (2.14, .79, .38, .86), (2.20, .68, .46, .74)]; V, F = [], []
+    for y, w, lo, hi in S: V += [(sx*x+J(), y+J(), h+z+J()) for sx, x, h in ((-1, w*.86, lo), (-1, w, lo+.16), (-1, w, hi-.13), (-1, w*.95, hi-.03), (-1, w*.6, hi+.025), (1, w*.6, hi+.025), (1, w*.95, hi-.03), (1, w, hi-.13), (1, w, lo+.16), (1, w*.86, lo))]
+    n = 10; F = [(i*n+j, i*n+(j+1) % n, (i+1)*n+(j+1) % n, (i+1)*n+j) for i in range(len(S)-1) for j in range(n)]+[tuple(range(n))[::-1], tuple((len(S)-1)*n+j for j in range(n))]; b.poly(V, F, m)
+    # cabina: cristal, techo y montantes
+    B = [(-.72, -.80), (.72, -.80), (.74, 1.38), (-.74, 1.38)]; T = [(-.56, -.12), (.56, -.12), (.57, .92), (-.57, .92)]; zb, zt = .90+z, 1.36+z-(.12 if wreck else 0); C = [(x, y, zb) for x, y in B]+[(x+J(.08), y, zt+J(.06)) for x, y in T]
+    if not wreck: slab(b, C, [(0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], gl, .03)
+    else: b.box((0, .3, .8), (1.3, 1.7, .1), dk)
+    slab(b, [(x*1.03, y*1.0+(-.03 if y < 0 else .03), q+.02) for x, y, q in C[4:]], [(0, 1, 2, 3)], m, .07); [b.tube([C[i], C[i+4]], .035, m, 6) for i in range(4)]
+    for s in (-1, 1): b.tube([(s*.735, .28, zb), (s*.572, .32, zt)], .035, m, 6); b.tube([(s*.735, .95, zb), (s*.572, .80, zt)], .04, m, 6)
     for s in (-1, 1):
-        for y in (-.32, .55): b.box((s*.7, y, 1.1+z), (.06, .75, .34), gl, (0, -s*.2, 0))
-        for y in (-1.35, 1.35):
-            if wreck: b.cyl((s*.76, y, .24), .26, .2, rust(), (0, 1.57, 0), 12)
-            else: wheel(b, s*.76, y, .33, .22)
-        b.box((s*.6, -2.14, .7+z), (.3, .06, .14), dk if wreck else flat('lamp', '#e8ddb8', .1)); b.box((s*.6, 2.14, .7+z), (.3, .06, .14), rust())
-    b.box((0, -2.16, .5+z), (1.6, .1, .16), dk); b.box((0, 2.16, .5+z), (1.6, .1, .16), dk)
-    if wreck: b.box((.2, -1.5, .95), (1.4, 1.1, .05), rust(), (.5, .1, .1)); b.sph((0, .2, .7), .7, char(), (1, 1.6, .5), 2, rough=.6, freq=2)
+        for y in (-1.38, 1.38):
+            b.cyl((s*.80, y, .36+z), .43, .20, dk, (0, 1.571, 0), 18)
+            if wreck: b.cyl((s*.80, y, .24), .24, .24, rust(), (0, 1.571, 0), 12)
+            else: wheel(b, s*.80, y, .335, .22)
+        for y in (-.62, .32, 1.02): b.box((s*.885, y, .62+z), (.012, .018, .5), dk)
+        for y in (.18, .90): b.box((s*.895, y, .80+z), (.02, .16, .03), chrome)
+        b.box((s*.60, -2.165, .62+z), (.34, .07, .13), dk if wreck else flat('lamp', '#efe6c6', .1)); b.box((s*.64, 2.17, .74+z), (.28, .06, .14), rust() if wreck else flat('piloto', '#9c1f18', .1)); 
+        if not wreck: b.box((s*.93, -.52, .96), (.16, .09, .11), m, bevel=.03)
+    b.box((0, -2.20, .43+z), (1.45, .12, .14), dk, bevel=.03); b.box((0, 2.20, .47+z), (1.45, .12, .15), dk, bevel=.03); b.box((0, -2.18, .60+z), (.74, .06, .11), dk); b.box((0, 2.235, .62), (.42, .02, .11), flat('matr', '#d8d3c2', .1))
+    if wreck: b.box((.1, -1.05, 1.18), (1.45, 1.05, .05), rust(), (.85, .06, .05)); b.box((0, -1.45, .74), (.8, .6, .3), dk); [b.box((r.uniform(-1.4, 1.4), r.uniform(-2.4, 2.4), .05), (r.uniform(.1, .5), r.uniform(.1, .3), .04), char(), (0, 0, r.uniform(0, 3))) for _ in range(9)]
+    else:
+        for s in (-1, 1): b.tube([(s*.5, -.86, .915), (s*.05, -.78, .95)], .012, dk, 4)
     return b.join()
 
 def misc():
@@ -171,7 +108,8 @@ def misc():
 if __name__ == '__main__':
     which = sys.argv[1]; prev = len(sys.argv) > 2 and sys.argv[2] == 'p'; reset()
     G = {
-      'light': (lambda: [*technical(), *apc()], 1536, 7), 'heavy': (lambda: [*mlrs(), *tel()], 2048, 9), 'air': (plane, 512, 30),
+      'light': (lambda: [*technical(), *apc()], 2048, 7), 'heavy': (lambda: [*mlrs(), *tel()], 2048, 9), 'air': (lambda: [*plane(), *jets()], 1024, 34),
+      'armor': (lambda: [*tank(), *bradley(), *paladin()], 2048, 9), 'helo': (lambda: [apache(), blackhawk(), rotor('rotor', 7.2, 4, .52), rotor('rotor_tail', 1.55, 4, .24, .14)], 2048, 17), 'defs': (lambda: [*cram(), claymore(), mound(), helipad()], 1024, 12),
       'flora': (lambda: [palm('palm_1', 1, 8.5), palm('palm_2', 2, 6.8), palm('palm_3', 5, 9.6), bush('bush', 4)], 1024, 9),
       'market': (lambda: [stall('stall_1', '#b03a2e', 1), stall('stall_2', '#5a82b0', 2), stall('stall_3', '#c9a03a', 3)], 1024, 6),
       'cars': (lambda: [car('car_1', '#d6cdb9', 1), car('car_2', '#5f1f22', 2), car('car_3', '#6f8794', 3), car('car_wreck', 'x', 4, True)], 1024, 6),

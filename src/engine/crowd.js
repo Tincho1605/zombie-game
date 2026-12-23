@@ -1,47 +1,92 @@
-// Multitudes: cada tipo de personaje se dibuja en una llamada; la animación sale de texturas horneadas en Blender.
+// Multitudes: cada tipo de personaje se dibuja en una llamada; el esqueleto animado en Blender se lee de una textura en la GPU.
 import * as THREE from 'three';
-import { A } from './assets.js';
+import { A } from './assets.js'; import { relief } from './relief.js';
 
-const VS_HEAD = `attribute vec4 iPos; attribute vec4 iAnim; attribute vec4 iTint; attribute vec4 vcol; uniform sampler2D tPos,tNor; varying vec4 vC; varying float vFl;
+export const BONE = { root: 0, spine: 1, chest: 2, head: 3, uaL: 4, faL: 5, uaR: 6, faR: 7, thL: 8, shL: 9, ftL: 10, thR: 11, shR: 12, ftR: 13, gun: 14, jaw: 15 };
+const bits = (...b) => b.reduce((a, k) => a | 1 << BONE[k], 0);
+/** Cortes posibles: huesos que se van, hueso por donde se corta y tamaño de la salpicadura. */
+export const CUTS = {
+  head: { m: bits('head', 'jaw'), b: BONE.head }, armL: { m: bits('uaL', 'faL'), b: BONE.uaL }, armR: { m: bits('uaR', 'faR'), b: BONE.uaR }, foreL: { m: bits('faL'), b: BONE.faL }, foreR: { m: bits('faR'), b: BONE.faR },
+  legL: { m: bits('thL', 'shL', 'ftL'), b: BONE.thL }, legR: { m: bits('thR', 'shR', 'ftR'), b: BONE.thR }, shinL: { m: bits('shL', 'ftL'), b: BONE.shL }, shinR: { m: bits('shR', 'ftR'), b: BONE.shR },
+  half: { m: bits('root', 'thL', 'shL', 'ftL', 'thR', 'shR', 'ftR'), b: BONE.root, up: BONE.spine }, top: { m: bits('spine', 'chest', 'head', 'jaw', 'uaL', 'faL', 'uaR', 'faR', 'gun'), b: BONE.spine },
+};
+
+
+/* iEx: x máscara de huesos cortados; y 0 cuerpo, >0 trozo suelto (hueso raíz + 1); z giro del trozo; w semilla propia de cada individuo */
+const VS_HEAD = `attribute vec4 iPos,iAnim,iTint,iEx; attribute vec4 vcol; attribute vec3 aSkin; uniform sampler2D tB; uniform vec3 uJ[16];
+  varying vec4 vC; varying float vFl,vGo,vSd; varying vec3 vR;
   vec3 rotY(vec3 p, float a){ float c=cos(a),s=sin(a); return vec3(p.x*c+p.z*s,p.y,-p.x*s+p.z*c); }
-  vec3 vatP(){ return mix(texelFetch(tPos,ivec2(gl_VertexID,int(iAnim.x)),0).xyz, texelFetch(tPos,ivec2(gl_VertexID,int(iAnim.y)),0).xyz, iAnim.z)*iAnim.w; }
-  vec3 vatN(){ return normalize(mix(texelFetch(tNor,ivec2(gl_VertexID,int(iAnim.x)),0).xyz, texelFetch(tNor,ivec2(gl_VertexID,int(iAnim.y)),0).xyz, iAnim.z)*2.-1.); }\n`;
+  vec3 rotA(vec3 p, vec3 k, float a){ float c=cos(a),s=sin(a); return p*c+cross(k,p)*s+k*dot(k,p)*(1.-c); }
+  int par(int b){ return b==0?-1:b==1?0:b==2?1:b==3?2:b==4?2:b==5?4:b==6?2:b==7?6:b==8?0:b==9?8:b==10?9:b==11?0:b==12?11:b==13?12:b==14?2:3; }
+  vec4 K0,K1,K2;
+  void bone(int b, float w){ int f0=int(iAnim.x), f1=int(iAnim.y), c=b*3; float a=w*(1.-iAnim.z), q=w*iAnim.z;
+    if(a>.002){ K0+=texelFetch(tB,ivec2(c,f0),0)*a; K1+=texelFetch(tB,ivec2(c+1,f0),0)*a; K2+=texelFetch(tB,ivec2(c+2,f0),0)*a; }
+    if(q>.002){ K0+=texelFetch(tB,ivec2(c,f1),0)*q; K1+=texelFetch(tB,ivec2(c+1,f1),0)*q; K2+=texelFetch(tB,ivec2(c+2,f1),0)*q; } }
+  vec3 joint(int b){ K0=K1=K2=vec4(0.); bone(b,1.); vec4 j=vec4(uJ[b],1.); return vec3(dot(K0,j),dot(K1,j),dot(K2,j)); }
+  bool cut(int b){ return ((int(iEx.x)>>b)&1)==1; }
+  vec3 pose(){ int a=int(aSkin.x); vGo=0.; vec3 p, o=vec3(0.); bool gib=iEx.y>.5; int top=int(iEx.y)-1;
+    if(gib) o=joint(top);
+    if(iEx.x>.5 && cut(a)!=gib){ int b=a; vGo=1.; if(gib) p=o; else { for(int i=0;i<5;i++){ int q=par(b); if(q<0||!cut(q)) break; b=q; } p=joint(b==0?1:b); } K0=vec4(1.,0.,0.,0.);K1=vec4(0.,1.,0.,0.);K2=vec4(0.,0.,1.,0.); }
+    else { K0=K1=K2=vec4(0.); bone(a,aSkin.z); if(aSkin.z<.997) bone(int(aSkin.y),1.-aSkin.z); vec4 v=vec4(position,1.); p=vec3(dot(K0,v),dot(K1,v),dot(K2,v)); }
+    if(gib) p=rotA(p-o,normalize(vec3(sin(iEx.w*40.),.35,cos(iEx.w*40.))),iEx.z);
+    return p*iAnim.w; }
+  vec3 poseN(){ vec3 n=vec3(dot(K0.xyz,normal),dot(K1.xyz,normal),dot(K2.xyz,normal)); if(iEx.y>.5) n=rotA(n,normalize(vec3(sin(iEx.w*40.),.35,cos(iEx.w*40.))),iEx.z); return normalize(n); }\n`;
+const FS_HEAD = `varying vec4 vC; varying float vFl,vGo,vSd; varying vec3 vR;
+  float h3(vec3 p){ p=fract(p*.3183099+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
+  float wet = 0.;
+  float n3(vec3 x){ vec3 i=floor(x), f=fract(x); f=f*f*(3.-2.*f); return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z); }\n`;
+const SURF = {
+  // camuflaje de manchas alargadas, polvo de las botas a la rodilla y desgaste
+  s: `vec3 q=vR; float cam=step(.9,vC.a); if(cam>.5){ float a=n3(q*vec3(8.,15.,8.)), b=n3(q*vec3(11.,24.,11.)+7.), d=n3(q*vec3(17.,30.,17.)+19.); vec3 k=c; k=mix(k,c*vec3(.70,.74,.62),smoothstep(.50,.56,a)); k=mix(k,c*vec3(.52,.44,.36),smoothstep(.60,.65,b)); k=mix(k,c*vec3(1.30,1.24,1.12),smoothstep(.66,.70,d)); c=k; }
+    c*=.88+.24*n3(q*34.); c=mix(c,vec3(.34,.245,.145),smoothstep(.55,.0,q.y)*.42*n3(q*9.+vSd*9.));`,
+  // piel a manchas, sangre seca a chorretones y mugre distinta en cada individuo
+  z: `vec3 q=vR; float s=vSd*37.; float a=n3(q*vec3(7.,4.,7.)+s), b=n3(q*vec3(16.,6.,16.)+s*1.7), d=n3(q*38.+s); float cloth=step(.2,vC.a); c*=mix(.80+.36*n3(q*21.+s),.74+.42*d,cloth);
+    c=mix(c,c*vec3(.76,.82,.68),smoothstep(.4,.75,a)*(1.-cloth)*.6); float st=n3(q*vec3(26.,4.5,26.)+s*.7), sp=n3(q*vec3(19.,15.,19.)+s*2.3), fr=smoothstep(-.02,.16,q.z)*smoothstep(.85,1.4,q.y); float bl=smoothstep(.60,.74,st*.52+sp*.34+d*.14+fr*.13*step(.35,vSd)); c=mix(c,vec3(.10,.012,.008)*(.7+d),bl*.85); c=mix(c,vec3(.16,.11,.065),smoothstep(.62,.0,q.y)*.55*b+cloth*smoothstep(.58,.76,b)*.3); wet = bl*.5; c=mix(c,vec3(.16,.11,.065),smoothstep(.62,.0,q.y)*.55*b+cloth*smoothstep(.62,.72,b)*.35);`,
+};
 
 export class CrowdType {
   constructor(scene, name, max) {
     const c = this.c = A.char[name]; this.max = max; this.n = 0;
     const g = this.g = new THREE.InstancedBufferGeometry(); g.setIndex(new THREE.BufferAttribute(c.idx, 1));
-    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(c.V * 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(c.V * 3), 3));
-    g.setAttribute('vcol', new THREE.BufferAttribute(c.col, 4, true));
+    g.setAttribute('position', new THREE.BufferAttribute(c.pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(c.nor, 3, true)); g.setAttribute('aSkin', new THREE.BufferAttribute(c.skin, 3)); g.setAttribute('vcol', new THREE.BufferAttribute(c.col, 4, true));
     const at = (k) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); return a; };
-    this.p = at('iPos'); this.a = at('iAnim'); this.t = at('iTint'); g.instanceCount = 0;
+    this.p = at('iPos'); this.a = at('iAnim'); this.t = at('iTint'); this.e = at('iEx'); g.instanceCount = 0; const uJ = { value: c.J.map((j) => new THREE.Vector3(...j)) };
     const patch = (s, depth) => {
-      s.uniforms.tPos = { value: c.pt }; s.uniforms.tNor = { value: c.nt };
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + VS_HEAD).replace('#include <begin_vertex>', 'vC = vcol; vFl = iTint.w; vC.rgb = pow(vC.rgb, vec3(2.2)); vC.rgb *= mix(vec3(1.), iTint.rgb, .25+.75*step(.2,vC.a)); vec3 transformed = rotY(vatP(), iPos.w)+iPos.xyz;');
+      s.uniforms.tB = { value: c.bones }; s.uniforms.uJ = uJ;
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + VS_HEAD).replace('#include <begin_vertex>', `${depth ? 'vec3 pz = pose();' : ''} vC = vcol; vR = position; vSd = iEx.w; vFl = iTint.w; vC.rgb = pow(vC.rgb, vec3(2.2)); vC.rgb *= mix(vec3(1.), iTint.rgb, .25+.75*step(.2,vC.a)); vec3 transformed = rotY(pz, iPos.w)+iPos.xyz;`);
       if (!depth) {
-        s.vertexShader = s.vertexShader.replace('#include <beginnormal_vertex>', 'vec3 objectNormal = rotY(vatN(), iPos.w);');
-        s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vC; varying float vFl;').replace('#include <map_fragment>', 'diffuseColor.rgb = vC.rgb*1.7;').replace('#include <opaque_fragment>', 'outgoingLight += vFl*vec3(.9,.25,.12); #include <opaque_fragment>'.replace(' #', '\n#'));
+        s.vertexShader = s.vertexShader.replace('#include <beginnormal_vertex>', 'vec3 pz = pose(); vec3 objectNormal = rotY(poseN(), iPos.w);');
+        s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + FS_HEAD).replace('#include <map_fragment>', `{ vec3 c = vC.rgb*1.7; ${name === 'z_bloat' ? 'c = mix(vec3(dot(c,vec3(.33))), c, .62)*vec3(.95,.9,.86);' : ''} ${c.zombie ? SURF.z : SURF.s} float go = smoothstep(.02,.22,vGo); c = mix(c, mix(vec3(.23,.016,.012), vec3(.62,.50,.36), smoothstep(.80,.92,vGo)), go); wet = max(wet, go*.7); diffuseColor.rgb = c; }`).replace('#include <opaque_fragment>', 'outgoingLight += vFl*vec3(.9,.25,.12);\n#include <opaque_fragment>'); relief(s, { bump: 0.012, spec: c.zombie ? 0.05 : 0.07, gloss: 18, rim: 0.2, mat: 'gS += wet*.5; gG = mix(gG,50.,wet);' });
       }
     };
-    const m = new THREE.MeshLambertMaterial(); m.onBeforeCompile = (s) => patch(s, false);
-    const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); d.onBeforeCompile = (s) => patch(s, true);
+    const m = new THREE.MeshLambertMaterial(); m.onBeforeCompile = (s) => patch(s, false); m.customProgramCacheKey = () => (name === 'z_bloat' ? 'crowd-b' : c.zombie ? 'crowd-z' : 'crowd-s');
+    const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); d.onBeforeCompile = (s) => patch(s, true); d.customProgramCacheKey = () => 'crowd-d';
     const me = this.m = new THREE.Mesh(g, m); me.customDepthMaterial = d; me.frustumCulled = false; me.castShadow = me.receiveShadow = true; scene.add(me);
   }
+  /** De lejos basta la malla principal, sin dedos, dientes ni jirones. */
+  lod(far) { this.g.setDrawRange(0, far && this.c.zombie ? this.c.soft * 3 : Infinity); }
   begin() { this.n = 0; }
-  push(x, y, z, yaw, an, scale, r, g, b, flash) {
-    if (this.n >= this.max) return; const i = this.n++ * 4, P = this.p.array, Q = this.a.array, T = this.t.array;
-    P[i] = x; P[i + 1] = y; P[i + 2] = z; P[i + 3] = yaw; Q[i] = an.fa; Q[i + 1] = an.fb; Q[i + 2] = an.mix; Q[i + 3] = scale; T[i] = r; T[i + 1] = g; T[i + 2] = b; T[i + 3] = flash;
+  push(x, y, z, yaw, an, scale, r, g, b, flash, mask = 0, seed = 0, gib = 0, spin = 0) {
+    if (this.n >= this.max) return; const i = this.n++ * 4, P = this.p.array, Q = this.a.array, T = this.t.array, E = this.e.array;
+    P[i] = x; P[i + 1] = y; P[i + 2] = z; P[i + 3] = yaw; Q[i] = an.fa; Q[i + 1] = an.fb; Q[i + 2] = an.mix; Q[i + 3] = scale; T[i] = r; T[i + 1] = g; T[i + 2] = b; T[i + 3] = flash; E[i] = mask; E[i + 1] = gib; E[i + 2] = spin; E[i + 3] = seed;
   }
   end() {
     this.g.instanceCount = this.n; this.m.visible = this.n > 0; if (!this.n) return;
-    for (const a of [this.p, this.a, this.t]) { a.clearUpdateRanges(); a.addUpdateRange(0, this.n * 4); a.needsUpdate = true; }
+    for (const a of [this.p, this.a, this.t, this.e]) { a.clearUpdateRanges(); a.addUpdateRange(0, this.n * 4); a.needsUpdate = true; }
   }
+}
+/** Posición de una articulación en el mundo: de ahí salen los trozos y los chorros de sangre. */
+export function jointAt(type, an, b, x, y, z, yaw, s) {
+  const c = A.char[type], f = Math.round(an.mix) ? an.fb : an.fa, M = c.mat, o = (f * 16 + b) * 12, J = c.J[b], r = (k) => (M[o + k * 4] * J[0] + M[o + k * 4 + 1] * J[1] + M[o + k * 4 + 2] * J[2]) / 32767 + M[o + k * 4 + 3] / 4096;
+  const px = r(0) * s, py = r(1) * s, pz = r(2) * s, C = Math.cos(yaw), S = Math.sin(yaw); return [x + px * C + pz * S, y + py, z - px * S + pz * C];
 }
 /** Estado de animación con fundido corto entre clips. */
 export class Anim {
-  constructor(type, clip) { this.c = A.char[type].clips; this.fa = this.fb = this.mix = 0; this.clip = null; this.blend = 1; this.speed = 1; this.t = 0; this.play(clip, true); this.t = Math.random() * this.cur.dur; }
-  play(name, force) { if (this.clip === name && !force) return; this.from = this.mix > 0.5 ? this.fb : this.fa; this.blend = this.clip ? 0 : 1; this.clip = name; this.cur = this.c[name] || this.c.idle; this.t = 0; }
+  constructor(type, clip) { const t = A.char[type]; this.c = t.clips; this.alt = {}; for (const k in t.alt) this.alt[k] = t.alt[k][Math.random() * t.alt[k].length | 0]; this.fa = this.fb = this.mix = 0; this.clip = null; this.blend = 1; this.speed = 1; this.t = 0; this.play(clip, true); this.t = Math.random() * this.cur.dur; }
+  play(name, force) { if (this.clip === name && !force) return; this.from = this.mix > 0.5 ? this.fb : this.fa; this.blend = this.clip ? 0 : 1; this.clip = name; this.cur = this.c[this.alt[name] || name] || this.c.idle; this.t = 0; }
   get done() { return this.t >= this.cur.dur; }
+  /** Ritmo del paso para que los pies no patinen a la velocidad `v`. */
+  pace(v, s) { const c = this.cur; return c.dist ? Math.max(0.35, Math.min(2.4, v * c.dur / (c.dist * s))) : 1; }
   step(dt) {
     const c = this.cur; this.t += dt * this.speed; let f;
     if (c.loop) { if (this.t > c.dur) this.t %= c.dur; f = this.t / c.dur * c.n; } else f = Math.min(c.n - 1, this.t / c.dur * (c.n - 1));

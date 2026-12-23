@@ -3,7 +3,9 @@ import { build } from 'esbuild'; import fs from 'node:fs';
 fs.rmSync('dist', { recursive: true, force: true }); fs.mkdirSync('dist/assets', { recursive: true });
 fs.cpSync('assets', 'dist/assets', { recursive: true });
 // los binarios viajan como JSON en base64: los alojamientos restringidos no sirven .glb ni .bin a cualquiera
-for (const f of fs.readdirSync('dist/assets')) if (/\.(glb|bin)$/.test(f)) { fs.writeFileSync(`dist/assets/${f.replace('.', '_')}.json`, JSON.stringify(fs.readFileSync('dist/assets/' + f).toString('base64'))); fs.rmSync('dist/assets/' + f); }
+// y los personajes van juntos en un solo archivo, para no pasar del máximo de archivos de una publicación
+{ const B = fs.readdirSync('dist/assets').filter((f) => f.endsWith('.bin')), o = {}; for (const f of B) { o[f.slice(0, -4)] = fs.readFileSync('dist/assets/' + f).toString('base64'); fs.rmSync('dist/assets/' + f); } fs.writeFileSync('dist/assets/chars.json', JSON.stringify(o)); }
+for (const f of fs.readdirSync('dist/assets')) if (/\.glb$/.test(f)) { fs.writeFileSync(`dist/assets/${f.replace('.', '_')}.json`, JSON.stringify(fs.readFileSync('dist/assets/' + f).toString('base64'))); fs.rmSync('dist/assets/' + f); }
 const dev = process.argv.includes('--dev');
 if (fs.existsSync('src/main.js')) { await build({ entryPoints: ['src/main.js'], bundle: true, minify: !dev, format: 'iife', outfile: 'dist/game.js', target: 'es2022' }); fs.copyFileSync('src/index.html', 'dist/index.html'); fs.copyFileSync('src/style.css', 'dist/style.css'); }
 if (dev) await build({ entryPoints: ['src/dev-bot.js'], bundle: true, format: 'esm', outfile: 'dist/dev-bot.js' });
