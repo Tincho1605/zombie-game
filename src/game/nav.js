@@ -27,6 +27,8 @@ export class Nav {
     for (let c = this.cx(x - w / 2 + 0.4); c <= this.cx(x + w / 2 - 0.4); c++) for (let r = this.cx(z - d / 2 + 0.4); r <= this.cx(z + d / 2 - 0.4); r++) { const i = r * N + c; if (val === 2 && this.block[i] === 1) continue; this.block[i] = val; this.tall[i] = tall ? 1 : 0; this.owner[i] = owner; L.push(i); }
     this.own.set(owner, L); this.edge(L.slice(from));
   }
+  /** Marca celdas sueltas: [x, z, valor, alto]. No pisa lo que ya es de otro. */
+  pon(owner, C) { const L = this.own.get(owner) || [], n = L.length; for (const [x, z, val, tall] of C) { const i = this.i(x, z); if (this.block[i] && this.owner[i] !== owner) continue; this.block[i] = val; this.tall[i] = tall ? 1 : 0; this.owner[i] = owner; L.push(i); } this.own.set(owner, L); this.edge(L.slice(n)); }
   clear(owner) { const L = (this.own.get(owner) || []).filter((i) => this.owner[i] === owner); for (const i of L) { this.block[i] = 0; this.tall[i] = 0; this.owner[i] = -1; } this.own.delete(owner); this.edge(L); }
   isBlocked(x, z) { return this.block[this.i(x, z)] > 0 || !this.inside(x, z); }
   free(x, z, max = 14, wide = false) {

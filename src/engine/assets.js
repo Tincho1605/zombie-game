@@ -2,7 +2,7 @@
 import * as THREE from 'three'; import { surface } from './relief.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-const GROUPS = ['apt_a', 'apt_b', 'house_a', 'house_b', 'walls', 'bunker', 'hospital', 'depot', 'radio', 'nest', 'light', 'heavy', 'air', 'armor', 'helo', 'defs', 'flora', 'market', 'cars', 'props', 'convoy', 'camp', 'army', 'mesas', 'field', 'fsnow', 'fjungle', 'fvalley', 'cliffs', 'ores', 'posts', 'industry', 'mining', 'aurora', 'rampart', 'torres1', 'torres2', 'torres3', 'urbano', 'tunel'];
+const GROUPS = ['apt_a', 'apt_b', 'house_a', 'house_b', 'walls', 'bunker', 'hospital', 'depot', 'radio', 'nest', 'light', 'heavy', 'air', 'armor', 'helo', 'defs', 'flora', 'market', 'cars', 'props', 'convoy', 'camp', 'army', 'mesas', 'field', 'fsnow', 'fjungle', 'fvalley', 'cliffs', 'ores', 'posts', 'industry', 'mining', 'aurora', 'rampart', 'torres1', 'torres2', 'torres3', 'urbano', 'tunel', 'ruinas'];
 const CHARS = ['z_man', 'z_woman', 'z_runner', 'z_bloat', 'z_brute', 'z_scream', 's_rifle', 's_mg', 's_sniper', 's_flame', 's_medic', 's_gren', 's_at', 's_op', 's_sap', 'b_gun', 'b_rpg', 'b_mg', 'b_snip', 'b_sap', 'c_miner', 'c_sci', 'c_civ', 'c_civ2'];
 const TEX = ['g_sand', 'g_snow', 'g_jungle', 'g_valley', 'g_macro', 'g_splats', 'fx_crater', 'fx_ejecta', 'fx_big', 'fx_big_m', 'fx_big_s', 'fx_mid', 'fx_mid_m', 'fx_fuel', 'fx_fuel_m', 'fx_puff', 'fx_puff_m', 'fx_fire', 'fx_fire_m'];
 

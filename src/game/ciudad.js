@@ -27,11 +27,6 @@ export const Ciudad = {
     b.base = P[k('bajo')].add(x, z, ry); b.fl = []; for (let i = 0; i < f; i++) { const n = k(i % 2 ? 'p2' : 'p1'); b.fl.push([n, P[n].add(x, z, ry, 1, BH + i * FH)]); } b.h = BH + f * FH + 0.15; b.roof = [k(lost ? 'rota' : 'techo'), 0]; b.roof[1] = P[b.roof[0]].add(x, z, ry, 1, BH + f * FH);
     this.towers2.push(b); this.buildings.push(b); this.nav.rect(x, z, b.w, b.d, 1, true, id); this.ground.blob(x, z, Math.max(b.w, b.d) * 0.7, 'rgb(0,40,0)'); return b;
   },
-  /** Daño a un edificio por plantas: caen los pisos de arriba y, al final, todo. Devuelve true si se derrumba. */
-  hurtTower(b, dmg) {
-    b.hp -= dmg; const P = this.pool, keep = Math.max(0, Math.ceil(b.hp / b.fhp) - 1); if (b.floors > keep && b.hp > 0) { const n = b.floors - keep; while (b.floors > keep) { const [k, i] = b.fl.pop(); P[k].hide(i); b.floors--; } P[b.roof[0]].hide(b.roof[1]); b.roof = [`${b.type}_rota`, P[`${b.type}_rota`].add(b.x, b.z, b.ry, 1, BH + b.floors * FH)]; b.h = BH + b.floors * FH + 0.15; this.onFloor?.(b, n); }
-    if (b.hp > 0) return false; b.alive = false; b.hp = 0; P[`${b.type}_bajo`].hide(b.base); for (const [k, i] of b.fl) P[k].hide(i); P[b.roof[0]].hide(b.roof[1]); this.nav.clear(b.id); const [w, d] = EST[b.type]; b.rub = P[w > 19 ? 'escombro_2' : 'escombro_1'].add(b.x, b.z, b.ry, w / (w > 19 ? 20 : 17)); this.nav.rect(b.x, b.z, b.w * 0.7, b.d * 0.6, 1, false, b.id); this.ground.scorch(b.x, b.z, Math.max(b.w, b.d) * 0.9, 0.6); return true;
-  },
   ciudad() {
     const { x0, z0, nx, nz, pitch: p, street: st, x1, z1 } = CITY, R = this.R, U = (a, b) => a + R() * (b - a), S = this.asf, box = this.pool, g = this.ground, car = (x, z, ry) => { if (this.nav.isBlocked(x, z)) return; const r = R(); this.prop(r < 0.42 ? 'car_wreck' : 'car_' + (1 + (R() * 3 | 0)), x, z, ry, 1.08, [2.2, 4.8]); }; this.manzanas = []; this.farolas = [];
     // --- calles: rejilla de calzadas con cruces; dos avenidas cruzan la ciudad ---

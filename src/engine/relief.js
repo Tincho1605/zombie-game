@@ -33,3 +33,23 @@ function veil(s) {
 const P = { metal: { bump: 0.03, spec: 0.16, gloss: 26, rim: 0.2, mat: GLASS }, build: { bump: 0.07, spec: 0.035, gloss: 12, rim: 0.08, mat: GLASS }, rock: { bump: 0.11, spec: 0.03, gloss: 10, rim: 0.08 }, leaf: { bump: 0, spec: 0.05, gloss: 14, rim: 0.12, trans: 0.17, mat: 'normal = normalize(mix(normal, (viewMatrix*vec4(-.25,1.,.1,0.)).xyz, .6));' } };
 const KIND = { metal: ['light', 'heavy', 'air', 'armor', 'helo', 'defs', 'cars', 'convoy', 'army', 'mining', 'industry', 'aurora', 'field'], rock: ['mesas', 'cliffs', 'ores', 'nest'], leaf: ['flora', 'fsnow', 'fjungle', 'fvalley'] };
 export const surface = (m, group) => { const k = Object.keys(KIND).find((q) => KIND[q].includes(group)) || 'build'; const see = k === 'build' || k === 'leaf' || k === 'rock'; m.onBeforeCompile = (s) => { relief(s, P[k]); if (see) veil(s); }; m.customProgramCacheKey = () => 'relief-' + k; return m; };
+
+// ---------- edificios rotos ----------
+const RUIDO = `float hh3(vec3 p){ p = fract(p*.3183099+.1); p *= 17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
+  float vn3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.-2.*f); return mix(mix(mix(hh3(i),hh3(i+vec3(1,0,0)),f.x),mix(hh3(i+vec3(0,1,0)),hh3(i+vec3(1,1,0)),f.x),f.y),mix(mix(hh3(i+vec3(0,0,1)),hh3(i+vec3(1,0,1)),f.x),mix(hh3(i+vec3(0,1,1)),hh3(i+vec3(1,1,1)),f.x),f.y),f.z); }`;
+/** Quita lo que ya no está según la máscara de celdas: borde mellado, ladrillo o ferralla a la vista, hollín y grietas alrededor. */
+function agujero(s, U, color) {
+  Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLoc;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLoc = position;');
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vLoc; uniform highp sampler3D uMask; uniform vec3 uM0,uM1,uLad; uniform vec4 uRo; ${RUIDO}`).replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+    vec2 mk = texture(uMask, ((vLoc-uM0)*uM1).xzy).rg; vec3 vo = vLoc+uRo.x; float r1 = vn3(vo*1.35), r2 = vn3(vo*4.3), kr = mk.r+(r1*.6+r2*.4-.5)*.95-uRo.y*1.35; if ((mk.r < .985 || uRo.y > 0.) && kr < .5) discard;`);
+  if (color) s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+    { float ho = clamp(mk.g*(.5+.8*r1),0.,1.), ed = mk.r < .985 || uRo.y > 0. ? smoothstep(.17,.02,kr-.5) : 0.; vec3 la = uLad*(.55+.75*r2);
+      if (!gl_FrontFacing) diffuseColor.rgb = la*.62; else diffuseColor.rgb = mix(diffuseColor.rgb, la, ed*.85);
+      float gr = min(abs(vn3(vo*.8+7.)-.5), abs(vn3(vo*1.7+3.)-.5)*1.4); diffuseColor.rgb *= 1.-smoothstep(.022,.004,gr)*smoothstep(.12,.45,mk.g)*.75;
+      diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb*vec3(.20,.17,.155)+vec3(.006), ho*${color.toFixed(2)}); }`);
+}
+/** Material de un edificio dañado: con `base`, el suyo; sin ella, el interior (`dentro`) o el de las sombras. */
+export function rotura(base, U, dentro) {
+  if (!base && !dentro) { const m = new THREE.MeshDepthMaterial({ side: THREE.DoubleSide }); m.onBeforeCompile = (s) => agujero(s, U, 0); m.customProgramCacheKey = () => 'roto-sombra'; return m; }
+  const m = new THREE.MeshLambertMaterial(dentro ? { vertexColors: true, side: THREE.DoubleSide } : { map: base.map, side: THREE.DoubleSide }); m.onBeforeCompile = (s) => { relief(s, P.build); veil(s); agujero(s, U, dentro ? 0.55 : 0.88); }; m.customProgramCacheKey = () => (dentro ? 'roto-dentro' : 'roto-piel'); return m;
+}
