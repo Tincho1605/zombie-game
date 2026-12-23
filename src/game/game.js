@@ -4,7 +4,7 @@ import { mesh, Pool, A } from '../engine/assets.js';
 import { CrowdType, Anim } from '../engine/crowd.js';
 import { HALF, CELL, N } from './nav.js';
 import { SECTORS, NESTS, HQ } from './map.js';
-import { UNITS as OWN, ALLIES, BANDITS, ZOMBIES, POWERS, CARDS, DIFF, HQ_LEVELS } from './data.js'; import { Frontier } from './frontier.js'; import { Guerrilla } from './guerrilla.js'; import { Mando } from './mando.js'; import { Night } from './night.js'; import { Industry, LAUNCH } from './industry.js'; import { biomeAt, BIOMES } from './biomes.js'; import { Gore } from './gore.js'; import { Arsenal } from './arsenal.js'; import { Poblar } from './poblar.js'; import { Tactics } from './tactics.js';
+import { UNITS as OWN, ALLIES, BANDITS, ZOMBIES, POWERS, CARDS, DIFF, HQ_LEVELS } from './data.js'; import { Frontier } from './frontier.js'; import { Guerrilla } from './guerrilla.js'; import { Mando } from './mando.js'; import { Historia } from './historia.js'; import { Night } from './night.js'; import { Industry, LAUNCH } from './industry.js'; import { biomeAt, BIOMES } from './biomes.js'; import { Gore } from './gore.js'; import { Arsenal } from './arsenal.js'; import { Poblar } from './poblar.js'; import { Tactics } from './tactics.js';
 const UNITS = { ...OWN, ...ALLIES };
 
 const SC = 1.42, rnd = Math.random, G = 4, GN = Math.ceil(HALF * 2 / G), TAU = Math.PI * 2;
@@ -68,7 +68,7 @@ export class Game {
   get popCap() { return 9 + this.mod.pop + this.sectors.filter((s) => s.own).length * 2 + [0, 2, 5][this.hq.level] + Math.floor((this.people || 0) / 5); }
   get pop() { return this.squads.reduce((a, s) => a + s.d.pop + (s.cargo?.length || 0), 0) + this.queue.reduce((a, q) => a + UNITS[q.type].pop, 0); }
   get income() { return (1.7 + this.mod.income + this.sectors.reduce((a, s) => a + (s.own ? s.income : 0), 0)) * (this.short ? 0.35 : 1); }
-  has(sector) { return !sector || this.sectors.some((s) => s.id === sector && s.own); }
+  has(sector) { return !sector || !!this.mission?.def.has?.includes(sector) || this.sectors.some((s) => s.id === sector && s.own); }
   biome(x, z) { return biomeAt(x, z); }
   /** Condición para reclutar: el sector pedido o, en algunos casos, otro equivalente. */
   unlocked(d) { return this.has(d.req) || (!!d.or && this.has(d.or)); }
@@ -108,7 +108,7 @@ export class Game {
   }
   mark(x, z, r, t, kind) { const m = { x, z, r, t, max: t, kind, eta: 0 }; this.marks.push(m); return m; }
   recruit(type) {
-    const d = UNITS[type], c = this.cost(type); if (!this.unlocked(d)) return this.emit('deny', `Captura antes: ${this.sectors.find((s) => s.id === d.req).name}`), false; if (this.supply < c) return this.emit('deny', 'Faltan suministros'), false; if (this.pop + d.pop > this.popCap) return this.emit('deny', 'Mando al límite: captura sectores'), false;
+    const d = UNITS[type], c = this.cost(type); if (this.mission && !this.mission.def.base) return this.emit('deny', 'En esta misión solo cuentas con tu tropa'), false; if (!this.unlocked(d)) return this.emit('deny', `Captura antes: ${this.sectors.find((s) => s.id === d.req).name}`), false; if (this.supply < c) return this.emit('deny', 'Faltan suministros'), false; if (this.pop + d.pop > this.popCap) return this.emit('deny', 'Mando al límite: captura sectores'), false;
     this.supply -= c; this.queue.push({ type, t: d.time, max: d.time }); this.sfx('click'); return true;
   }
   cancel(i) { const q = this.queue[i]; if (q) { this.supply += this.cost(q.type); this.queue.splice(i, 1); } }
@@ -186,7 +186,7 @@ export class Game {
     this.nextWave = this.t + Math.max(88, 112 - w * 1.2) * this.diff.gap; this.sfx('horn', undefined, undefined, { v: 0.9 }); this.emit('wave', w, Math.round(size), src);
   }
   startTide() { this.phase = 'tide'; const id = this.tideId = this.uid++; this.tideEnd = this.t + LAUNCH; this.nextWave = 1e9; this.emit('tide'); this.sfx('horn'); const E = [[-90, 110], [-30, -70], [96, -112], [250, 0], [244, 206], [60, 332]].map(([x, z]) => this.nav.free(x, z, 20)); for (let k = 0; k < 18; k++) this.after(3 + k * 7.6, () => { if (this.tideId !== id || this.over) return; for (let j = 0; j < 2; j++) { const [x, z] = E[(k + j * 3) % 6]; this.spawnPack(x, z, (36 + this.evo * 34) * this.diff.horde, 10); if (k % 2) this.zed('brute', x, z); } }); }
-  finish(win) { if (this.over) return; this.over = win ? 'win' : 'lose'; const nests = this.stats.nests, m = Math.round(((this.stats.kills / 250) + nests * 3 + (win ? 10 : 0) + this.wave * 0.5) * this.diff.medal); this.medals = Math.max(1, m); this.sfx(win ? 'win' : 'lose'); if (win) { for (const q of [...this.zeds]) this.killZed(q); } else { this.explode(HQ.x, HQ.z, 20, 900, { huge: 0.8 }); } this.after(win ? 3.5 : 4, () => this.emit('end', win)); }
+  finish(win) { if (this.over) return; if (this.mission) { if (!win) this.explode(HQ.x, HQ.z, 20, 900, { huge: 0.8 }); return this.endMission(win, 'Base Cero ha caído.'); } this.over = win ? 'win' : 'lose'; const nests = this.stats.nests, m = Math.round(((this.stats.kills / 250) + nests * 3 + (win ? 10 : 0) + this.wave * 0.5) * this.diff.medal); this.medals = Math.max(1, m); this.sfx(win ? 'win' : 'lose'); if (win) { for (const q of [...this.zeds]) this.killZed(q); } else { this.explode(HQ.x, HQ.z, 20, 900, { huge: 0.8 }); } this.after(win ? 3.5 : 4, () => this.emit('end', win)); }
 
   // ---------- paso ----------
   step(raw) {
@@ -197,7 +197,7 @@ export class Game {
     if (!this.over) { this.supply += this.income * dt; for (const k in this.powers) this.powers[k] = Math.max(0, this.powers[k] - dt); this.stepQueue(dt); this.stepStock(dt); if (this.t >= this.nextWave) this.launchWave(); this.stepNight(); this.stepIndustry(dt); }
     if (this.combo.t > 0) { this.combo.t -= dt; if (this.combo.t <= 0) { const n = this.combo.n; if (n >= 12) { const bonus = Math.min(40, Math.round(n * 0.5)); this.supply += bonus; this.stats.best = Math.max(this.stats.best, n); this.emit('combo', n, bonus); } this.combo.n = 0; } }
     for (const s of [...this.squads]) if (s.alive) (s.d.air ? this.stepHeli(s, dt) : s.veh ? this.stepVeh(s, dt) : s.d.civil ? this.stepCivil(s, dt) : this.stepInf(s, dt));
-    this.stepPoblar(dt); this.stepHQ(dt); this.stepMando(dt); this.stepIeds(dt); this.stepDrones(dt); this.stepMolo(dt); this.stepTunnels(dt); if (this.omens.length) this.omens = this.omens.filter((o) => (o.t -= dt) > 0); this.stepSectors(dt); this.stepNests(dt); let near = 0; this.stepBands(dt); this.stepConvoy(dt); this.stepFog(dt);
+    this.stepPoblar(dt); this.stepHQ(dt); this.stepMission(dt); this.stepMando(dt); this.stepIeds(dt); this.stepDrones(dt); this.stepMolo(dt); this.stepTunnels(dt); if (this.omens.length) this.omens = this.omens.filter((o) => (o.t -= dt) > 0); this.stepSectors(dt); this.stepNests(dt); let near = 0; this.stepBands(dt); this.stepConvoy(dt); this.stepFog(dt);
     // los que están lejos de la cámara se simulan a saltos: los dormidos uno de cada 8 fotogramas, los que cazan uno de cada 2
     const cam = this.stage.target, reach = this.stage.reach, fr = this.fr; for (let i = 0; i < this.zeds.length; i++) { const z = this.zeds[i]; if (z.dead) continue; const off = Math.hypot(z.x - cam.x, z.z - cam.z) > reach; z.off = off; if (z.d.bandit) { this.stepBandit(z, dt); if (z.tgt) near += 2; continue; } if (off) { const k = z.hunt || z.burn > 0 ? 1 : 7; if (((fr + i) & k) !== 0) { if (z.tgt) near++; continue; } this.stepZed(z, dt * (k + 1)); } else this.stepZed(z, dt); if (z.tgt) near++; } this.danger += (Math.min(1, near / 45) - this.danger) * Math.min(1, dt * 0.8);
     this.stepProj(dt); this.stepParts(dt); this.stepAir(dt); this.stepBurrows(dt); this.stepGibs(dt); this.stepGas(dt); this.stepCorpses(dt); this.stepSmokes(dt); this.marks = this.marks.filter((m) => (m.t -= dt) > 0);
@@ -295,7 +295,7 @@ export class Game {
     const h = this.hq; if (!h.alive || this.over) return; h.hp = Math.min(h.maxHp, h.hp + 5 * dt); h.think = (h.think || 0) - dt; if (h.think <= 0) { h.think = 0.3; const T = []; this.near(h.x, h.z, 33, (q, d) => T.push([d, q])); h.T = T.sort((a, b) => a[0] - b[0]).slice(0, 4).map((a) => a[1]); } h.cd -= dt; const q = (h.T || []).find((o) => !o.dead); const g = this.hqGun;
     if (q) { const a = Math.atan2(q.x - g.position.x, q.z - g.position.z); h.yaw = angTo(h.yaw || 0, a, dt * 6); g.rotation.y = h.yaw; if (h.cd <= 0) { h.cd = 0.17 / (1 + h.level * 0.7); const s = this.hqS ||= { d: UNITS.turret, rank: 0, type: 'hq', veh: true, alive: true, speed: 0, kills: 0 }; this.shoot(s, null, q, g.position.x, 3, g.position.z, 0.16); this.sfx('hmg', h.x, h.z); } }
   }
-  hurtHQ(dmg) { const h = this.hq; if (this.over) return; h.hp -= dmg; h.hurt = 1; this.alert(h.x, h.z); this.emit('hq', 'hqhit'); if (h.hp < h.maxHp * 0.35 && !h.warned) { this.emit('hq', 'hqlow'); h.warned = true; this.emit('toast', '¡Tu base está cayendo!', 'bad'); } if (h.hp <= 0) { h.alive = false; this.finish(false); } }
+  hurtHQ(dmg) { const h = this.hq; if (this.over || (this.mission && !this.mission.def.base)) return; h.hp -= dmg; h.hurt = 1; this.alert(h.x, h.z); this.emit('hq', 'hqhit'); if (h.hp < h.maxHp * 0.35 && !h.warned) { this.emit('hq', 'hqlow'); h.warned = true; this.emit('toast', '¡Tu base está cayendo!', 'bad'); } if (h.hp <= 0) { h.alive = false; this.finish(false); } }
   stepSectors(dt) {
     for (const s of this.sectors) {
       const zeds = this.count(s.x, s.z, s.r), men = this.squads.some((q) => !q.d.fixed && !q.d.npc && !q.d.air && Math.hypot(q.x - s.x, q.z - s.z) < s.r + (q.garrison ? 8 : 0)); s.zeds = zeds; s.contested = men && zeds > 0;
@@ -351,4 +351,4 @@ export class Game {
     for (const k in C) C[k].end();
   }
 }
-for (const M of [Frontier, Industry, Night, Gore, Arsenal, Misil, Poblar, Tactics, Guerrilla, Mando]) Object.defineProperties(Game.prototype, Object.getOwnPropertyDescriptors(M));
+for (const M of [Frontier, Industry, Night, Gore, Arsenal, Misil, Poblar, Tactics, Guerrilla, Mando, Historia]) Object.defineProperties(Game.prototype, Object.getOwnPropertyDescriptors(M));

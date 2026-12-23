@@ -34,10 +34,10 @@ export class Nav {
     for (let R = 0; R <= max; R++) { let best = null, bd = 1e9; for (let a = -R; a <= R; a++) for (let b = -R; b <= R; b++) { if (Math.max(Math.abs(a), Math.abs(b)) !== R) continue; const u = c + a, v = r + b; if (u < 1 || v < 1 || u > N - 2 || v > N - 2) continue; const i = v * N + u; if (this.block[i] || (wide && this.near[i])) continue; const d = (this.wx(u) - x) ** 2 + (this.wx(v) - z) ** 2; if (d < bd) { bd = d; best = [this.wx(u), this.wx(v)]; } } if (best) return R === 0 ? [x, z] : best; }
     return [x, z];
   }
-  /** Línea de visión: solo tapan los edificios y los peñascos. */
+  /** Línea de visión: solo tapan los edificios y los peñascos, salvo aquel al que está subido el blanco. */
   los(x0, z0, x1, z1, ignore = -1) {
-    const d = Math.hypot(x1 - x0, z1 - z0), n = Math.ceil(d / 1.3);
-    for (let k = 1; k < n; k++) { const t = k / n, i = this.i(x0 + (x1 - x0) * t, z0 + (z1 - z0) * t); if (this.tall[i] && this.owner[i] !== ignore) return false; } return true;
+    const d = Math.hypot(x1 - x0, z1 - z0), n = Math.ceil(d / 1.3), e = this.i(x1, z1), up = this.tall[e] && this.owner[e] >= 0 ? this.owner[e] : ignore;
+    for (let k = 1; k < n; k++) { const t = k / n, i = this.i(x0 + (x1 - x0) * t, z0 + (z1 - z0) * t); if (this.tall[i] && this.owner[i] !== ignore && this.owner[i] !== up) return false; } return true;
   }
   push(f, i) { const F = this.hf, I = this.hi; let k = this.hn; if (k >= F.length) return; this.hn++; while (k) { const p = (k - 1) >> 1; if (F[p] <= f) break; F[k] = F[p]; I[k] = I[p]; k = p; } F[k] = f; I[k] = i; }
   pop() { const F = this.hf, I = this.hi, out = I[0], n = --this.hn, f = F[n], i = I[n]; let k = 0; for (;;) { let c = 2 * k + 1; if (c >= n) break; if (c + 1 < n && F[c + 1] < F[c]) c++; if (F[c] >= f) break; F[k] = F[c]; I[k] = I[c]; k = c; } F[k] = f; I[k] = i; return out; }

@@ -1,0 +1,20 @@
+// Prólogo dentro del propio motor: siete planos del mundo real del juego, narrados y con subtítulos. Se salta con cualquier tecla.
+import { PROLOGO, PROLOGO_END } from '../game/misiones.js';
+const $ = (s) => document.querySelector(s), rnd = Math.random, TAU = Math.PI * 2;
+export class Prologo {
+  constructor(app, done) {
+    this.app = app; this.done = done; this.t = 0; this.i = -1; this.sub = ''; const g = this.g = app.game; g.phase = 'war'; g.nextWave = g.raidT = 1e9; document.body.className = 'incine'; app.overlay.hide = true; this.key = (e) => { if (this.t > 0.6) { e.preventDefault?.(); this.end(); } }; addEventListener('keydown', this.key); addEventListener('pointerdown', this.key); this.au = app.audio.narrate('n_prologo');
+  }
+  shot(k) {
+    const p = PROLOGO[k], g = this.g, st = this.app.stage; this.p = { ...p }; this.i = k; g.t = p.hour; g.dark = undefined; $('#fade').classList.add('on'); setTimeout(() => $('#fade').classList.remove('on'), 90); const ACT = { gente: () => this.people(p), alzados: () => this.risen(p), huida: () => this.flight(p), tunel: () => this.tunnel(), madre: () => { for (let i = 0; i < 26; i++) { const a = rnd() * TAU, r = 9 + rnd() * 15, q = g.nav.free(p.x + Math.cos(a) * r, p.z + Math.sin(a) * r, 8); g.zed(['man', 'woman', 'runner'][i % 3], q[0], q[1], false); } }, base: () => { ['rifle', 'mg', 'rifle', 'tank'].forEach((t, i) => g.squad(t, 78 + i * 7, 84 - i * 2, 3.9)); } }; ACT[p.act]?.(); const P = this.p; g.reveal(P.x, P.z, 110); g.fogPix.set(g.seen); g.fogMap.needsUpdate = true; st.zoom = st.zoomGoal = P.zoom; st.look(P.x, P.z, true); this.app.view(true); st.fog = 1;
+  }
+  people(p) { const g = this.g; g.zeds = g.zeds.filter((q) => Math.hypot(q.x - p.x, q.z - p.z) > 90 || q.d.bandit); for (const b of g.blocks) if (Math.hypot(b.x - p.x, b.z - p.z) < 130) b.n = 0; for (let i = 0; i < 12; i++) { const a = rnd() * TAU, r = 6 + rnd() * 22, q = g.nav.free(p.x + Math.cos(a) * r, p.z + 6 + Math.sin(a) * r, 8), s = g.squad(i % 2 ? 'civ' : 'civ2', q[0], q[1], rnd() * 6), e = g.nav.free(q[0] + rnd() * 40 - 20, q[1] + rnd() * 40 - 20, 8); g.sendTo(s, e[0], e[1]); } }
+  risen(p) { const g = this.g; g.zeds = g.zeds.filter((q) => Math.hypot(q.x - p.x, q.z - p.z) > 60 || q.d.bandit); for (let i = 0; i < 46; i++) { const a = rnd() * TAU, r = Math.sqrt(rnd()) * 21, q = g.nav.free(p.x + Math.cos(a) * r, p.z + Math.sin(a) * r, 6); g.after(1.9 + rnd() * 2.6, () => g.emerge(['man', 'woman', 'man', 'runner'][i % 4], q[0], q[1], {})); } }
+  flight(p) { const g = this.g, S = (t, x, z, X) => { const s = g.squad(t, x, z, -1.57); g.sendTo(s, X, z); return s; }; S('technical', 640, 14, 480); S('rifle', 660, 19, 500); S('truck', 624, 16, 470); S('civ', 676, 13, 500); S('civ2', 684, 18, 500); g.after(0.4, () => { for (let i = 0; i < 46; i++) { const q = g.nav.free(722 + rnd() * 46, 16 + (rnd() - 0.5) * 26, 6); g.zed(['runner', 'man', 'woman', 'runner'][i % 4], q[0], q[1], true); } }); }
+  tunnel() { const g = this.g, n = g.nets[0]; g.openNet(n); const R = n.rooms.find((r) => r.type === 'mando') || n.rooms[3]; this.p.x = R.x; this.p.z = R.z; }
+  update(dt) {
+    if (this.over) return; const a = this.au?.at(); this.t = a !== undefined && a < 70 ? Math.max(this.t, a) : this.t + dt; const k = PROLOGO.findLastIndex((p) => this.t >= p.t); if (k !== this.i) this.shot(k); const P = this.p, T = (PROLOGO[k + 1]?.t ?? PROLOGO_END) - PROLOGO[k].t, u = Math.min(1, (this.t - PROLOGO[k].t) / T), st = this.app.stage, e = u * u * (3 - 2 * u); st.zoomGoal = st.zoom = P.zoom + (P.z1 - P.zoom) * e; st.look(P.x + (P.dx || 5) * e, P.z + 3 * e, true);
+    const s = P.sub.findLast((q) => this.t >= q[0])?.[1] || ''; if (s !== this.sub) { this.sub = s; $('#sub').textContent = s; } if (this.t > PROLOGO_END) this.end();
+  }
+  end() { if (this.over) return; this.over = true; removeEventListener('keydown', this.key); removeEventListener('pointerdown', this.key); this.au?.stop?.(); $('#sub').textContent = ''; this.app.overlay.hide = false; this.done(); }
+}

@@ -24,7 +24,7 @@ export const Frontier = {
   },
   // ---------- reservas ----------
   stepStock(dt) {
-    if (this.phase === 'intro') return; const farm = this.sectors.find((s) => s.id === 'granja')?.own; this.stock = Math.max(0, this.stock - STOCK.drain * (farm ? STOCK.farm : 1) * dt); this.convoyCd = Math.max(0, this.convoyCd - dt);
+    if (this.phase === 'intro' || this.mission) return; const farm = this.sectors.find((s) => s.id === 'granja')?.own; this.stock = Math.max(0, this.stock - STOCK.drain * (farm ? STOCK.farm : 1) * dt); this.convoyCd = Math.max(0, this.convoyCd - dt);
     if (this.stock <= 0 && !this.short) { this.short = true; this.emit('shortage', true); this.sfx('warn'); } else if (this.stock > 0 && this.short) { this.short = false; this.emit('shortage', false); }
     if (!this.convoy && this.stock < STOCK.low && this.convoyCd <= 0 && this.phase === 'war') this.sendConvoy(true);
   },
@@ -43,7 +43,7 @@ export const Frontier = {
   stepConvoy(dt) {
     const C = this.convoy; if (!C) return; C.t += dt; const run = C.cars.filter((s) => s.alive && !s.done), near = this.bandits.some((q) => !q.dead && run.some((s) => hyp(q.x - s.x, q.z - s.z) < 30));
     if (near) C.halt += dt; else C.halt = Math.max(0, C.halt - dt * 3); const stop = near && C.halt < 26;   // si nadie acude, al final intentan pasar a la fuerza
-    run.forEach((s, i) => { const a = run[i - 1], gap = a ? hyp(a.x - s.x, a.z - s.z) : 99, b = run[i + 1], tail = b ? hyp(b.x - s.x, b.z - s.z) : 0; s.pace = stop ? (s.type === 'escort' ? 0 : 0.05) : near ? 0.55 : gap < 9.5 ? 0.1 : gap < 12 ? 0.7 : tail > 26 ? 0.45 : 1; });
+    run.forEach((s, i) => { const a = run[i - 1], gap = a ? hyp(a.x - s.x, a.z - s.z) : 99, b = run[i + 1], tail = b ? hyp(b.x - s.x, b.z - s.z) : 0; s.pace = (C.slow || 1) * (stop ? (s.type === 'escort' ? 0 : 0.05) : near ? 0.55 : gap < 9.5 ? 0.1 : gap < 12 ? 0.7 : tail > 26 ? 0.45 : 1); });
     for (const s of run) if (hyp(s.x - DROP.x, s.z - DROP.z) < 9 || !s.path.length) {
       s.done = true; s.pace = 1; if (s.type === 'truck') { C.inn++; const before = this.stock; this.stock = Math.min(100, this.stock + STOCK.truck); this.supply += STOCK.supply; this.addXp(8); this.sfx('crate', s.x, s.z); this.emit('float', s.x, s.z, `+${STOCK.supply}`); this.emit('delivery', C, Math.round(this.stock - before)); }
       s.path = [{ x: DROP.x + 14, z: DROP.z + 4 }, ...[...C.pts].reverse().slice(1).map(([x, z]) => ({ x: x + 4, z }))]; s.state = 'move';

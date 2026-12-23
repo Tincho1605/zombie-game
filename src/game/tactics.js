@@ -9,12 +9,14 @@ export const ROLES = {
   sap: [['Jefe de zapadores', 'M4A1'], ['Detector', 'M4A1'], ['Demoliciones', 'C-4']], op: [['Líder', 'HK416'], ['Asalto', 'HK416'], ['Asalto', 'HK416'], ['Brecha', 'HK416']],
 };
 const MAG = { rifle: 30, mg: 90, sniper: 5, medic: 30, gren: 6, at: 30, sap: 30, op: 30 }, LOAD = { rifle: 1.9, mg: 3.2, sniper: 2.2, medic: 1.9, gren: 3, at: 1.9, sap: 1.9, op: 1.5 }, CQB = { op: 2.3, flame: 1.9, sap: 1.4, rifle: 1.15, medic: 0.8, mg: 0.8, gren: 0.7, at: 0.6, sniper: 0.5 };
-const NAMES = 'Vega Rojas Ibarra Quiroga Medina Sosa Luna Paz Cruz Ríos Mora Ledesma Ortega Campos Ferrer Acosta Varela Ponce Salas Nieto Bravo Correa Duarte Esquivel Funes Godoy Herrera Juárez Leiva Maidana Navarro Olmos Peralta Robles Soria Toledo Urquiza Villalba Zárate Aguirre Benítez Cabral Domínguez Farías'.split(' ');
+const NAMES = 'Vega Rojas Quiroga Medina Sosa Luna Paz Cruz Ríos Mora Ledesma Ortega Campos Ferrer Acosta Varela Ponce Nieto Bravo Correa Duarte Esquivel Funes Godoy Herrera Juárez Leiva Maidana Navarro Olmos Peralta Robles Soria Toledo Urquiza Villalba Zárate Aguirre Benítez Cabral Domínguez Farías'.split(' ');
 const ok = (m) => m.st === 'ok';
 
 export const Tactics = {
   initTactics() { this.smokes = []; this.ropes = []; this.dugs = []; this.duck = 0; },
-  outfit(s, m) { const M = MAG[s.type] || 30; Object.assign(m, { st: 'ok', sup: 0, cov: 0, mag: Math.ceil(M * (0.55 + rnd() * 0.45)), load: 0, post: null, act: '', name: pick(NAMES), sec: 0, way: null, stuck: 0, aid: null, help: null, bleed: 0, thr: null, still: 0, sees: 0 }); if (s.frags === undefined) { s.frags = { rifle: 4, op: 4, sap: 3 }[s.type] || 0; s.smoke = { rifle: 2, op: 2, medic: 2, sap: 1 }[s.type] || 0; s.gcd = 3; s.form = 'corro'; s.tac = { id: 'idle', label: 'En espera' }; s.stance = 'libre'; s.fdir = s.yaw; s.bk = 0; s.bt = 0; } return m; },
+  /** Apellido que no se repite dentro de la escuadra. */
+  nameFor(s) { let n; do n = pick(NAMES); while (s.members?.some((q) => q.name === n)); return n; },
+  outfit(s, m) { const M = MAG[s.type] || 30; Object.assign(m, { st: 'ok', sup: 0, cov: 0, mag: Math.ceil(M * (0.55 + rnd() * 0.45)), load: 0, post: null, act: '', name: this.nameFor(s), sec: 0, way: null, stuck: 0, aid: null, help: null, bleed: 0, thr: null, still: 0, sees: 0 }); if (s.frags === undefined) { s.frags = { rifle: 4, op: 4, sap: 3 }[s.type] || 0; s.smoke = { rifle: 2, op: 2, medic: 2, sap: 1 }[s.type] || 0; s.gcd = 3; s.form = 'corro'; s.tac = { id: 'idle', label: 'En espera' }; s.stance = 'libre'; s.fdir = s.yaw; s.bk = 0; s.bt = 0; } return m; },
   up(s) { return s.members.filter(ok); },
   say(m, t, p = 1) { if (!m || this.t < (this.sayT || 0) || rnd() > p) return; if (!this.stage.onScreen(m.x, m.z, 0.95)) return; this.sayT = this.t + 0.7; this.emit('say', m, t); },
   // ---------- cobertura ----------
