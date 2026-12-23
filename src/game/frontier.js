@@ -24,7 +24,7 @@ export const Frontier = {
   },
   // ---------- reservas ----------
   stepStock(dt) {
-    if (this.phase === 'intro' || this.mission) return; const farm = this.sectors.find((s) => s.id === 'granja')?.own; this.stock = Math.max(0, this.stock - STOCK.drain * (farm ? STOCK.farm : 1) * dt); this.convoyCd = Math.max(0, this.convoyCd - dt);
+    if (this.phase === 'intro' || this.mission) return; const farm = this.sectors.find((s) => s.id === 'granja')?.own; this.stock = Math.max(0, this.stock - STOCK.drain * (farm ? STOCK.farm : 1) * (this.hechas.some((o) => o.id === 'cisterna' && !o.b.broken) ? 0.72 : 1) * dt); this.convoyCd = Math.max(0, this.convoyCd - dt);
     if (this.stock <= 0 && !this.short) { this.short = true; this.emit('shortage', true); this.sfx('warn'); } else if (this.stock > 0 && this.short) { this.short = false; this.emit('shortage', false); }
     if (!this.convoy && this.stock < STOCK.low && this.convoyCd <= 0 && this.phase === 'war') this.sendConvoy(true);
   },

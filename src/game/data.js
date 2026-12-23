@@ -21,6 +21,7 @@ export const UNITS = {
   blackhawk: { name: 'Black Hawk', icon: 'blackhawk', air: true, armor: 1, veh: ['blackhawk', null, null], n: 1, hp: 1100, alt: 14, speed: 26, range: 30, dmg: 12, rate: 13, heavyCal: true, cap: 2, cost: 420, time: 18, pop: 2, radius: 3, req: 'hospital', desc: 'Lleva dos escuadras a cualquier punto del mapa. Selecciónalo y pulsa G para embarcar o desembarcar.' },
   cram: { name: 'C-RAM', icon: 'cram', muzzle: [2.6, 2.1], heavyCal: true, turn: 9, veh: ['cram', 'cram_turret', [0, 1.15, 0]], n: 1, hp: 1300, speed: 0, range: 44, dmg: 17, rate: 17, cost: 380, time: 0, pop: 0, radius: 2.4, fixed: true, req: 'deposito', desc: 'Phalanx de 20 mm: tritura hordas y derriba en vuelo cohetes y escombros. Colócalo cerca de tu base, una mina o un sector.' },
   claymore: { name: 'Claymore', icon: 'claymore', n: 0, cost: 20, time: 0, pop: 0, fixed: true, desc: 'Mina direccional: 700 bolas de acero hacia fuera en cuanto se acerca un zombi. Mayús para poner varias.' },
+  logi: { name: 'Camión logístico', corto: 'Logística', icon: 'supply', veh: ['truck', null, null], n: 1, hp: 900, speed: 8.5, range: 0, unarmed: true, cost: 110, time: 9, pop: 1, radius: 2.4, crush: 3, desc: 'LMTV con munición y combustible. Reparte solo a quien ande corto y vuelve a la base a cargar. Desarmado: protégelo.' },
 };
 /** Tropas del cuartel: no se controlan. */
 export const ALLIES = {
@@ -34,7 +35,7 @@ export const ALLIES = {
 /** Pestañas de la barra: cada una con sus tarjetas, que responden a las teclas 1 a 7. */
 export const TABS = [
   { id: 'inf', name: 'Infantería', icon: 'rifle', list: ['rifle', 'mg', 'medic', 'sap', 'gren', 'sniper', 'flame', 'at', 'op'] },
-  { id: 'veh', name: 'Vehículos', icon: 'tank', list: ['technical', 'apc', 'bradley', 'tank', 'mlrs', 'paladin', 'tel'] },
+  { id: 'veh', name: 'Vehículos', icon: 'tank', list: ['technical', 'apc', 'bradley', 'tank', 'mlrs', 'paladin', 'tel', 'logi'] },
   { id: 'air', name: 'Aire y defensas', icon: 'apache', list: ['blackhawk', 'apache', 'a10', 'ac130', 'reaper', 'cram', 'claymore'] },
   { id: 'obra', name: 'Construir', icon: 'wrench', list: ['puesto', 'refugio', 'cuartel', 'lab', 'fundicion', 'taller', 'polvorin', 'cisterna', 'medico', 'helipuerto', 'plataforma', 'personal'] },
   { id: 'campo', name: 'Fortificar', icon: 'dig', list: ['zanja', 'nido', 'alambre', 'saco', 'gavion', 'erizo', 'foso', 'bengala', 'torre'] },

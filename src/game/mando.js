@@ -17,8 +17,8 @@ export const Mando = {
   release(s) { if (!s.force) return; s.force.sq = s.force.sq.filter((q) => q !== s); s.force = null; s.duty = ''; s.pace = 1; },
   /** Una orden tuya aparta a la escuadra del plan durante medio minuto. */
   override(L) { for (const s of L) if (s.auto || this.cmd.on) { s.manT = this.t + 30; this.release(s); } },
-  eligible(s) { return s.alive && !s.d.npc && !s.d.fixed && !s.d.civil && !s.d.arty && !s.d.air && !s.aboard && (s.auto || this.cmd.on) && this.t > (s.manT || 0); },
-  fit(s) { return s.veh ? s.hp / s.maxHp : s.members.reduce((n, m) => n + (ok(m) ? Math.min(1, m.hp / m.maxHp) : 0), 0) / Math.max(1, s.d.n); },
+  eligible(s) { return s.alive && s.type !== 'logi' && !s.d.npc && !s.d.fixed && !s.d.civil && !s.d.arty && !s.d.air && !s.aboard && (s.auto || this.cmd.on) && this.t > (s.manT || 0); },
+  fit(s) { return (s.veh ? s.hp / s.maxHp : s.members.reduce((n, m) => n + (ok(m) ? Math.min(1, m.hp / m.maxHp) : 0), 0) / Math.max(1, s.d.n)) * Math.min(1, 0.35 + Math.min(s.mun ?? 1, s.gas ?? 1) * 3); },
   might(F) { return F.sq.reduce((n, s) => n + (POWER[s.type] || 3) * this.fit(s) * (1 + s.rank * 0.15) * this.mod.dmg, 0); },
   /** Fuerza enemiga alrededor de un punto, en la misma unidad. */
   menace(x, z, r) { let n = 0; this.near(x, z, r, (q) => { n += q.d.veh ? 7 : q.d.bandit ? 1.15 : q.d.heavy ? 6 : 0.24; }); return n; },
@@ -37,7 +37,7 @@ export const Mando = {
   runForce(F, dt, D) {
     F.t += dt; F.x = F.sq.reduce((n, s) => n + s.x, 0) / F.sq.length; F.z = F.sq.reduce((n, s) => n + s.z, 0) / F.sq.length; F.x3 = F.z; F.fit = F.sq.reduce((n, s) => n + this.fit(s), 0) / F.sq.length; F.pw = this.might(F); F.hot = F.sq.some((s) => s.foe);
     if (F.fit < 0.45 && F.ph !== 'repliegue' && !(F.task?.k === 'base')) { const h = this.sectors.find((s) => s.id === 'hospital' && s.own), M = this.mission; F.safe = M && !M.def.base ? { x: M.def.at[0], z: M.def.at[1] } : h && dist(h, F) < dist(HQ, F) ? { x: h.x, z: h.z + 6 } : { x: HQ.x - 8, z: HQ.z + 13 }; this.phase1(F, 'repliegue'); this.emit('fall', F); for (const s of F.sq) if (s.foe?.k === 'gun' && s.smoke > 0) this.smokeOut(s, this.up(s)[0], (s.x + s.foe.x) / 2, (s.z + s.foe.z) / 2); }
-    if (F.ph === 'repliegue') { F.sq.forEach((s, i) => { this.go(s, F.safe.x + (i % 3 - 1) * 5, F.safe.z + (i / 3 | 0) * 5); s.duty = 'Se repliega a curarse'; }); if (F.fit > 0.82 || F.t > 75) { F.task = null; this.phase1(F, 'reunir'); } return; }
+    if (F.ph === 'repliegue') { F.sq.forEach((s, i) => { this.go(s, F.safe.x + (i % 3 - 1) * 5, F.safe.z + (i / 3 | 0) * 5); s.duty = (s.mun ?? 1) < 0.2 ? 'Vuelve a por munición' : 'Se repliega a curarse'; }); if ((F.fit > 0.82 && F.sq.every((s) => (s.mun ?? 1) > 0.7 && (s.gas ?? 1) > 0.6)) || F.t > 75) { F.task = null; this.phase1(F, 'reunir'); } return; }
     F.eval = (F.eval || 0) - dt; if (!F.task || this.done(F) || F.eval <= 0) { F.eval = 5; const T = this.choose1(F, D); if (!F.task || this.done(F) || (T && T.w > (F.task.w || 0) + 32 && T.key !== F.task.key)) { F.task = T; F.a = undefined; this.phase1(F, T.k === 'base' ? 'defensa' : T.k === 'convoy' ? 'escolta' : T.k === 'ronda' ? 'ronda' : dist(F, T) > 58 ? 'reunir' : 'aprox'); } else F.task.w = T && T.key === F.task.key ? T.w : F.task.w; }
     this[{ defensa: 'doDefend', escolta: 'doEscort', ronda: 'doPatrol' }[F.ph] || 'doAttack'](F, F.task);
   },
@@ -101,7 +101,7 @@ export const Mando = {
     for (const s of G) { const need = s.d.arty === 'missile' ? 42 : s.d.arty === 'gun' ? 6 : 13, r = s.d.blast * this.mod.blast + 4; let b = null, bn = need; for (let i = 0; i < 26; i++) { const q = H[rnd() * H.length | 0], d = dist(q, s); if (d < s.d.min || d > s.d.range || !this.explored(q.x, q.z)) continue; const n = this.count(q.x, q.z, r); if (n > bn && !this.squads.some((o) => !(o.alt > 2) && dist(o, q) < r + 5) && dist(q, HQ) > r + 13) { bn = n; b = q; } } if (b && this.fire(s, b.x + (b.dx || 0) * 3, b.z + (b.dz || 0) * 3)) return; }
   },
   autoBuy() {
-    if (this.mission && !this.mission.def.base) return; if (this.autoObras() || this.autoCampo()) return;    this.abT = (this.abT || 0) - 0.8; if (this.abT > 0 || this.queue.length > 1) return; this.abT = 2.4; const l = HQ_LEVELS[this.hq.level]; if (l && this.supply > l.cost + 160) return this.upgradeHQ(); const want = { rifle: 3, mg: 2.4, medic: 1.3, sap: 0.9, op: 1.4, sniper: 0.8, gren: 0.9, at: 0.7, flame: 0.5, technical: 1, apc: 1, bradley: 0.9, tank: 0.8, mlrs: 0.6 }, n = (t) => this.squads.filter((s) => s.type === t).length + this.queue.filter((q) => q.type === t).length;
+    if (this.mission && !this.mission.def.base) return; if (this.autoObras() || this.autoCampo()) return;    this.abT = (this.abT || 0) - 0.8; if (this.abT > 0 || this.queue.length > 1) return; this.abT = 2.4; const l = HQ_LEVELS[this.hq.level]; if (l && this.supply > l.cost + 160) return this.upgradeHQ(); if (this.pop > 11 && this.unlocked(UNITS.logi) && this.supply > 260 && this.pop + 1 <= this.popCap && !this.squads.some((s) => s.type === 'logi') && !this.queue.some((q) => q.type === 'logi')) return this.recruit('logi'); const want = { rifle: 3, mg: 2.4, medic: 1.3, sap: 0.9, op: 1.4, sniper: 0.8, gren: 0.9, at: 0.7, flame: 0.5, technical: 1, apc: 1, bradley: 0.9, tank: 0.8, mlrs: 0.6 }, n = (t) => this.squads.filter((s) => s.type === t).length + this.queue.filter((q) => q.type === t).length;
     let b = null, bs = 1e9; for (const t in want) { const d = UNITS[t]; if (!d || !this.unlocked(d) || this.pop + d.pop > this.popCap) continue; const w = (n(t) + 0.5) / want[t]; if (w < bs) { bs = w; b = t; } } if (b && this.supply >= this.cost(b) + 40) this.recruit(b);
   },
 };

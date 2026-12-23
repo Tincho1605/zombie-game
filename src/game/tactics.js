@@ -39,7 +39,7 @@ export const Tactics = {
   },
   acquire(s, r, L) {
     const T = [], g = s.garrison?.id ?? -1, sx = s.x, sz = s.z, d = s.d, V = this.nav; const w = (q, D) => D * (d.elite ? (q.d.scream ? 0.05 : q.d.rocket || q.d.nade ? 0.06 : q.d.heavy ? 0.1 : q.d.gas ? 0.25 : 1) : d.anti && (q.d.heavy || q.d.scream) ? 0.1 : q.type === 'runner' ? 0.7 : q.d.bandit ? 0.8 : 1);
-    this.near(sx, sz, r, (q, D) => { const p = w(q, D); if (T.length < 9 || p < T[T.length - 1][1]) { T.push([q, p]); T.sort((a, b) => a[1] - b[1]); if (T.length > 9) T.pop(); } });
+    this.near(sx, sz, r, (q, D) => { const p = w(q, D) * (s.arc && D > 9 && gap(Math.atan2(q.x - sx, q.z - sz), s.arc.a) > s.arc.w ? 4 : 1); if (T.length < 9 || p < T[T.length - 1][1]) { T.push([q, p]); T.sort((a, b) => a[1] - b[1]); if (T.length > 9) T.pop(); } });
     const out = []; if (s.stance === 'sigilo' && !(this.t - (s.shotT ?? -9) < 4) && !(T.length && hyp(T[0][0].x - sx, T[0][0].z - sz) < 9)) return out;
     for (const [q] of T) if (V.los(sx, sz, q.x, q.z, g) || (L && !s.garrison && L.length && V.los(L[(this.fr + q.seed * 9 | 0) % L.length].x, L[(this.fr + q.seed * 9 | 0) % L.length].z, q.x, q.z, g))) { out.push(q); if (out.length >= 6) break; }
     if (!out.length) for (const n of this.nests) if (n.alive && hyp(n.x - sx, n.z - sz) < r + 3) out.push(n); return out;
@@ -61,7 +61,7 @@ export const Tactics = {
     if (s.state === 'tac' && !s.path.length) s.state = 'idle'; s.base ||= { x: s.x, z: s.z }; if (!F?.nest && this.atrinchera(s, L, F)) return; const free = s.stance === 'libre' && !s.attack && !s.d.fixed, bd = hyp(s.x - s.base.x, s.z - s.base.z);
     if (!F) {
       if (bd > 3 && s.calm > 3.5) { s.state = 'tac'; s.path = V.path(s.x, s.z, s.base.x, s.base.z); return this.tactic(s, 'back', 'Recupera la posición'); }
-      if (s.form !== 'corro' || !L.every((m) => m.post)) { s.form = 'corro'; const take = []; L.forEach((m, k) => { const a = k / L.length * TAU + s.id, X = s.x + Math.sin(a) * 2.6, Z = s.z + Math.cos(a) * 2.6; m.sec = a; const c = s.calm > 1.5 && this.cover(X, Z, X + Math.sin(a) * 40, Z + Math.cos(a) * 40, 4.5, take); m.post = c || { x: X, z: Z, cov: 0 }; if (V.isBlocked(m.post.x, m.post.z)) { const p = V.free(X, Z, 3); m.post = { x: p[0], z: p[1], cov: 0 }; } m.cov = m.post.cov; take.push(m.post); }); } return this.tactic(s, 'guard', 'Seguridad 360°');
+      if (s.form !== 'corro' || !L.every((m) => m.post)) { s.form = 'corro'; const take = []; L.forEach((m, k) => { const a = k / L.length * TAU + s.id, X = s.x + Math.sin(a) * 2.6, Z = s.z + Math.cos(a) * 2.6; m.sec = a; const c = s.calm > 1.5 && this.cover(X, Z, X + Math.sin(a) * 40, Z + Math.cos(a) * 40, 4.5, take); m.post = c || { x: X, z: Z, cov: 0 }; if (V.isBlocked(m.post.x, m.post.z)) { const p = V.free(X, Z, 3); m.post = { x: p[0], z: p[1], cov: 0 }; } m.cov = m.post.cov; take.push(m.post); }); } if (s.arc) L.forEach((m, k) => { m.sec = s.arc.a + ((k + 0.5) / L.length - 0.5) * s.arc.w * 1.6; }); return this.tactic(s, 'guard', s.arc ? 'Vigila su sector de tiro' : 'Seguridad 360°');
     }
     const a = Math.atan2(F.x - s.x, F.z - s.z); s.fdir = turn(s.fdir, a, gap(s.fdir, a) > 0.5 ? 9 : 0);
     if (F.k === 'gun') {
@@ -115,7 +115,7 @@ export const Tactics = {
   },
   choose(s, m) {
     const T = s.targets, d = s.d; let b = null, bs = 1e9; const taken = (q) => s.members.reduce((n, o) => n + (o !== m && o.tgt === q ? 1 : 0), 0);
-    for (const q of T) { const D = hyp(q.x - m.x, q.z - m.z), v = D * 0.55 + (q.nest ? 40 : gap(Math.atan2(q.x - m.x, q.z - m.z), m.sec) * 7 + taken(q) * (d.elite ? 30 : 5)) - (q === m.tgt ? 5 : 0) - (q.mk > this.t ? 5 : 0) - (d.lob && !q.nest ? Math.min(14, this.count(q.x, q.z, 3.4) * 2) : 0) - (d.elite && (q.d?.heavy || q.d?.scream || q.d?.rocket) ? 40 : 0) + (d.lob && D < 8 ? 60 : 0); if (v < bs) { bs = v; b = q; } } return b;
+    for (const q of T) { const D = hyp(q.x - m.x, q.z - m.z), v = D * 0.55 + (q.nest ? 40 : gap(Math.atan2(q.x - m.x, q.z - m.z), m.sec) * 7 + taken(q) * (d.elite ? 30 : 5)) - (q === m.tgt ? 5 : 0) - (q.mk > this.t ? 5 : 0) - (d.lob && !q.nest ? Math.min(14, this.count(q.x, q.z, 3.4) * 2) : 0) - (d.elite && (q.d?.heavy || q.d?.scream || q.d?.rocket) ? 40 : 0) + (d.lob && D < 8 ? 60 : 0); const w = v + (s.arc && D > 9 && gap(Math.atan2(q.x - s.x, q.z - s.z), s.arc.a) > s.arc.w ? 60 : 0); if (w < bs) { bs = w; b = q; } } return b;
   },
   // ---------- paso ----------
   stepInf(s, dt) {
@@ -129,7 +129,7 @@ export const Tactics = {
     if (d.anti && !moving) { s.acd = (s.acd ?? 1) - dt; if (s.acd <= 0) { const q = this.hard(s, d.anti.range * M.range), m = L[0]; if (q && !m.aid) { s.acd = d.anti.cd / M.rate; m.yaw = Math.atan2(q.x - m.x, q.z - m.z); m.fire = 1.4; m.cd = 1.4; m.act = 'Dispara Javelin'; this.guided(s, m.x + Math.sin(m.yaw) * 0.9, m.y + 1.9, m.z + Math.cos(m.yaw) * 0.9, q, d.anti); this.scoot(s, L); } else s.acd = 0.4; } }
     let k = 0; const n = L.length;
     for (const m of [...s.members]) {
-      m.fl = Math.max(0, m.fl - dt * 5); if (m.st === 'down') { this.stepDown(s, m, dt); continue; } const kk = k++; m.sup = Math.max(0, m.sup - dt * 0.32); m.fire = Math.max(0, m.fire - dt); m.cd -= dt; if (m.load > 0 && (m.load -= dt) <= 0) m.mag = MAG[s.type] || 30;
+      m.fl = Math.max(0, m.fl - dt * 5); if (m.st === 'down') { this.stepDown(s, m, dt); continue; } const kk = k++; m.sup = Math.max(0, m.sup - dt * 0.32); m.fire = Math.max(0, m.fire - dt); m.cd -= dt; if (m.load > 0 && (m.load -= dt) <= 0) { m.load = 0; m.mag = MAG[s.type] || 30; this.gasta(s); }
       if (m.aid && this.stepAid(s, m, dt, F, moving && s.state === 'move')) continue; if (m.thr) { this.stepThrow(s, m, dt); continue; } if (m.job && this.stepJob(s, m, dt)) continue;
       let run = 0, tx, tz, D = 0; const wait = hold && moving && (m.i & 1) === s.bk;
       if (!g) {
@@ -144,7 +144,7 @@ export const Tactics = {
   aimFire(s, m, T, F, run, dt) {
     const d = s.d, M = this.mod, g = s.garrison; if (!T.length || m.load > 0 || run === 3 || (run === 1 && d.still) || (d.still && m.still < 0.35 && !g)) { m.tgt = null; return null; } if (!m.tgt || m.tgt.dead || m.tgt.alive === false || !T.includes(m.tgt) || (m.sees -= dt) <= 0) { m.sees = 0.5 + rnd() * 0.3; m.tgt = this.choose(s, m); } const q = m.tgt; if (!q) return null;
     const a = Math.atan2(q.x - m.x, q.z - m.z); if (run !== 1) m.yaw = turn(m.yaw, a, dt * 12); if (m.cd > 0) return q; if (!q.nest && !this.nav.los(m.x, m.z, q.x, q.z, g?.id ?? -1)) { m.cd = 0.2; m.sees = 0; return q; }
-    const mg = MAG[s.type] || 0, comp = mg ? 1 + d.rate * (LOAD[s.type] || 0) / mg : 1; let r = d.rate * comp * M.rate * (run ? 0.6 : 1) * (s.cold > 0.55 ? 0.72 : 1) * (1 - 0.45 * m.sup);
+    const mg = MAG[s.type] || 0, comp = mg ? 1 + d.rate * (LOAD[s.type] || 0) / mg : 1; let r = d.rate * comp * M.rate * (run ? 0.6 : 1) * (s.cold > 0.55 ? 0.72 : 1) * (s.mun <= 0 ? 0.35 : 1) * (1 - 0.45 * m.sup);
     if (d.ch === 's_mg') { m.burst = (m.burst ?? 8) - 1; r *= 1.35; if (m.burst <= 0) { m.burst = 6 + (rnd() * 6 | 0); m.cd = 0.55 + rnd() * 0.35; return q; } } m.cd = (0.7 + rnd() * 0.6) / r; m.fire = 0.6; m.mag--;
     if (s.type === 'flame') this.flameShot(s, m, a); else if (d.lob) { m.yaw = a; this.lob(s, m, q); } else { this.shoot(s, m, q, m.x, m.y + (m.y < -0.5 ? 1.95 : d.pose && !g && !(m.cov > 0.4) ? 0.5 : m.cov > 0.4 ? 1.35 : 1.75), m.z, d.elite ? 0.22 : 0.12); this.sfx(d.elite ? 'sniper' : d.quiet ? 'supp' : d.ch === 's_mg' ? 'mg' : 'rifle', m.x, m.z); if (d.elite) { q.mk = this.t + 6; if (F?.k === 'gun') { s.shots = (s.shots || 0) + 1; if (s.shots > 5) { s.shots = 0; this.scoot(s, this.up(s)); } } } } return q;
   },
