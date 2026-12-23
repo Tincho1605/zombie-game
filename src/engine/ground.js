@@ -1,6 +1,6 @@
 // Terreno: arena en mosaico + variación amplia + pintura de caminos y huellas; calcomanías persistentes.
 import * as THREE from 'three';
-import { A } from './assets.js'; import { relief } from './relief.js'; import { biomePixels, GRID } from '../game/biomes.js';
+import { A } from './assets.js'; import { relief } from './relief.js'; import { biomePixels, biomeAt, GRID } from '../game/biomes.js';
 
 export const SIZE = 1280; const TILES = 10, T = SIZE / TILES;
 /**
@@ -14,7 +14,7 @@ export class Ground {
     this.tiles = []; const geo = new THREE.PlaneGeometry(T, T).rotateX(-Math.PI / 2);
     for (let j = 0; j < TILES; j++) for (let i = 0; i < TILES; i++) { const x = (i + 0.5) * T - SIZE / 2, z = (j + 0.5) * T - SIZE / 2, m = this.sand(this.wide.tex, SIZE, 0, 0), me = new THREE.Mesh(geo, m.mat); me.position.set(x, 0, z); me.receiveShadow = true; stage.scene.add(me); this.tiles.push({ x, z, m, me, tex: null, used: 0 }); }
     const out = new THREE.Mesh(new THREE.PlaneGeometry(SIZE * 1.5, SIZE * 1.5).rotateX(-Math.PI / 2), this.sand(this.black, SIZE, 0, 0).mat); out.position.y = -0.06; out.receiveShadow = true; stage.scene.add(out);
-    this.decals = { crater: new Decals(stage.scene, A.tex.fx_crater, 2, 2, 700, 1), scorch: new Decals(stage.scene, A.tex.g_splats, 4, 2, 420, 2), blood: new Decals(stage.scene, A.tex.g_splats, 4, 2, stage.q === 'low' ? 700 : 1600, 3) };
+    this.decals = { crater: new Decals(stage.scene, A.tex.fx_crater, 2, 2, 700, 1), scorch: new Decals(stage.scene, A.tex.g_splats, 4, 2, 420, 2), ejecta: new Decals(stage.scene, A.tex.fx_ejecta, 2, 2, 60, 0.5), blood: new Decals(stage.scene, A.tex.g_splats, 4, 2, stage.q === 'low' ? 700 : 1600, 3) };
   }
   paper(res) { const cv = document.createElement('canvas'); cv.width = cv.height = res; const g = cv.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, res, res); g.globalCompositeOperation = 'lighter'; const tex = new THREE.CanvasTexture(cv); tex.anisotropy = 4; tex.flipY = false; tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping; return { cv, g, tex }; }
   sand(tex, size, x, z) {
@@ -59,16 +59,21 @@ export class Ground {
   }
   tracks(pts, rnd = Math.random, gap = 0.95) { const P = smooth(pts, rnd); for (const s of [-gap, gap]) this.stroke(offset(P, s, rnd, 0), 0.34, 'rgb(0,0,110)', 0.05); }
   flush() { const w = this.wide; this.paint(w.g, 3072, SIZE, 0, 0); w.tex.onUpdate = () => { w.cv.width = w.cv.height = 1; w.tex.onUpdate = null; }; w.tex.needsUpdate = true; }
-  /** Prepara como mucho una zona por llamada, primero la más cercana al centro de la vista. */
-  update(x, z, reach, all) {
+  /** Prepara como mucho una zona por llamada, primero la más cercana al centro de la vista. `next` {x, z, r, only}: a dónde irá luego la cámara; se pinta sin prisa para que no haya tirones al llegar. Con `only` la cámara va de paso y lo que cruza se queda en baja resolución. */
+  update(x, z, reach, all, next) {
     this.clock++; let best = null, bd = 1e9; const near = [];
     for (const t of this.tiles) { const d = Math.hypot(Math.max(0, Math.abs(t.x - x) - T / 2), Math.max(0, Math.abs(t.z - z) - T / 2)); if (d < reach) t.used = this.clock; if (!t.tex && d < reach + 26) { near.push([d, t]); if (d < bd) { bd = d; best = t; } } }
+    if (next?.only || (bd > 0 && this.clock < (this.rest || 0))) best = null; if (best) this.rest = this.clock + 8;
+    if (next) { let nd = next.r, nt = null; for (const t of this.tiles) { const d = Math.hypot(Math.max(0, Math.abs(t.x - next.x) - T / 2), Math.max(0, Math.abs(t.z - next.z) - T / 2)); if (d < next.r) { t.used = this.clock; if (!t.tex && d < nd) { nd = d; nt = t; } } } if (!best && nt && this.clock > (this.rest || 0)) { best = nt; this.rest = this.clock + 20; } }
     for (const t of all ? near.map((n) => n[1]) : best ? [best] : []) { const p = this.paper(this.res); this.paint(p.g, this.res, T, t.x, t.z); p.tex.onUpdate = () => { p.cv.width = p.cv.height = 1; p.tex.onUpdate = null; }; t.tex = p.tex; t.used = this.clock; t.m.u.tP.value = p.tex; t.m.u.uP.value.set(T, t.x, t.z); }
     const live = this.tiles.filter((t) => t.tex); if (live.length > this.keep) { const o = live.sort((a, b) => a.used - b.used)[0]; if (o.used < this.clock) { o.tex.dispose(); o.tex = null; o.m.u.tP.value = this.wide.tex; o.m.u.uP.value.set(SIZE, 0, 0); } }
   }
   dispose() { for (const t of this.tiles) t.tex?.dispose(); this.wide.tex.dispose(); this.black.dispose(); }
-  crater(x, z, r) { this.decals.crater.add(x, z, r * 2.15, 0, Math.random() * 4 | 0, 1); }
+  /** El cráter enseña la tierra de debajo: oscura en la nieve, rojiza en la selva. */
+  crater(x, z, r) { this.decals.crater.add(x, z, r * 2.15, 0, Math.random() * 4 | 0, 1, SOIL[biomeAt(x, z)] || 0); }
   scorch(x, z, r, a = 0.8) { this.decals.scorch.add(x, z, r * 2, Math.random() * 6.28, 4 + (Math.random() * 4 | 0), a); }
+  /** Rayos de tierra quemada alrededor de un impacto grande. */
+  ejecta(x, z, r, a = 0.95) { this.decals.ejecta.add(x, z, r * 2, Math.random() * 6.28, Math.random() * 4 | 0, a); }
   blood(x, z, r, a = 0.85) { this.decals.blood.add(x, z, r * 2, Math.random() * 6.28, Math.random() * 4 | 0, a); }
 }
 function smooth(p, rnd) {
@@ -79,17 +84,18 @@ function offset(P, o, rnd, w = 0.35) {
   let j = 0; return P.map(([x, z], i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1; j = j * 0.9 + (rnd() - 0.5) * w; return [x - dz / l * (o + j), z + dx / l * (o + j)]; });
 }
 
+const SOIL = { nieve: 1, selva: 2, valle: 3 };
 class Decals {
   constructor(scene, map, cols, rows, max, order) {
     const g = new THREE.InstancedBufferGeometry(), q = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2); g.index = q.index; g.attributes.position = q.attributes.position; g.attributes.uv = q.attributes.uv; g.attributes.normal = q.attributes.normal;
     this.a = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); this.b = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); g.setAttribute('iA', this.a); g.setAttribute('iB', this.b); g.instanceCount = 0; this.max = max; this.i = 0; this.g = g;
     const m = new THREE.MeshLambertMaterial({ map, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -order, polygonOffsetUnits: -order }); m.customProgramCacheKey = () => 'decal-' + order;
     m.onBeforeCompile = (s) => {
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 iA,iB; varying float vA;').replace('#include <uv_vertex>', `#include <uv_vertex>\nvA = iB.z; vMapUv = vec2((mod(iB.y,${cols}.)+uv.x)/${cols}., 1.-(floor(iB.y/${cols}.)+1.-uv.y)/${rows}.);`)
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 iA,iB; varying float vA; varying vec3 vT;').replace('#include <uv_vertex>', `#include <uv_vertex>\nvA = iB.z; vT = iB.w < .5 ? vec3(1.) : iB.w < 1.5 ? vec3(.60,.58,.60) : iB.w < 2.5 ? vec3(.56,.50,.42) : vec3(.78,.72,.62); vMapUv = vec2((mod(iB.y,${cols}.)+uv.x)/${cols}., 1.-(floor(iB.y/${cols}.)+1.-uv.y)/${rows}.);`)
         .replace('#include <begin_vertex>', 'float ca=cos(iB.x),sa=sin(iB.x); vec3 transformed = vec3(position.x*ca-position.z*sa,0.,position.x*sa+position.z*ca)*iA.z+vec3(iA.x,.02+iA.w,iA.y);');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vA;').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.a *= vA; diffuseColor.rgb *= 1.12;'); relief(s, { bump: 0.05, spec: order === 3 ? 0.35 : 0.02, gloss: order === 3 ? 60 : 9, rim: 0 });
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vA; varying vec3 vT;').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.a *= vA; diffuseColor.rgb *= vT*1.12;'); relief(s, { bump: 0.05, spec: order === 3 ? 0.35 : 0.02, gloss: order === 3 ? 60 : 9, rim: 0 });
     };
     const me = new THREE.Mesh(g, m); me.frustumCulled = false; me.renderOrder = order; me.receiveShadow = true; scene.add(me);
   }
-  add(x, z, s, rot, frame, alpha) { const i = this.i % this.max; this.i++; this.a.setXYZW(i, x, z, s, (i % 13) * 0.0012); this.b.setXYZW(i, rot, frame, alpha, 0); this.a.needsUpdate = this.b.needsUpdate = true; this.g.instanceCount = Math.min(this.i, this.max); }
+  add(x, z, s, rot, frame, alpha, tint = 0) { const i = this.i % this.max; this.i++; this.a.setXYZW(i, x, z, s, (i % 13) * 0.0012); this.b.setXYZW(i, rot, frame, alpha, tint); this.a.needsUpdate = this.b.needsUpdate = true; this.g.instanceCount = Math.min(this.i, this.max); }
 }

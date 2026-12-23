@@ -155,7 +155,7 @@ def mlrs():
     t.box((0, .55, 1.40), (1.7, 2.9, .06), m, bevel=.02); [t.box((x, .5, 1.44), (.08, 2.6, .05), dk) for x in (-.5, .5)]; return hull, t.join()
 
 def tel():
-    """Camión HEMTT 8x8 y remolque con misil balístico Pershing II: chasis, brazo elevador y misil."""
+    """Camión HEMTT 8x8 y remolque con dos contenedores Dark Eagle: chasis, bastidor elevador, tapa, misil, cofia y calzo."""
     b = Build('tel', 8); m = GRN(); dk = dark(); gl = glass(); y = -5.55; P0, P1 = (y-1.02, 1.62), (y-.86, 2.86); extr(b, [(y-.95, 1.0), P0, P1, (y+.72, 2.92), (y+.78, 1.0)], -1.38, 1.38, m, .05, .95)
     for s in (-1, 1):
         onface(b, P0, P1, .56, s*.63, 1.10, .76, dk, .012); onface(b, P0, P1, .56, s*.63, .98, .62, gl, .035); b.box((s*1.36, y+.0, 1.75), (.06, 1.1, 1.2), m, bevel=.03); b.box((s*1.365, y-.05, 2.3), (.06, .74, .54), dk, bevel=.02); b.box((s*1.39, y-.05, 2.3), (.04, .6, .42), gl)
@@ -165,16 +165,24 @@ def tel():
         b.cyl((s*1.35, 5.75, .72), .13, 1.25, metal(), seg=10); b.cyl((s*1.35, 5.75, .08), .42, .14, dk, seg=14); b.cyl((s*1.45, -2.75, .72), .12, 1.2, metal(), seg=10); b.cyl((s*1.45, -2.75, .08), .38, .12, dk, seg=14); b.box((s*1.1, 6.18, 1.35), (.26, .06, .16), lens())
     b.box((0, y-1.02, 1.28), (1.5, .08, .5), dk); [b.box((0, y-1.07, 1.1+i*.1), (1.46, .04, .035), m) for i in range(5)]; b.box((0, y-1.12, .88), (2.7, .26, .34), m, bevel=.04); [b.box((s*.7, y-1.3, .86), (.12, .16, .2), dk) for s in (-1, 1)]
     b.box((0, -3.95, 1.75), (2.5, 1.7, 1.2), m, bevel=.06); [b.box((-.9+i*.36, -3.95, 2.37), (.2, 1.3, .06), dk) for i in range(6)]; b.cyl((1.05, -3.35, 2.65), .10, 1.5, dk, seg=10); b.cyl((-1.0, -3.4, 2.5), .19, .7, m, seg=12); chassis(b, -6.0, 6.1, m); b.box((0, 5.95, 1.35), (2.6, .42, .55), m, bevel=.04); antenna(b, -1.1, y+.6, 2.9, 2.2); pack(b, -.6, -2.7, 1.9); pack(b, .1, -2.72, 1.9); hull = b.join()
-    a = Build('tel_arm', 9)   # origen en la bisagra trasera; tumbado hacia -Y
-    for s in (-1, 1): a.box((s*.62, -4.0, .08), (.2, 8.6, .36), m, bevel=.03); a.box((s*.78, -.2, .1), (.3, .8, .7), m, bevel=.04); a.cyl((s*.45, -2.6, -.12), .10, 3.6, metal('#a7a69c'), (math.pi/2, 0, 0), 10); [a.box((s*.62, -.9-i*.75, .08), (.23, .05, .3), dk) for i in range(10)]
-    for q in (-7.6, -5, -2.4): a.box((0, q, .0), (1.5, .3, .25), m); [a.box((s*.70, q, .45), (.12, .26, .9), m, (0, s*.12, 0), .02) for s in (-1, 1)]
-    a.box((0, -.1, -.1), (1.7, .3, 1.2), dk); arm = a.join()
-    k = Build('tel_missile', 10); mm = flat('missU', '#a9a88f', .2, 1.2, .05, '#6d6a52', ao=.4); bk = flat('negroM', '#15140f', .1, 3, .05); gr = flat('missG', '#5e6245', .2, 2, .05)
-    k.cyl((0, 0, 2.0), .52, 4.0, gr, seg=26); k.cyl((0, 0, 5.05), .52, 2.1, mm, seg=26); k.cyl((0, 0, 6.55), .52, .9, mm, r2=.40, seg=26); k.cyl((0, 0, 7.75), .40, 1.5, mm, r2=.24, seg=26); k.cyl((0, 0, 8.85), .24, .7, bk, r2=.02, seg=22); k.cyl((0, 0, -.12), .36, .3, dk, r2=.46, seg=18)
-    for z in (.1, 2.3, 4.0, 6.1): k.cyl((0, 0, z), .535, .09, bk, seg=26)
-    k.box((0, .51, 3.2), (.14, .09, 5.4), gr)
-    for i in range(4): x = i*math.pi/2+.785; c, s = math.cos(x), math.sin(x); k.poly([(c*.5, s*.5, .12), (c*1.0, s*1.0, .12), (c*1.0, s*1.0, .55), (c*.5, s*.5, 1.15)], [(0, 1, 2, 3), (3, 2, 1, 0)], bk); k.poly([(c*.42, s*.42, 6.6), (c*.72, s*.72, 6.55), (c*.68, s*.68, 6.85), (c*.38, s*.38, 7.3)], [(0, 1, 2, 3), (3, 2, 1, 0)], bk)
-    return hull, arm, k.join()
+    a = Build('tel_arm', 9); st = metal('#a7a69c'); bk = flat('negroM', '#15140f', .1, 3, .05); wh = flat('blancoU', '#d8d4c4', .12, 6, .2); X = (math.pi/2, 0, 0); hz = flat('avisoU', '#c9a227', .15, 5, .15)   # origen en la bisagra trasera; tumbado hacia -Y
+    for s in (-1, 1):
+        x = s*.71; a.cyl((x, -4.15, .86), .58, 10.3, m, X, 28); [a.cyl((x, 1.0-i*1.28, .86), .625, .13, m, X, 28) for i in range(9)]; a.cyl((x, -9.32, .86), .66, .16, m, X, 28); a.cyl((x, -9.405, .86), .54, .02, bk, X, 28); a.cyl((x, 1.12, .86), .50, .22, dk, X, 22)
+        a.box((x+s*.42, -4.2, 1.34), (.12, 8.8, .10), dk, bevel=.02); a.box((x, -6.9, 1.452), (.62, .9, .015), wh); a.box((x, -6.9, 1.462), (.50, .12, .012), bk); a.box((x, -2.7, 1.452), (.12, 2.1, .015), wh); [a.box((x+s*.5, q, 1.10), (.16, .34, .3), m, bevel=.03) for q in (-8.2, -5.6, -3.0, -.4)]; [a.box((x+(i-1.5)*.13, -9.0, 1.44), (.07, .3, .015), hz, (0, 0, .5)) for i in range(4)]
+        a.box((s*.62, -4.0, .10), (.2, 9.6, .34), m, bevel=.03); a.box((s*1.36, -.2, .3), (.14, .9, 1.0), m, bevel=.04); a.cyl((s*.30, -2.6, -.14), .11, 3.8, st, X, 10); a.cyl((s*.30, -.9, -.14), .15, 1.2, m, X, 10); a.cyl((s*1.36, 0, .0), .18, .22, st, (0, math.pi/2, 0), 14); [a.box((s*.62, -.9-i*.85, .10), (.23, .05, .28), dk) for i in range(10)]
+    for q in (-8.3, -5.7, -3.1, -.5): a.box((0, q, .22), (2.5, .26, .22), m, bevel=.02); a.box((0, q, .86), (.22, .24, 1.2), m, bevel=.02)
+    a.box((0, .3, -.05), (2.2, .35, 1.0), dk, bevel=.03); a.box((0, -9.0, 1.0), (.28, .1, .5), lens()); arm = a.join()
+    l = Build('tel_lid', 12); lm = flat('tapaT', '#2c2c25', .25, 4, .1, '#4a4636'); l.cyl((0, 0, 0), .60, .16, lm, seg=26); l.cyl((0, 0, .15), .56, .14, lm, r2=.40, seg=26); l.cyl((0, 0, .26), .40, .08, lm, r2=.16, seg=20); [l.box((math.cos(i*1.047)*.5, math.sin(i*1.047)*.5, .1), (.12, .12, .1), st) for i in range(6)]; lid = l.join()
+    # misil: propulsor de dos etapas, ojiva planeadora, cofia partida y calzo de expulsión
+    k = Build('tel_missile', 10); mm = flat('missU', '#bdbba9', .2, 1.2, .05, '#6d6a52', ao=.4); gr = flat('missG', '#5e6245', .2, 2, .05)
+    k.cyl((0, 0, 2.1), .46, 4.0, gr, seg=26); k.cyl((0, 0, 5.1), .46, 2.0, mm, seg=26); k.cyl((0, 0, 6.35), .46, .5, bk, r2=.40, seg=26); k.cyl((0, 0, 7.6), .40, 2.0, mm, r2=.17, seg=26); k.cyl((0, 0, 8.95), .17, .7, bk, r2=.02, seg=20); k.cyl((0, 0, -.05), .33, .34, dk, r2=.42, seg=18)
+    for z in (.2, 2.4, 4.08, 6.05): k.cyl((0, 0, z), .475, .09, bk, seg=26)
+    k.box((0, .45, 3.3), (.13, .08, 5.2), gr); [k.box((math.cos(i*1.571)*.468, math.sin(i*1.571)*.468, 5.1), (.03, .24, .9), bk, (0, 0, i*1.571)) for i in (0, 2)]
+    for i in range(4): x = i*math.pi/2+.785; c, s = math.cos(x), math.sin(x); k.poly([(c*.44, s*.44, .1), (c*.86, s*.86, .02), (c*.86, s*.86, .42), (c*.44, s*.44, .95)], [(0, 1, 2, 3), (3, 2, 1, 0)], bk); k.poly([(c*.30, s*.30, 6.7), (c*.56, s*.56, 6.65), (c*.50, s*.50, 6.95), (c*.27, s*.27, 7.5)], [(0, 1, 2, 3), (3, 2, 1, 0)], mm)
+    mis = k.join(); h = Build('tel_shell', 13); R = lambda t: .53*(1-t**2.4)+.05
+    for q, o in ((1, 0), (-1, .035)): h.sheet(lambda u, v, o=o: ((R(v)-o)*math.cos(math.pi*u), (R(v)-o)*math.sin(math.pi*u), v*3.0), 14, 9, lm if q > 0 else bk, thick=.02)
+    shell = h.join(); g = Build('tel_sabot', 14); g.cyl((0, 0, .2), .52, .4, lm, seg=24); g.cyl((0, 0, .5), .52, .22, bk, r2=.36, seg=24); g.cyl((0, 0, -.06), .40, .14, st, seg=20)
+    return hull, arm, lid, mis, shell, g.join()
 
 def truck():
     """M1083 de cinco toneladas con toldo y carga a la vista por detrás."""

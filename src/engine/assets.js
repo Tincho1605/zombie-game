@@ -4,17 +4,19 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 const GROUPS = ['apt_a', 'apt_b', 'house_a', 'house_b', 'walls', 'bunker', 'hospital', 'depot', 'radio', 'nest', 'light', 'heavy', 'air', 'armor', 'helo', 'defs', 'flora', 'market', 'cars', 'props', 'convoy', 'camp', 'army', 'mesas', 'field', 'fsnow', 'fjungle', 'fvalley', 'cliffs', 'ores', 'posts', 'industry', 'mining', 'aurora', 'rampart'];
 const CHARS = ['z_man', 'z_woman', 'z_runner', 'z_bloat', 'z_brute', 'z_scream', 's_rifle', 's_mg', 's_sniper', 's_flame', 's_medic', 's_gren', 's_at', 'b_gun', 'b_rpg', 'c_miner', 'c_sci', 'c_civ', 'c_civ2'];
-const TEX = ['g_sand', 'g_snow', 'g_jungle', 'g_valley', 'g_macro', 'g_splats', 'fx_big', 'fx_mid', 'fx_puff', 'fx_fire', 'fx_crater'];
+const TEX = ['g_sand', 'g_snow', 'g_jungle', 'g_valley', 'g_macro', 'g_splats', 'fx_crater', 'fx_ejecta', 'fx_big', 'fx_big_m', 'fx_big_s', 'fx_mid', 'fx_mid_m', 'fx_fuel', 'fx_fuel_m', 'fx_puff', 'fx_puff_m', 'fx_fire', 'fx_fire_m'];
 
 export const A = { geo: {}, mat: {}, char: {}, tex: {} };
 
+/** Reduce un atlas a la mitad sin tocar el color bajo lo transparente; null si el navegador no sabe. */
+async function half(name) { try { const b = await get(`${name}.webp`).then((r) => r.blob()), f = await createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), i = await createImageBitmap(f, { resizeWidth: f.width >> 1, resizeHeight: f.height >> 1, resizeQuality: 'high', premultiplyAlpha: 'none', imageOrientation: 'flipY' }); f.close(); const t = new THREE.Texture(i); t.flipY = false; t.needsUpdate = true; return t; } catch { return null; } }
 function loadTex(name, srgb = true) {
   return get(`${name}.webp`).then((r) => r.blob()).then((b) => new Promise((ok, no) => {
     const url = URL.createObjectURL(b);
     new THREE.TextureLoader().load(url, (t) => {
       URL.revokeObjectURL(url);
       if (srgb) t.colorSpace = THREE.SRGBColorSpace;
-      t.anisotropy = 8;
+      t.anisotropy = name.startsWith('fx_') ? 2 : 8; if (/^fx_.*_[ms]$/.test(name)) { t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; }
       ok(t);
     }, undefined, () => no(new Error('No se pudo leer ' + name)));
   }));
@@ -42,7 +44,7 @@ async function loadChar(name) {
   return { V, F, idx, pos, nor, col, skin, bones, clips, alt, J: m.J, soft: m.soft, height: m.height, mat, zombie: name[0] === 'z' };
 }
 
-export async function loadAll(onProgress) {
+export async function loadAll(onProgress, low = false) {
   const total = GROUPS.length * 2 + CHARS.length + TEX.length; let done = 0;
   const tick = (x) => { onProgress(++done / total); return x; };
   const gltf = new GLTFLoader();
@@ -55,7 +57,7 @@ export async function loadAll(onProgress) {
       model.scene.traverse((o) => { if (o.isMesh) { const k = o.name.replace(/\.\d+$/, ''); A.geo[k] = o.geometry; o.geometry.name = k; o.geometry.userData.mat = mat; o.geometry.computeBoundingBox(); } });
     }),
     ...CHARS.map(async (c) => { A.char[c] = tick(await loadChar(c)); }),
-    ...TEX.map(async (t) => { A.tex[t] = tick(await loadTex(t, t !== 'g_macro')); }),
+    ...TEX.map(async (t) => { A.tex[t] = tick((low && t === 'fx_big' && await half(t)) || await loadTex(t, t !== 'g_macro' && (!t.startsWith('fx_') || t === 'fx_crater' || t === 'fx_ejecta'))); }),
   ]);
   for (const t of ['g_sand', 'g_macro', 'g_snow', 'g_jungle', 'g_valley']) A.tex[t].wrapS = A.tex[t].wrapT = THREE.RepeatWrapping;
   for (const t of ['g_sand', 'g_snow', 'g_jungle', 'g_valley']) A.tex[t].anisotropy = 12;

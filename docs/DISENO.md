@@ -38,12 +38,26 @@ Tomado del segundo vídeo de referencia (RESTAND, un prototipo de estrategia con
 
 ## Arsenal
 
-Los modelos toman como referencia el ejército de Estados Unidos: M1151, Stryker, M2A3, M1A2, M109, HIMARS, Pershing II, AH-64, UH-60, A-10, AC-130, MQ-9, B-52 y Phalanx.
+Los modelos toman como referencia el ejército de Estados Unidos: M1151, Stryker, M2A3, M1A2, M109, HIMARS, Dark Eagle, AH-64, UH-60, A-10, AC-130, MQ-9, B-52 y Phalanx.
 
 - **Cada arma tiene un hueco**: los granaderos limpian grupos, el Javelin y el TOW son para brutos y camionetas, el Abrams abre camino, el Paladin castiga de lejos con mucha precisión, el HIMARS cubre un área.
 - **Helicópteros**: los zombis no los alcanzan, así que se limitan con munición, precio y el tiempo de volver a rearmarse. Los bandidos sí pueden derribarlos con cohetes.
 - **Black Hawk**: la forma rápida de llegar a otro bioma, rescatar supervivientes o reforzar un sector.
 - **C-RAM**: además de disparar a la horda, intercepta cohetes y escombros.
+
+## El misil
+
+La mayor recompensa del juego dura unos 20 segundos y se cuenta como una escena:
+
+1. **Preparación** (2 s): el contenedor sube y suena la alarma.
+2. **Expulsión en frío** (1 s): un golpe de vapor saca el misil con el motor apagado; caen la tapa y la cofia. La pausa antes del encendido crea la tensión.
+3. **Encendido** a unos 25 m: fogonazo, polvo en anillo y rugido.
+4. **Vuelo**: de 5 a 10 s según la distancia. El contador del objetivo es exacto.
+5. **Silencio**: algo más de un segundo antes del impacto se apagan el ambiente y la música; solo queda el silbido.
+6. **Impacto**: destello, cúpula blanca, onda de choque, chorros de tierra, hongo y sombra. El estruendo llega con retardo, según lo lejos que esté la cámara.
+7. **Segunda detonación** a los 3,5 s, cuando parece que ya ha terminado.
+
+La cámara acompaña, pero nunca manda: cualquier tecla, clic o movimiento de rueda la suelta. Se puede desactivar, igual que los destellos fuertes.
 
 ## Los infectados
 
@@ -84,7 +98,11 @@ Con el arsenal, las madrigueras y el desmembramiento (Comandante, 4 partidas de 
 - Los materiales de Blender se hornean (color, suciedad y oclusión) en un atlas por grupo; la luz del sol y las sombras son en tiempo real.
 - Los personajes se exportan con esqueleto en textura: cientos de zombis en una llamada de dibujo por tipo.
 - Oclusión ambiental a media resolución calculada con la profundidad, relieve del suelo a partir de su textura, brillo en metal, cristal, nieve y sangre, sombras de nubes y un filtro de nitidez con límite. El humo rebaja el canal alfa para que la oclusión no se vea a través de él. En calidad baja se desactiva la oclusión.
-- Las explosiones se renderizan en Cycles desde el mismo ángulo que la cámara y se reproducen como secuencia; la sombra de la columna se proyecta con su propio canal alfa.
+- Las explosiones salen de una simulación de fluidos propia (`tools/fluidos`): empuje del aire caliente, remolinos y chorros de tierra balísticos. Cada fotograma guarda cuánta luz de cielo y de sol recibe el humo, su temperatura y su movimiento, no un color fijo. El juego lo ilumina con el sol de ese momento y ese bioma, así que el mismo hongo sirve de día, de noche, en la nieve y en la arena.
+- Entre dos fotogramas la imagen se deforma siguiendo la velocidad del humo. Con 48 fotogramas se cubren 15 segundos sin saltos.
+- La sombra del hongo en el suelo es la que calcula la simulación, con su forma y su altura en cada instante.
+- La onda de choque es una media esfera en pantalla que desvía lo que hay detrás y condensa vapor en el borde.
+- Las estelas de misiles y cohetes son cintas continuas, no nubes sueltas.
 - La horda se mueve con un campo de flujo compartido; las escuadras, con A*.
 
 ## Fuentes consultadas

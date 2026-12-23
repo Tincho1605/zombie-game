@@ -36,12 +36,19 @@ Pierdes si cae tu base. La partida se guarda sola cada 30 segundos y al salir al
 | Grupo | Qué hay |
 |---|---|
 | Infantería | Fusileros, ametralladora, médicos, granaderos (M32), tiradores, lanzallamas y Javelin |
-| Vehículos | Humvee, Stryker, Bradley (25 mm y TOW), Abrams (120 mm), HIMARS, Paladin (155 mm) y Pershing II |
+| Vehículos | Humvee, Stryker, Bradley (25 mm y TOW), Abrams (120 mm), HIMARS, Paladin (155 mm) y Dark Eagle |
 | Aire | Black Hawk (lleva dos escuadras) y Apache (30 mm y cohetes Hydra) |
 | Apoyo | Morteros, B-52, A-10, AC-130 y dron Reaper con misiles Hellfire |
 | Defensas | Torreta de 12,7 mm, C-RAM (derriba cohetes y escombros en vuelo), Claymore y muralla |
 
 Cada sector que capturas desbloquea parte de la lista.
+
+### El misil
+
+El Dark Eagle levanta el contenedor, un golpe de gas expulsa el misil, la tapa y la cofia caen, y el motor prende en el aire. La cámara lo sigue hasta el impacto y después vuelve a donde estabas:
+
+- **Esc o clic**: volver enseguida. **WASD, rueda o minimapa**: quedarte donde estás.
+- En **Pausa** se puede desactivar la cámara del misil y elegir destellos suaves.
 
 ## Los infectados
 
@@ -71,12 +78,13 @@ Cada sector que capturas desbloquea parte de la lista.
 
 ## Estructura
 
-- `tools/blender/`: genera modelos, atlas, personajes animados, explosiones y suelo. Requiere `pip install bpy numpy pillow`.
+- `tools/blender/`: genera modelos, atlas, personajes animados, cráteres y suelo. Requiere `pip install bpy numpy pillow`.
+- `tools/fluidos/`: simulador de humo propio (`humo.py`) y recetas de las explosiones (`efectos.py`). Requiere `numpy scipy numba pillow`. `python efectos.py big sim` calcula, `python efectos.py big draw` dibuja y `python efectos.py pack` monta los atlas y `src/engine/fx_table.js`.
 - `tools/audio/synth.py`: sintetiza los efectos básicos. Requiere `numpy scipy lameenc`.
 - `tools/audio/importar.py`: recorta y trata las voces, efectos y música generados con ElevenLabs. Requiere `numpy scipy` y `ffmpeg`.
 - `assets/`: resultado de lo anterior, listo para el juego.
 - `src/engine/`: render, multitudes, efectos, suelo y sonido. `relief.js` añade relieve y brillo a los materiales; `synth.js` calcula al arrancar los sonidos de rotores, cañones y tierra.
-- `src/game/`: mapa, navegación, datos y simulación. `frontier.js` contiene exploración, reservas, convoyes y bandidos; `industry.js`, mineros, laboratorio, supervivientes, clima y cohete; `biomes.js`, los biomas; `savegame.js`, el guardado; `night.js`, el día y la noche, las luces y los puestos de la muralla; `arsenal.js`, helicópteros, misiles, cañones, minas y aviones de apoyo; `gore.js`, heridas, desmembramiento y madrigueras.
+- `src/game/`: mapa, navegación, datos y simulación. `frontier.js` contiene exploración, reservas, convoyes y bandidos; `industry.js`, mineros, laboratorio, supervivientes, clima y cohete; `biomes.js`, los biomas; `savegame.js`, el guardado; `night.js`, el día y la noche, las luces y los puestos de la muralla; `misil.js`, el misil balístico; `arsenal.js`, helicópteros, misiles, cañones, minas y aviones de apoyo; `gore.js`, heridas, desmembramiento y madrigueras.
 - `src/ui/`: interfaz, controles y tutorial.
 - `docs/DISENO.md`: decisiones de diseño y fuentes.
 
@@ -99,6 +107,12 @@ node tests/convoy.cjs b
 ```bash
 node tests/voces.cjs
 ```
+
+```bash
+node tests/misil.cjs a
+```
+
+`misil.cjs` admite `a` (lanzamiento e impacto), `b` (cámara y opciones) y `c` (cabeza múltiple, cohetes y sonido).
 
 ```bash
 node tests/industria.cjs a
