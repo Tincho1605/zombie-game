@@ -1,6 +1,6 @@
 # Horda Cero
 
-Estrategia en tiempo real con cámara isométrica: escuadras con tácticas reales, artillería, minas y laboratorio de armas contra hordas de zombis y una guerrilla con túneles. Un mundo abierto de 3 × 2,9 km con cinco biomas (nieve, selva, desierto, valle y ciudad) unidos por autopistas, y un modo historia de doce misiones. Para ordenador, con ratón y teclado. Todos los modelos, animaciones y explosiones están hechos con Blender.
+Estrategia en tiempo real con cámara isométrica: llegas con cinco personas, levantas tu base, cavas trincheras y sostienes la línea contra hordas de zombis que aprenden de ti y una guerrilla con túneles. Un mundo abierto de 3 × 2,9 km con cinco biomas (nieve, selva, desierto, valle y ciudad) unidos por autopistas, y un modo historia de doce misiones. Para ordenador, con ratón y teclado. Todos los modelos, animaciones y explosiones están hechos con Blender.
 
 ## Jugar en local
 
@@ -15,6 +15,19 @@ Después abre http://localhost:8080.
 
 - **Historia**: un prólogo narrado cuenta cómo empezó la plaga y cinco campañas llevan de la caída de la ciudad al lanzamiento del Aurora: *Zona Cero*, *Ciudad muerta*, *Bajo tierra*, *Hielo negro* y *Aurora*. Cada misión da hasta tres estrellas (objetivos, bajas y tiempo) y medallas para las mejoras permanentes.
 - **Guerra abierta**: el mundo entero, tu base y el proyecto Aurora. Es la partida que se guarda sola.
+
+## Empezar desde cero
+
+La guerra abierta arranca sin base. Un **helicóptero**, un **camión** o un **barco** deja a tres fusileros, un minero y un técnico de laboratorio (también se puede elegir la base ya montada). Ellos mismos la levantan: cuantas más manos hay en una obra, antes acaba.
+
+| Obra | Para qué |
+|---|---|
+| Puesto de mando | Lo primero y gratis; releva a la tienda provisional |
+| Barracones, Taller, Helipuerto | Reclutar infantería, vehículos y aeronaves |
+| Laboratorio, Fundición | Fabricar equipo y convertir mena en acero |
+| Refugio, Puesto médico | Alojar civiles y curar |
+| Polvorín, Depósito de combustible | Reponer munición y combustible; si los destruyen, estallan |
+| Torre de vigilancia, Plataforma Aurora | Ver y disparar más lejos; montar el cohete |
 
 ## Objetivo de la guerra abierta
 
@@ -75,6 +88,28 @@ Cada soldado tiene nombre, vida, arma y munición propias, y actúa según su es
 - **Mando automático** (K): un estado mayor dirige a todo el ejército con una doctrina defensiva, equilibrada u ofensiva. Tus órdenes siempre mandan.
 - **Pausa táctica** (Espacio): el tiempo se detiene y puedes seguir dando órdenes. + y − cambian la velocidad.
 
+### Fortificar
+
+En la pestaña **Fortificar** se traza arrastrando. Trabajan quienes estén cerca y los zapadores van más deprisa.
+
+| Obra | Efecto |
+|---|---|
+| Trinchera | Rompe el suelo de verdad: la tropa se mete dentro, se cubre y dispara a ras. Los infectados caen dentro y tardan en salir |
+| Nido de ametralladora | Pozo con sacos y 12,7 mm para una escuadra |
+| Alambre de púas | Enreda y hiere; los brutos lo aplastan |
+| Sacos y gaviones | Cobertura ligera y muro grueso |
+| Erizos | Paran vehículos |
+| Foso con estacas | Trampa tapada: cae el primero que la pisa y cabe un número limitado |
+| Bengala trampa | Avisa e ilumina de noche |
+
+### Logística y posición
+
+- Cada escuadra gasta **munición** y cada vehículo, **combustible**. Sin munición se dispara a un tercio del ritmo; sin combustible se va a rastras.
+- Se repone cerca de la base, del polvorín, del depósito y de los sectores propios. El **Camión logístico** reparte solo a quien ande corto y vuelve a cargar.
+- Cada sector está unido a la base por una **línea de suministro**, visible en el mapa. Un nido, un campamento o una horda en el camino la corta: ese sector deja de abastecer y rinde menos.
+- **Sector de tiro** (Y): la escuadra vigila una franja y acierta más en ella.
+- **Fuego cruzado**: dos escuadras que disparan al mismo blanco desde ángulos separados más de 60° hacen más daño. **Fuego rasante**: la ametralladora barre también a los que vienen detrás. Disparar desde arriba da ventaja.
+
 ### La guerrilla
 
 Los bandidos se cubren, flanquean y se retiran; colocan explosivos caseros en las rutas, usan drones, morteros improvisados y coches bomba, y se mueven por cinco redes de túneles. Clic derecho en una boca para bajar: dentro hay salas, trampas y poca luz. Una red despejada queda como atajo.
@@ -85,6 +120,29 @@ Los bandidos se cubren, flanquean y se retiran; colocan explosivos caseros en la
 - Pierden brazos, piernas y cabeza según el arma. Sin una pierna siguen adelante a rastras.
 - Desde la segunda horda una parte llega **bajo tierra**: el suelo tiembla unos segundos y salen dentro de tus líneas. La artillería puede sepultarlos antes.
 - Los brutos arrancan escombros y los lanzan contra vehículos, torretas y edificios ocupados.
+
+### La plaga aprende
+
+Entre horda y horda, la plaga saca conclusiones de cómo, dónde y a manos de quién murieron los suyos. No gana vida ni daño: cambia de táctica.
+
+| Si tú… | Ella… |
+|---|---|
+| defiendes siempre el mismo sitio | rodea la zona de muerte, flanquea y acaba haciendo fintas |
+| abusas de la artillería | se dispersa y llega en grupos sueltos |
+| llenas todo de alambre y fosos | los esquiva; los corredores acaban saltando el alambre |
+| dependes de una escuadra | va a por ella |
+| matas desde lejos | carga a la carrera |
+| te encierras tras la muralla | busca el tramo dañado o cava por debajo |
+
+Lo que dejas de usar, lo olvida. Destruir un nido le borra parte de la memoria y, si los aulladores mueren sin gritar, aprende la mitad. Haz clic en **Plaga**, arriba a la izquierda, para ver qué sabe y cómo responder.
+
+## Un entorno que reacciona
+
+- **Edificios que se rompen por donde les das**: cada uno está hecho de paneles, forjados y pilares propios. La bomba arranca lo que alcanza y lo que se queda sin apoyo cae. No hay dos derrumbes iguales y las ruinas quedan en el suelo.
+- **Huellas**: la nieve, la arena, el barro y la hierba guardan las pisadas, los surcos de ruedas y cadenas y los cráteres. La nieve se va cerrando con el tiempo.
+- Los vehículos tumban árboles, vallas y farolas, levantan polvo y aplastan la maleza. En el frío se ve el aliento.
+
+## Controles
 
 | Acción | Control |
 |---|---|
@@ -97,7 +155,9 @@ Los bandidos se cubren, flanquean y se retiran; colocan explosivos caseros en la
 | Desembarcar | Clic derecho en el destino, o G para bajar a la tropa donde esté |
 | Rearmar y reparar un helicóptero | Clic derecho en un helipuerto |
 | Morteros, bombardeo, torreta, muralla | Z, X, C, B (la muralla se arrastra) |
-| Industria: mineros, laboratorio, investigación, cohete | N |
+| Trincheras, alambre y sacos | Pestaña Fortificar y arrastrar; R gira, Supr cancela |
+| Asignar un sector de tiro hacia el cursor | Y |
+| Industria: mineros, laboratorio, investigación, cohete, plaga | N |
 | Enviar mineros | Clic en un yacimiento |
 | Apostar escuadras en la muralla | Clic derecho sobre ella |
 | Los reclutas salen en la avanzada que mires | R |
@@ -117,7 +177,7 @@ Los bandidos se cubren, flanquean y se retiran; colocan explosivos caseros en la
 - `tools/audio/importar.py`: recorta y trata las voces, efectos y música generados con ElevenLabs. Requiere `numpy scipy` y `ffmpeg`.
 - `assets/`: resultado de lo anterior, listo para el juego.
 - `src/engine/`: render, multitudes, efectos, suelo y sonido. `relief.js` añade relieve y brillo a los materiales; `synth.js` calcula al arrancar los sonidos de rotores, cañones y tierra.
-- `src/game/`: mapa, navegación, datos y simulación. `frontier.js` contiene exploración, reservas, convoyes y bandidos; `industry.js`, mineros, laboratorio, supervivientes, clima y cohete; `biomes.js`, los biomas; `savegame.js`, el guardado; `night.js`, el día y la noche, las luces y los puestos de la muralla; `misil.js`, el misil balístico; `arsenal.js`, helicópteros, misiles, cañones, minas y aviones de apoyo; `gore.js`, heridas, desmembramiento y madrigueras; `ciudad.js`, la ciudad y las autopistas; `tactics.js`, el comportamiento de cada soldado; `mando.js`, el modo automático; `guerrilla.js` y `tunel.js`, los bandidos y el subsuelo; `historia.js`, el motor de misiones, y `misiones.js`, las campañas y el guion del prólogo.
+- `src/game/`: mapa, navegación, datos y simulación. `frontier.js` contiene exploración, reservas, convoyes y bandidos; `industry.js`, mineros, laboratorio, supervivientes, clima y cohete; `biomes.js`, los biomas; `derribo.js`, los edificios por piezas; `rastro.js`, las huellas; `desembarco.js` y `obras.js`, la llegada y la base; `campo.js`, trincheras y obstáculos; `logistica.js`, munición, combustible y fuego cruzado; `plaga.js`, lo que aprende la horda; `savegame.js`, el guardado; `night.js`, el día y la noche, las luces y los puestos de la muralla; `misil.js`, el misil balístico; `arsenal.js`, helicópteros, misiles, cañones, minas y aviones de apoyo; `gore.js`, heridas, desmembramiento y madrigueras; `ciudad.js`, la ciudad y las autopistas; `tactics.js`, el comportamiento de cada soldado; `mando.js`, el modo automático; `guerrilla.js` y `tunel.js`, los bandidos y el subsuelo; `historia.js`, el motor de misiones, y `misiones.js`, las campañas y el guion del prólogo.
 - `src/ui/`: interfaz, controles y tutorial. `menu.js`, los menús y las campañas; `escuadra.js`, el panel de la selección, el mando y el tiempo; `prologo.js`, el prólogo.
 - `docs/DISENO.md`: decisiones de diseño y fuentes.
 
@@ -164,6 +224,38 @@ node tests/tacticas.cjs a
 ```
 
 Las partes son `a` (escuadra), `b` (edificios y túneles), `c` (guerrilla y blindados) y `d` (mando automático y guardado).
+
+```bash
+node tests/desembarco.cjs a
+```
+
+`a` (llegada y obras), `b` (camión y barco), `c` (colocar, cancelar, fortificar y guardar) y `d` (el mando automático levanta la base).
+
+```bash
+node tests/campo.cjs a
+```
+
+`a` (trincheras y nidos), `b` (alambre, fosos, erizos y bengalas), `c` (trazo, guardado y reparación) y `d` (mando automático).
+
+```bash
+node tests/logistica.cjs a
+```
+
+`a` (munición, combustible, camión y líneas de suministro), `b` (fuego cruzado, rasante y sectores) y `c` (mando automático).
+
+```bash
+node tests/plaga.cjs a
+```
+
+`a` (qué aprende y qué olvida), `b` (qué cambia en la horda) y `c` (partida acelerada).
+
+```bash
+node tests/derribo.cjs
+```
+
+```bash
+node tests/huellas.cjs
+```
 
 ```bash
 node tests/interfaz.cjs

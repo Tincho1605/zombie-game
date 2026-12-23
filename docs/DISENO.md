@@ -6,7 +6,7 @@ Cámara isométrica fija, pueblo de arena muy detallado, placas de unidad con ic
 
 ## Bucle
 
-1. **Primer minuto**: un misil listo y una avenida llena. El jugador obtiene la mayor recompensa visual antes de aprender nada más.
+1. **Primer minuto**: el helicóptero, el camión o el barco deja a cinco personas en un solar y ellas plantan el puesto de mando. Con «base montada», un misil listo y una avenida llena.
 2. **Expansión**: ocho sectores, cada uno con ingresos y un desbloqueo.
 3. **Presión**: hordas cada 90–110 s, cada vez mayores, desde los nidos más cercanos. La mitad busca a tus tropas y la otra mitad va directa a la base, así que no basta con un solo ejército.
 4. **Crecimiento**: las bajas suben de nivel y dan a elegir una de tres cartas.
@@ -65,6 +65,40 @@ La cámara acompaña, pero nunca manda: cualquier tecla, clic o movimiento de ru
 - **Causa y efecto**: el tirador revienta la cabeza, los calibres pesados arrancan miembros, las explosiones despedazan cerca y derriban lejos, los vehículos parten en dos.
 - **Sin patinar**: cada clip lleva los metros que avanza y su ritmo se ajusta a la velocidad real.
 - **Madrigueras**: rompen la idea de que basta con una muralla. Siempre avisan con un temblor y nunca salen pegadas al cuartel.
+
+## La plaga que aprende
+
+- Cada muerte de un infectado que ataca deja tres datos: **causa** (explosión, obstáculo, disparo lejano, muro), **lugar** (mapa de calor de 8 m) y **culpable** (tipo de escuadra).
+- Al empezar la horda siguiente esos datos se convierten en puntuaciones para nueve rasgos de tres niveles. Sube como mucho dos y el nivel máximo depende de la horda, para que el cambio se note y dé tiempo a responder.
+- No se tocan la vida ni el daño: subir números castiga sin enseñar. Los rasgos cambian rutas, separación, ángulos, presas y paciencia, y cada uno tiene una respuesta escrita en la ficha.
+- El mapa de calor suma coste al campo de flujo compartido, así que la horda rodea la zona de muerte sin calcular rutas por individuo. Se va borrando un 38 % por horda.
+- Lo que no se usa contra ella se olvida en dos hordas. Los nidos son su memoria y los aulladores, sus mensajeros: matarlos tiene valor táctico.
+
+## Destrucción por partes
+
+- Cada edificio se genera con piezas propias (paneles de fachada, forjados, pilares, tabiques) y un grafo de apoyos. La explosión quita lo que alcanza según la distancia y lo que tapa cada pieza.
+- Después se busca qué queda unido al suelo. Lo que no, cae como un bloque o se parte, empuja a quien tenga debajo y deja escombros. El resultado depende del punto de impacto, no de una animación.
+
+## Huellas
+
+- Un mapa de deformación alrededor de la cámara guarda hundimiento y tipo de marca; el suelo lo lee para hundir, aclarar u oscurecer. La nieve se rellena despacio, la arena más deprisa y el asfalto solo se ensucia.
+- Las trincheras son otra máscara que quita el suelo y deja ver la pieza excavada.
+
+## Desembarco y obras
+
+La fase sigue el orden real de una posición nueva: seguridad del punto de llegada, mando, alojamiento y medios, y después mejora continua de la defensa. El trabajo se mide en segundos de una persona, y la obra sube por partes según avanza.
+
+## Posición y logística
+
+| En el juego | De dónde viene |
+|---|---|
+| Trinchera en zigzag, a la altura del pecho y con parapeto | Posiciones de supervivencia (FM 5-103, FM 5-15) |
+| Alambre delante de la trinchera, cubierto por fuego | Obstáculos protectores (FM 90-7): un obstáculo sin fuego encima solo retrasa |
+| Sectores de tiro, fuego cruzado y fuego rasante | Empleo de ametralladoras: líneas finales de protección y fuegos entrelazados |
+| Munición y combustible por separado, camión que empuja hasta la escuadra | Clases de abastecimiento III y V; reparto en el punto de la unidad |
+| Líneas de suministro que se cortan | Protección de las rutas principales de abastecimiento |
+
+Un cargador gastado descuenta munición, no cada bala: la cuenta es legible y casi gratis de calcular. El camión decide solo a quién atender porque mandar cajas a mano no es divertido.
 
 ## Biomas
 
@@ -132,6 +166,14 @@ Con el arsenal, las madrigueras y el desmembramiento (Comandante, 4 partidas de 
 
 ## Fuentes consultadas
 
+- Posiciones y trincheras: [Rethinking Survivability](https://home.army.mil/wood/contact/publications/engr_mag/Rethinking-Survivability), FM 5-103 capítulos [3](https://www.globalsecurity.org/military/library/policy/army/fm/5-103/CH3.HTM) y [5](https://www.globalsecurity.org/military/library/policy/army/fm/5-103/CH5.HTM), [AFH 10-222 v14](https://www.wbdg.org/FFC/AF/AFH/afh10_222_v14.pdf), [TC 3-21.75](https://irp.fas.org/doddir/army/tc3-21-75.pdf), [curso EN0065](https://www.globalsecurity.org/military/library/policy/army/accp/en0065/le2.htm), [posición de combate defensiva](https://en.wikipedia.org/wiki/Defensive_fighting_position) y [manual de trincheras de 1917](https://gutenberg.org/files/61330/old/61330-h/61330-h.htm).
+- Ametralladoras: [curso IN0201](https://www.globalsecurity.org/military/library/policy/army/accp/in0201/ch2e.htm), [dirección principal de fuego](https://engineeringtraining.tpub.com/14235/Machine-Gun-Principal-Direction-Of-Fire-61.html), [empleo de ametralladoras, USMC](https://www.trngcmd.marines.mil/Portals/207/Docs/TBS/B3N4478%20Machine%20Gun%20Employment.pdf) y [fuego final de protección](https://en.wikipedia.org/wiki/Final_protective_fire).
+- Alambradas: FM 90-7 [apéndice sobre obstáculos](https://www.globalsecurity.org/military/library/policy/army/fm/90-7/f907_10.htm) y [capítulo 9](https://www.globalsecurity.org/military/library/policy/army/fm/90-7/f907_9.htm), [construcción de concertina](https://armystudyguide.com/content/SMCT_CTT_Tasks/Skill_Levels_2_4/0521953066-sl3-direct-con.shtml), [valla normalizada](https://engineeringtraining.tpub.com/14234/Standard-Concertina-Fence-191.html), [consideraciones básicas](https://engineeringtraining.tpub.com/14234/Basic-Considerations-198.html) y [cargas de clase IV](https://www.army.mil/article/283084/the_defensive_lynchpin_unveiling_vital_role_of_class_iv_combat_configured_loads_in_large_scale_combat_operations).
+- Llegada y base: FM 90-4 [apéndice E](https://www.globalsecurity.org/military/library/policy/army/fm/90-4/appe.htm) y [capítulo 4](https://www.globalsecurity.org/military/library/policy/army/fm/90-4/chap4.htm), [acciones al tomar tierra](https://unitedtaskforce.net/handbook/block/1003/ground-action-upon-landing), [procedimientos tácticos](https://www.shu.edu/documents/Pirate-BN-ROTC-Tactical-Standing-Operating-Procedures.pdf), [ingenieros levantan un puesto avanzado](https://www.dvidshub.net/news/519839/engineers-establish-combat-outpost-southern-afghanistan) y [prioridades de trabajo](https://boisestate.edu/sps-militaryscience/wp-content/uploads/sites/123/2014/04/work.pdf).
+- Logística: [FM 34-35, capítulo 5](https://irp.fas.org/doddir/army/fm34-35/Ch5.htm), [FM 4-0, capítulo 6](https://www.globalsecurity.org/military/library/policy/army/fm/4-0/chap6.htm), [FM 71-1, capítulo 7](https://www.globalsecurity.org/military/library/policy/army/fm/71-1/711-ch7f.htm) y [clases de abastecimiento](https://en.wikipedia.org/wiki/Classes_of_supply).
+- Destrucción: [integridad estructural y colapso](https://app.studyraid.com/en/read/100671/4507948/implementing-structural-integrity-and-collapse), [demolición por vóxeles](https://80.lv/articles/this-real-time-voxel-building-demolition-is-so-satisfying/) y [física destructible](https://discussions.unity.com/t/want-to-recreate-teardown-destructable-voxel-physics/828648).
+- Huellas: [nieve deformable en Batman: Arkham Origins](https://www.slideshare.net/colinbb/gdc2014-deformable-snow-rendering-in-batman-arkham-origins), [rastros en la nieve](https://www.kodeco.com/5760-creating-snow-trails-in-unreal-engine-4) y [nieve, arena y barro](https://forums.unrealengine.com/t/mythforge-games-snow-sand-mud-trails/2883614.md).
+- Enemigos que se adaptan: [HP](https://www.hp.com/us-en/shop/tech-takes/adaptive-ai-in-games-explained), [Acer](https://blog.acer.com/en/discussion/1594/dynamic-difficulty-exploring-adaptive-ai-in-video-games) y [Computerworld](https://www.computerworld.com/article/1403541/game-developers-employ-ai-for-more-adaptive-play.html).
 - Tácticas: [ATP 3-21.8](https://tamucc.edu/education/departments/rotc/files/atp_3-21.8.pdf), [ejercicios de combate](https://taskandpurpose.com/military-life/us-army-battle-drills/), [atención en combate](https://www.ncbi.nlm.nih.gov/books/NBK441967/), [combate urbano, FM 3-06.11](https://www.globalsecurity.org/military/library/policy/army/fm/3-06-11/ch3.htm) y [blindados con infantería, FM 3-21.71](https://www.globalsecurity.org/military/library/policy/army/fm/3-21-71/ch6.htm).
 - Interfaz: [resumen de la de Company of Heroes 3](https://community.companyofheroes.com/coh-franchise-home/company-of-heroes-3/forums/1-general-discussion/threads/1698-company-of-heroes-3-ux-ui-overview) y [consejos para interfaces de estrategia](https://www.gamedeveloper.com/design/ui-strategy-game-design-dos-and-don-ts).
 - Wiki de Factorio: [contaminación](https://wiki.factorio.com/Pollution), [evolución](https://wiki.factorio.com/Evolution) y [enemigos](https://wiki.factorio.com/Enemies).

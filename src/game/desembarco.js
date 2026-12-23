@@ -13,7 +13,7 @@ export const Desembarco = {
   initDesembarco() { this.llegadas = []; this.vueloCd = 0; },
   /** Primer desembarco de la partida. */
   desembarca(via) {
-    const V = VIAS[via] || VIAS.heli, p = this.nav.free(HQ.x - 9, HQ.z + 13, 14, true), Z = this.zona = { x: p[0], z: p[1] }; this.via = via; this.supply = V.sup + (this.perks.sup || 0) * 60; for (const k in V.mats) this.mats[k] += V.mats[k]; this.reveal(Z.x, Z.z, V.ver); this.fogPix.set(this.seen); this.fogMap.needsUpdate = true;
+    const V = VIAS[via] || VIAS.heli, p = this.nav.free(HQ.x - 9, HQ.z + 13, 14, true), Z = this.llano = { x: p[0], z: p[1] }; this.via = via; this.supply = V.sup + (this.perks.sup || 0) * 60; for (const k in V.mats) this.mats[k] += V.mats[k]; this.reveal(Z.x, Z.z, V.ver); this.fogPix.set(this.seen); this.fogMap.needsUpdate = true;
     const C = [...GRUPO.map((c) => ({ ...c }))]; if (this.perks.mg) C.push({ k: 'tropa', type: 'mg', n: 2 }); if (V.veh) C.push({ k: 'veh', type: V.veh }); for (let i = 0; i < V.cajas; i++) C.push({ k: 'caja' }); return this.llega(via, Z, C, true);
   },
   /** Vuelo con tres especialistas más: mineros, técnicos o constructores. */
