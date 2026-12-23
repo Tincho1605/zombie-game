@@ -1,5 +1,5 @@
 // Industria: mineros, fundición, laboratorio de armamento, supervivientes, clima, evolución de la plaga y Proyecto Aurora.
-import { mesh } from '../engine/assets.js'; import { Anim } from '../engine/crowd.js'; import { DEPOSITS, HIDEOUTS, BASE, HQ } from './map.js'; import { biomeAt, BIOMES } from './biomes.js'; import { HALF } from './nav.js';
+import { mesh } from '../engine/assets.js'; import { Anim } from '../engine/crowd.js'; import { DEPOSITS, HIDEOUTS, BASE, HQ } from './map.js'; import { biomeAt, BIOMES } from './biomes.js'; 
 const rnd = Math.random, TAU = Math.PI * 2, hyp = Math.hypot, GUNS = ['rifle', 'mg', 'sniper'];
 const turn = (a, b, k) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return a + Math.max(-k, Math.min(k, d)); };
 
@@ -44,7 +44,7 @@ export const Industry = {
     this.folk = [['sci', -5.5, 7.2, 3.1], ['sci', 4.2, 7.4, 2.8], ['sci', 6, 6.6, 0.4], ['sci', -1, 7.6, 3.3], ['sci', -7.6, 6.5, 2], ['sci', 2.2, 8.4, 0.2]].map(([k, x, z, yaw], i) => ({ ch: 'c_sci', k, i, x: BASE.lab.x + x, z: BASE.lab.z + z, yaw, an: new Anim('c_sci', i % 2 ? 'work' : 'idle') }));
     for (let i = 0; i < 8; i++) { const c = i % 2 ? 'c_civ' : 'c_civ2'; this.folk.push({ ch: c, k: 'free', i, x: BASE.shelter.x - 6 + i * 1.75, z: BASE.shelter.z + 5.6 + (i * 7 % 3), yaw: i * 2.3, an: new Anim(c, i % 3 === 1 ? 'work' : 'idle') }); }
     this.lairs = []; const L = (x, z, n, r, o = {}) => this.lairs.push({ x, z, n, r, ...o }); this.nests.forEach((n) => { if (n.far) L(n.x, n.z, 44, 18, { nest: n, brute: n.mother ? 3 : 1 }); }); for (const s of this.sectors) if (s.fwd) L(s.x, s.z, 40, 15); for (const d of this.deps) if (hyp(d.x, d.z) > 290) L(d.x, d.z, d.rare ? 24 : 14, 13); for (const h of this.hide) if (hyp(h.x, h.z) > 290) L(h.x + 16, h.z + 10, 9, 9);
-    const W = HALF - 40; for (let i = 0; i < 70; i++) { const x = (rnd() * 2 - 1) * W, z = (rnd() * 2 - 1) * W; if (Math.max(Math.abs(x), Math.abs(z)) > 300 && !this.nav.isBlocked(x, z)) L(x, z, 5 + rnd() * 9, 14); }
+    this.wildLairs((x, z, n, r) => L(x, z, n, r));
     for (const d of this.deps.slice(0, 3)) this.reveal(d.x, d.z, 20); this.fogPix.set(this.seen); this.fires = m.fires || []; this.rocketM = [];
   },
   // ---------- gente y materiales ----------
@@ -113,7 +113,7 @@ export const Industry = {
     [['acero', { hierro: 3, carbon: 1 }, 3.4, 2], ['circuitos', { hierro: 1, cobre: 2 }, 3, 1]].forEach(([k, c, T, n], i) => { if (M[k] >= 200 || (i && M[k] >= 8 && M.cobre < 16) || !this.has2(c)) return; this.smelting = true; this.smelt[i] += dt * v / T; if (this.smelt[i] >= 1) { this.smelt[i] = 0; this.pay(c); M[k] += n; if (!i) this.total.acero += n; } });
     if (this.smelting) { this.smokeAt(b.x - 3.8, 10, b.z - 2, dt, 6, 1.1); this.smokeAt(b.x - 1.4, 8.6, b.z - 2, dt, 5, 0.9); }
   },
-  labSpeed() { return this.map.lab.broken || this.phase === 'intro' ? 0 : 0.3 + this.sci * 0.2; },
+  labSpeed() { return this.map.lab.broken || this.phase === 'intro' ? 0 : (0.3 + this.sci * 0.2) * (this.has('central') ? 1.25 : 1); },
   stepLab(dt) {
     const v = this.labSpeed(); if (!v) return; if (!this.job) this.job = this.nextJob(); const J = this.job;
     if (J && (J.t += dt * v) >= J.max) { this.job = null; if (J.k in KITS) { this.kits[J.k]++; this.total.kits++; this.emit('kit', J.k); } else this.raise(J.i); this.sfx('ready', BASE.lab.x, BASE.lab.z); }

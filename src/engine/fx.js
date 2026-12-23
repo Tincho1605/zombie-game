@@ -9,7 +9,7 @@ const V3 = (v) => `vec3(${v.x.toFixed(5)},${v.y.toFixed(5)},${v.z.toFixed(5)})`;
 /** El humo rebaja el canal alfa de la imagen para que la oclusión de lo que tapa no se vea a través de él. */
 const VEIL = { blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor };
 /** Color de la tierra que salta y del polvo que se levanta en cada bioma. */
-const EARTH = { desierto: [0.37, 0.265, 0.165], nieve: [0.20, 0.172, 0.152], selva: [0.21, 0.155, 0.10], valle: [0.27, 0.20, 0.128] }, DUST = { desierto: [0.90, 0.70, 0.46], nieve: [0.93, 0.94, 0.96], selva: [0.50, 0.41, 0.29], valle: [0.68, 0.57, 0.40] };
+const EARTH = { desierto: [0.37, 0.265, 0.165], nieve: [0.20, 0.172, 0.152], selva: [0.21, 0.155, 0.10], valle: [0.27, 0.20, 0.128], ciudad: [0.23, 0.215, 0.20] }, DUST = { desierto: [0.90, 0.70, 0.46], nieve: [0.93, 0.94, 0.96], selva: [0.50, 0.41, 0.29], valle: [0.68, 0.57, 0.40], ciudad: [0.70, 0.68, 0.65] };
 const U = { sun: SUNC, sky: SKYC, warp: { value: 1 } };
 /** Conversión de calor a color: rojo apagado, naranja, amarillo y blanco. */
 const FIRE = 'vec3 fire(float h){ return vec3(1.,.27,.045)*h*3.4 + vec3(1.,.56,.15)*max(0.,h-.35)*7. + vec3(1.,.86,.66)*max(0.,h-.95)*10.; }';

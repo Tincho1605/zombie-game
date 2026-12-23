@@ -2,7 +2,7 @@
 import * as THREE from 'three'; import { surface } from './relief.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-const GROUPS = ['apt_a', 'apt_b', 'house_a', 'house_b', 'walls', 'bunker', 'hospital', 'depot', 'radio', 'nest', 'light', 'heavy', 'air', 'armor', 'helo', 'defs', 'flora', 'market', 'cars', 'props', 'convoy', 'camp', 'army', 'mesas', 'field', 'fsnow', 'fjungle', 'fvalley', 'cliffs', 'ores', 'posts', 'industry', 'mining', 'aurora', 'rampart'];
+const GROUPS = ['apt_a', 'apt_b', 'house_a', 'house_b', 'walls', 'bunker', 'hospital', 'depot', 'radio', 'nest', 'light', 'heavy', 'air', 'armor', 'helo', 'defs', 'flora', 'market', 'cars', 'props', 'convoy', 'camp', 'army', 'mesas', 'field', 'fsnow', 'fjungle', 'fvalley', 'cliffs', 'ores', 'posts', 'industry', 'mining', 'aurora', 'rampart', 'torres1', 'torres2', 'torres3', 'urbano'];
 const CHARS = ['z_man', 'z_woman', 'z_runner', 'z_bloat', 'z_brute', 'z_scream', 's_rifle', 's_mg', 's_sniper', 's_flame', 's_medic', 's_gren', 's_at', 'b_gun', 'b_rpg', 'c_miner', 'c_sci', 'c_civ', 'c_civ2'];
 const TEX = ['g_sand', 'g_snow', 'g_jungle', 'g_valley', 'g_macro', 'g_splats', 'fx_crater', 'fx_ejecta', 'fx_big', 'fx_big_m', 'fx_big_s', 'fx_mid', 'fx_mid_m', 'fx_fuel', 'fx_fuel_m', 'fx_puff', 'fx_puff_m', 'fx_fire', 'fx_fire_m'];
 
@@ -89,10 +89,15 @@ export class Pool {
   trim(last) { this.m.count = last + 1; }
 }
 
-/** Decorado repartido por todo el mundo: guarda cada pieza y solo envía a la GPU las que están cerca de la cámara. */
+/** Decorado repartido por todo el mundo: guarda cada pieza por parcelas de 64 m y solo envía a la GPU las que están cerca de la cámara. `max` limita las que se dibujan a la vez, no las que existen. */
+const FC = 64, key = (x, z) => (Math.floor(x / FC) + 512) * 1024 + Math.floor(z / FC) + 512;
 export class FieldPool extends Pool {
-  constructor(scene, name, max, cast = true) { super(scene, name, max, cast); this.n = 0; this.all = new Float32Array(max * 16); this.dirty = true; this.m.userData.field = true; }
-  add(x, z, ry = 0, s = 1, y = 0) { if (this.n >= this.max) return -1; const i = this.n++; this.set(i, x, y, z, ry, s); return i; }
-  set(i, x, y, z, ry = 0, s = 1, rx = 0, rz = 0) { if (i < 0) return; const o = this.o; o.position.set(x, y, z); o.rotation.set(rx, ry, rz); o.scale.setScalar(s); o.updateMatrix(); o.matrix.toArray(this.all, i * 16); this.dirty = true; }
-  cull(x, z, r) { const A = this.all, B = this.m.instanceMatrix.array, R = r * r; let k = 0; for (let i = 0; i < this.n; i++) { const o = i * 16, a = A[o + 12] - x, b = A[o + 14] - z; if (a * a + b * b > R || A[o + 13] < -100) continue; for (let q = 0; q < 16; q++) B[k * 16 + q] = A[o + q]; k++; } this.m.count = k; this.m.visible = k > 0; const m = this.m.instanceMatrix; m.clearUpdateRanges(); m.addUpdateRange(0, k * 16); m.needsUpdate = true; this.dirty = false; }
+  constructor(scene, name, max, cast = true) { super(scene, name, max, cast); this.n = 0; this.all = new Float32Array(64 * 16); this.cells = new Map(); this.at = []; this.dirty = true; this.m.userData.field = true; }
+  add(x, z, ry = 0, s = 1, y = 0) { const i = this.n++; if (i * 16 >= this.all.length) { const b = new Float32Array(this.all.length * 2); b.set(this.all); this.all = b; } this.set(i, x, y, z, ry, s); return i; }
+  set(i, x, y, z, ry = 0, s = 1, rx = 0, rz = 0) { if (i < 0) return; const o = this.o; o.position.set(x, y, z); o.rotation.set(rx, ry, rz); o.scale.setScalar(s); o.updateMatrix(); o.matrix.toArray(this.all, i * 16); const k = y < -100 ? -1 : key(x, z), was = this.at[i]; if (was !== k) { if (was >= 0) { const L = this.cells.get(was), j = L.indexOf(i); L[j] = L[L.length - 1]; L.pop(); } if (k >= 0) { let L = this.cells.get(k); if (!L) this.cells.set(k, L = []); L.push(i); } this.at[i] = k; } this.dirty = true; }
+  cull(x, z, r) {
+    const A = this.all, B = this.m.instanceMatrix.array, R = r * r, c0 = Math.floor((x - r) / FC), c1 = Math.floor((x + r) / FC), d0 = Math.floor((z - r) / FC), d1 = Math.floor((z + r) / FC); let k = 0;
+    for (let c = c0; c <= c1; c++) for (let d = d0; d <= d1; d++) { const L = this.cells.get((c + 512) * 1024 + d + 512); if (L) for (const i of L) { const o = i * 16, a = A[o + 12] - x, b = A[o + 14] - z; if (a * a + b * b > R || k >= this.max) continue; const w = k++ * 16; for (let q = 0; q < 16; q++) B[w + q] = A[o + q]; } }
+    this.m.count = k; this.m.visible = k > 0; const m = this.m.instanceMatrix; if (k) { m.clearUpdateRanges(); m.addUpdateRange(0, k * 16); m.needsUpdate = true; } this.dirty = false;
+  }
 }

@@ -4,7 +4,7 @@ const TILT = 1 / 1.273; // cuánto se corre en pantalla un objeto por cada metro
 export class Seguir {
   /** s: lanzador · (x, z): objetivo · stay: al acabar se queda sobre el impacto en vez de volver. */
   constructor(stage, s, x, z, stay = false) { this.st = stage; this.s = s; this.x = x; this.z = z; this.stay = stay; this.home = [stage.goal.x, stage.goal.z, stage.zoomGoal]; this.mode = 'wait'; this.t = 0; }
-  set(x, z, zoom, k = 1) { const st = this.st, B = st.bounds; st.goal.x = cl(mix(st.goal.x, x, k), -B, B); st.goal.z = cl(mix(st.goal.z, z, k), -B, B); st.zoomGoal = cl(mix(st.zoomGoal, zoom, k), st.minZoom, st.maxZoom); this.put = [st.goal.x, st.goal.z, st.zoomGoal]; }
+  set(x, z, zoom, k = 1) { const st = this.st; st.goal.x = mix(st.goal.x, x, k); st.goal.z = mix(st.goal.z, z, k); st.clamp(); st.zoomGoal = cl(mix(st.zoomGoal, zoom, k), st.minZoom, st.maxZoom); this.put = [st.goal.x, st.goal.z, st.zoomGoal]; }
   /** Otro mandó mover la cámara (minimapa, teclas, rueda): se le deja a él. */
   get moved() { const p = this.put, st = this.st; return p && (Math.abs(p[0] - st.goal.x) > 0.01 || Math.abs(p[1] - st.goal.z) > 0.01 || Math.abs(p[2] - st.zoomGoal) > 0.01); }
   /** Zona que se verá después: el objetivo hasta que cae y, a la vuelta, la vista de partida. */

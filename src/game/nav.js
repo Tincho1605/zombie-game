@@ -1,9 +1,13 @@
 // Rejilla de navegación: obstáculos, visibilidad, A* para las órdenes y campos de flujo repartidos entre fotogramas para la horda.
-export const CELL = 2, N = 576, HALF = CELL * N / 2;
+export const CELL = 2, N = 1536, HALF = CELL * N / 2;
+/** Límite sur de la superficie: más allá, en la misma rejilla y fuera de la vista, están las galerías subterráneas. */
+export const SOUTH = 1340, isDeep = (z) => z > SOUTH + 14;
+/** Alcance de los campos de flujo (coste) y rejilla gruesa para los viajes largos. */
+const LIM = 4600, CK = 8, CN = N / CK, LONG = 230;
 const D8 = [[1, 0, 10], [-1, 0, 10], [0, 1, 10], [0, -1, 10], [1, 1, 14], [1, -1, 14], [-1, 1, 14], [-1, -1, 14]], OFF = Int32Array.from(D8, ([a, b]) => b * N + a), FAR = 1e9;
 export class Nav {
   constructor() {
-    const n = N * N; this.block = new Uint8Array(n); this.tall = new Uint8Array(n); this.owner = new Int32Array(n).fill(-1); this.near = new Uint8Array(n); this.own = new Map();
+    const n = N * N; this.block = new Uint8Array(n); this.tall = new Uint8Array(n); this.owner = new Int32Array(n).fill(-1); this.near = new Uint8Array(n); this.own = new Map(); this.road = new Uint8Array(n); this.rpt = new Map(); this.cost = new Float32Array(CN * CN).fill(1); this.stale = new Set(); this.cgs = new Float32Array(CN * CN); this.cpar = new Int32Array(CN * CN);
     this.flow = new Int32Array(n).fill(FAR); this.siege = new Int32Array(n).fill(FAR); this.spare = new Int32Array(n); this.g = new Float32Array(n); this.par = new Int32Array(n); this.stamp = new Uint32Array(n); this.dn = new Uint32Array(n); this.sid = 0;
     this.hf = new Float32Array(1 << 20); this.hi = new Int32Array(1 << 20); this.hn = 0; this.buckets = Array.from({ length: 256 }, () => []); this.jobs = []; this.job = null;
     for (let i = 0; i < N; i++) for (const c of [i, (N - 1) * N + i, i * N, i * N + N - 1]) this.near[c] = 1;
@@ -12,8 +16,12 @@ export class Nav {
   i(x, z) { return this.cx(z) * N + this.cx(x); }
   wx(c) { return (c + 0.5) * CELL - HALF; }
   inside(x, z) { return Math.abs(x) < HALF - 2 && Math.abs(z) < HALF - 2; }
+  /** Marca una carretera: se circula más deprisa y los viajes largos la prefieren. pts va cada pocos metros. */
+  pave(pts, w) { for (const [x, z] of pts) { const a = this.cx(x - w / 2), b = this.cx(x + w / 2), c = this.cx(z - w / 2), d = this.cx(z + w / 2); for (let r = c; r <= d; r++) for (let u = a; u <= b; u++) this.road[r * N + u] = 1; const k = this.ci(x, z), o = this.rpt.get(k), m = (k % CN + 0.5) * CK * CELL - HALF, n = ((k / CN | 0) + 0.5) * CK * CELL - HALF; if (!o || (x - m) ** 2 + (z - n) ** 2 < (o[0] - m) ** 2 + (o[1] - n) ** 2) this.rpt.set(k, [x, z]); this.stale.add(k); } }
+  onRoad(x, z) { return this.road[this.i(x, z)] > 0; }
+  ci(x, z) { return (this.cx(z) / CK | 0) * CN + (this.cx(x) / CK | 0); }
   /** Recalcula qué celdas rozan un obstáculo, solo alrededor de lo que ha cambiado. */
-  edge(cells) { for (const i of cells) { const c = i % N, r = (i / N) | 0; for (let v = Math.max(1, r - 1); v <= Math.min(N - 2, r + 1); v++) for (let u = Math.max(1, c - 1); u <= Math.min(N - 2, c + 1); u++) { const j = v * N + u; let k = 0; for (let q = 0; q < 8; q++) if (this.block[j + OFF[q]]) { k = 1; break; } this.near[j] = k; } } }
+  edge(cells) { for (const i of cells) { const c = i % N, r = (i / N) | 0; this.stale.add((r / CK | 0) * CN + (c / CK | 0)); for (let v = Math.max(1, r - 1); v <= Math.min(N - 2, r + 1); v++) for (let u = Math.max(1, c - 1); u <= Math.min(N - 2, c + 1); u++) { const j = v * N + u; let k = 0; for (let q = 0; q < 8; q++) if (this.block[j + OFF[q]]) { k = 1; break; } this.near[j] = k; } } }
   rect(x, z, w, d, val, tall, owner = -1) {
     const L = this.own.get(owner) || [], from = L.length;
     for (let c = this.cx(x - w / 2 + 0.4); c <= this.cx(x + w / 2 - 0.4); c++) for (let r = this.cx(z - d / 2 + 0.4); r <= this.cx(z + d / 2 - 0.4); r++) { const i = r * N + c; if (val === 2 && this.block[i] === 1) continue; this.block[i] = val; this.tall[i] = tall ? 1 : 0; this.owner[i] = owner; L.push(i); }
@@ -33,7 +41,19 @@ export class Nav {
   }
   push(f, i) { const F = this.hf, I = this.hi; let k = this.hn; if (k >= F.length) return; this.hn++; while (k) { const p = (k - 1) >> 1; if (F[p] <= f) break; F[k] = F[p]; I[k] = I[p]; k = p; } F[k] = f; I[k] = i; }
   pop() { const F = this.hf, I = this.hi, out = I[0], n = --this.hn, f = F[n], i = I[n]; let k = 0; for (;;) { let c = 2 * k + 1; if (c >= n) break; if (c + 1 < n && F[c + 1] < F[c]) c++; if (F[c] >= f) break; F[k] = F[c]; I[k] = I[c]; k = c; } F[k] = f; I[k] = i; return out; }
-  path(sx, sz, tx, tz, wide = false) {
+  path(sx, sz, tx, tz, wide = false) { return Math.hypot(tx - sx, tz - sz) > LONG ? this.route(sx, sz, tx, tz, wide) : this.astar(sx, sz, tx, tz, wide); }
+  /** Viaje largo: plan grueso por celdas de 16 m que aprovecha las carreteras y detalle tramo a tramo. */
+  route(sx, sz, tx, tz, wide) {
+    const { cost, cgs, cpar, block, road } = this; for (const k of this.stale) { let b = 0, w = 0; const c0 = (k % CN) * CK, r0 = (k / CN | 0) * CK; for (let r = r0; r < r0 + CK; r++) for (let c = c0; c < c0 + CK; c++) { const i = r * N + c; if (block[i]) b++; w += road[i]; } const f = b / (CK * CK); cost[k] = this.rpt.has(k) && w > 6 ? 0.55 + f * 0.5 : f > 0.8 ? 1e6 : 1 + f * 7; } this.stale.clear();
+    const S = this.ci(sx, sz), T = this.ci(tx, tz), tc = T % CN, tr = T / CN | 0, h = (i) => { const a = Math.abs(i % CN - tc), b = Math.abs((i / CN | 0) - tr); return (a + b - 0.6 * Math.min(a, b)) * 0.55; }; cgs.fill(FAR); cgs[S] = 0; cpar[S] = -1; this.hn = 0; this.push(h(S), S); let ok = false;
+    while (this.hn) { const i = this.pop(); if (i === T) { ok = true; break; } const c = i % CN, r = i / CN | 0, g = cgs[i]; for (let q = 0; q < 8; q++) { const u = c + D8[q][0], v = r + D8[q][1]; if (u < 0 || v < 0 || u >= CN || v >= CN) continue; const j = v * CN + u, n = g + (D8[q][2] / 10) * (j === T ? 1 : (cost[i] > 1e5 ? 1 : cost[i]) + cost[j]) / 2; if (n < cgs[j]) { cgs[j] = n; cpar[j] = i; this.push(n + h(j), j); } } }
+    if (!ok) return this.astar(sx, sz, tx, tz, wide);
+    const W = []; for (let i = T; i !== S && i >= 0; i = cpar[i]) W.push(i); W.reverse(); const at = (k) => (k === W.length - 1 ? [tx, tz] : this.rpt.get(W[k]) || [(W[k] % CN + 0.5) * CK * CELL - HALF, ((W[k] / CN | 0) + 0.5) * CK * CELL - HALF]);
+    const out = []; let p = { x: sx, z: sz }, k = 0; while (k < W.length) { const onR = this.rpt.has(W[k]); let j = -1; for (const e of onR ? [2, 1, 0] : [6, 4, 2]) { const q = Math.min(W.length - 1, k + e), [x, z] = at(q); if (q < W.length - 1 && this.isBlocked(x, z)) continue; if (this.walk(p, { x, z })) { j = q; out.push(p = { x, z }); break; } }
+      if (j < 0) { let q = Math.min(W.length - 1, k + (onR ? 2 : 6)); if (!onR) for (let e = k; e <= q; e++) if (this.rpt.has(W[e])) { q = e; break; } const [x, z] = at(q), L = this.astar(p.x, p.z, x, z, wide); out.push(...L); p = L.at(-1); j = q; } k = j + 1; }
+    return out;
+  }
+  astar(sx, sz, tx, tz, wide = false) {
     [sx, sz] = this.free(sx, sz, 6); const [gx, gz] = this.free(tx, tz, 14, wide), S = this.i(sx, sz), T = this.i(gx, gz); if (S === T) return [{ x: gx, z: gz }];
     // en trayectos largos se tolera un camino algo peor a cambio de explorar muchas menos celdas
     const id = ++this.sid, { g, par, stamp, block, near, dn } = this, tc = T % N, tr = (T / N) | 0, far = Math.hypot(S % N - tc, ((S / N) | 0) - tr) > 60 ? (Math.hypot(S % N - tc, ((S / N) | 0) - tr) > 170 ? 1.7 : 1.25) : 1, h = (i) => { const a = Math.abs(i % N - tc), b = Math.abs(((i / N) | 0) - tr); return ((a + b) * 10 - 6 * Math.min(a, b)) * far; };
@@ -58,7 +78,7 @@ export class Nav {
         const d = J.d, L = B[d & 255];
         for (; J.q < L.length; J.q++) {
           if ((++guard & 255) === 0 && performance.now() > end) return; const i = L[J.q]; J.count--; if (F[i] !== d) continue; const c = i % N, r = (i / N) | 0;
-          for (let q = 0; q < 8; q++) { const u = c + D8[q][0], v = r + D8[q][1]; if (u < 0 || v < 0 || u >= N || v >= N) continue; const j = i + OFF[q], k = block[j]; if (k === 1 || (q > 3 && (block[r * N + u] || block[v * N + c]))) continue; const n = d + D8[q][2] + (k === 2 ? 110 : 0) + near[j] * 5; if (n < F[j]) { F[j] = n; B[n & 255].push(j); J.count++; } }
+          for (let q = 0; q < 8; q++) { const u = c + D8[q][0], v = r + D8[q][1]; if (u < 0 || v < 0 || u >= N || v >= N) continue; const j = i + OFF[q], k = block[j]; if (k === 1 || (q > 3 && (block[r * N + u] || block[v * N + c]))) continue; const n = d + D8[q][2] + (k === 2 ? 110 : 0) + near[j] * 5; if (n < F[j] && n < LIM) { F[j] = n; B[n & 255].push(j); J.count++; } }
         }
         L.length = 0; J.q = 0; J.d++;
       }

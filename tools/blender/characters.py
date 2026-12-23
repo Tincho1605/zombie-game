@@ -217,6 +217,23 @@ def s_die(t, _):
     p = die_back(t, .1); p.update(gunpos=(-.1-.4*ease(t), -.2-.1*t, -.2-.2*t), gun=(.4, 0, .6+1.2*t)); return p
 def s_heal(t, _): a = t*2*pi; return s_hold((-.0, -.32, -.38+.03*sin(a*2)), (1.0, 0, .2*sin(a)), pos=(0, .05, -.44), spine=(.3, 0, 0), chest=(.15, 0, 0), head=(.2, 0, .1*sin(a)), thL=(-1.4, 0, .1), shL=(1.5, 0, 0), thR=(-.1, 0, -.15), shR=(1.75, 0, 0), ftR=(.5, 0, 0))
 
+# posturas de combate: agacharse tras la cobertura, avanzar encarado, cuerpo a tierra, arrastrar a un herido, granada y recarga
+def s_low(t, _):
+    a = t*2*pi; return s_hold((-.04, -.20, -.30+.008*sin(a)), (1.05, 0, .35), root=(0, 0, .25), pos=(0, .06, -.50), spine=(.42+.02*sin(a), 0, -.05), chest=(.28, 0, -.1), head=(-.30, .05, .25*sin(a)), thL=(-1.62, 0, .12), shL=(1.72, 0, 0), thR=(-.30, 0, -.22), shR=(2.0, 0, 0), ftR=(.55, 0, 0))
+def s_glide(t, _):
+    a = t*2*pi; p = s_hold((-.09, -.24+.006*sin(2*a), -.03+.008*sin(2*a)), (.03, 0, 0), root=(.05, 0, .28), pos=(0, 0, -.14), spine=(.24, 0, -.12-.05*sin(a)), chest=(.10, 0, -.2), head=(-.05, .14, 0)); g = gait(t, .52, 1.05, .05, duty=.55, lean=.05, bend=.42); p.update(g); return p
+def s_crawl(t, _):
+    a = t*2*pi; s = sin(a); return dict(GRIP, gunpos=(-.05, -.10+.05*s, .13), gun=(-1.20, 0, .25), root=(1.42, .10*s, .10*s), pos=(0, -.05, -.80), spine=(-.18, .06*s, .10*s), chest=(-.15, 0, -.12*s), head=(-.95, 0, .1*s), thL=(-.55-.45*s, 0, .62), shL=(1.05+.5*s, 0, 0), thR=(-.55+.45*s, 0, -.62), shR=(1.05-.5*s, 0, 0), ftL=(.7, 0, .4), ftR=(.7, 0, -.4), poleL=Vector((1, -.2, .4)), poleR=Vector((-1, -.2, .4)))
+def s_drag(t, _):
+    a = t*2*pi; p = dict(gunpos=(.10, .12, -.22), gun=(1.2, 0, 1.2), root=(.10, 0, .05*sin(a)), pos=(0, 0, -.26), spine=(.55+.05*sin(2*a), 0, 0), chest=(.30, 0, 0), head=(-.45, 0, .25*sin(a)), uaL=(-.75, 0, -.08), faL=(-.18, 0, 0), uaR=(-.75, 0, .08), faR=(-.18, 0, 0)); g = gait(1-t, .36, .9, .05, duty=.6, lean=-.1, bend=.55); p.update(g); return p
+def s_hurt(t, _):
+    a = t*2*pi; s = sin(a); return dict(root=(-1.45+.03*s, .05*s, 0), pos=(0, .15, -.85), gunpos=(-.30, -.05, -.35), gun=(.3, 0, 1.5), spine=(.14+.05*s, 0, .06), chest=(.12+.04*s, 0, 0), head=(.30+.10*s, 0, .25*s), uaL=(-.55-.06*s, 0, -.28), faL=(-1.55, 0, 0), uaR=(-.45+.05*s, 0, .30), faR=(-1.65, 0, 0), thL=(-.75-.12*s, 0, .16), shL=(1.35+.1*s, 0, 0), thR=(-.10, 0, -.16), shR=(.25-.08*s, 0, 0))
+def s_throw(t, _):
+    st = dict(thL=(-.35, 0, .05), shL=(.35, 0, 0), thR=(.30, 0, -.1), shR=(.25, 0, 0)); G = dict(gunpos=(.02, -.18, -.26), gun=(.6, 0, .9)); a = dict(G, root=(0, 0, .2), spine=(.05, 0, 0), chest=(0, 0, 0), head=(0, .0, 0), uaL=(-.5, 0, -.2), faL=(-1.0, 0, 0), uaR=(-.6, 0, .1), faR=(-1.5, 0, 0), **st); b = dict(a, root=(0, 0, -.45), spine=(-.18, 0, -.25), chest=(-.12, 0, -.35), uaR=(.55, 0, -.9), faR=(-1.35, 0, 0), uaL=(-1.45, 0, -.1), faL=(-.25, 0, 0)); c = dict(a, root=(0, 0, .55), spine=(.35, 0, .2), chest=(.25, 0, .3), uaR=(-2.2, 0, .1), faR=(-.25, 0, 0), uaL=(-.2, 0, -.3)); return keys([(0, a), (.38, b), (.56, c), (.72, dict(c, uaR=(-1.0, 0, .2))), (1, a)], t)
+def s_reload(t, _):
+    k = sin(min(1, max(0, (t-.12)/.5))*pi); j = sin(min(1, max(0, (t-.62)/.25))*pi); p = s_kneel(.9, 0); p.update(gunpos=(-.05, -.22, -.14), gun=(.25-.12*k, .35, .30), handL=(.02+.04*k, -.13+.10*k+.12*j, -.15-.24*k+.18*j), head=(.32-.1*j, .1, -.1), spine=(.16, 0, -.05)); return p
+CB = [('low', s_low, 8, 2.6, 1), ('walk', s_glide, 14, .82, 1), ('crawl', s_crawl, 14, 1.25, 1), ('drag', s_drag, 12, .95, 1), ('hurt', s_hurt, 10, 2.2, 1), ('throw', s_throw, 13, 1.0, 0), ('reload', s_reload, 12, 1.9, 0)]
+
 # trabajadores: pico al hombro o al suelo, y manos ocupadas en el banco
 def s_walk(t, _):
     a = t*2*pi; p = s_hold((-.07, -.26, -.23+.01*sin(2*a)), (.4, 0, .6), spine=(.06, 0, -.1*sin(a)), head=(-.05, 0, .08*sin(a))); p.update(gait(t, .42, .75)); return p
@@ -230,7 +247,7 @@ WC = [('idle', s_idle, 12, 3, 1), ('walk', s_walk, 16, 1.0, 1), ('run', s_run, 1
 ZC = [('idle', z_idle, 12, 2.6, 1), ('walk', z_walk, 18, 1.2, 1), ('walk_b', z_limp, 18, 1.35, 1), ('walk_c', z_reach, 18, 1.15, 1), ('run', z_run, 14, .62, 1), ('run_b', z_sprint, 14, .6, 1), ('attack', z_attack, 12, .9, 1), ('bite', z_bite, 14, 1.15, 1), ('hit_a', flinch(1), 7, .34, 0), ('hit_b', flinch(-1), 7, .34, 0),
       ('die_a', die_back, 13, .95, 0), ('die_b', die_front, 13, 1.05, 0), ('die_c', die_knees, 15, 1.35, 0), ('die_d', die_blast, 13, .9, 0), ('getup', z_getup, 18, 1.7, 0), ('rise', z_rise, 30, 2.5, 0), ('crawl', z_crawl, 16, 1.25, 1), ('crawl_bite', z_crawlbite, 10, .8, 1)]
 SC = [('idle', s_idle, 10, 3, 1), ('run', s_run, 16, .66, 1), ('fire', s_fire, 5, .2, 1), ('kneel', s_kneel, 5, .2, 1), ('prone', s_prone, 5, .2, 1), ('die_a', s_die, 14, .95, 0)]
-FREE = ('die_a', 'die_b', 'die_c', 'die_d', 'prone', 'getup', 'rise', 'crawl', 'crawl_bite')   # clips que no plantan los pies
+FREE = ('die_a', 'die_b', 'die_c', 'die_d', 'prone', 'getup', 'rise', 'crawl', 'crawl_bite', 'hurt')   # clips que no plantan los pies
 
 # ---------- modelos ----------
 SK = ['#8f9474', '#8a8468', '#7a8268', '#9a9080']; BL = '#4e0f0c'
@@ -329,20 +346,32 @@ def weapon(B, kind):
         C((0, -.12, -.012), .072, .17, gy, 9); [C((cos(i*1.047)*.044, -.207, -.012+sin(i*1.047)*.044), .019, .006, '#b98a34', 6) for i in range(6)]; C((0, -.36, .022), .030, .32, bk, 9); C((0, -.525, .022), .036, .04, gy, 9); X((0, .02, .0), (.045, .13, .085)); X((0, .20, .0), (.030, .24, .035), gy); X((0, .31, -.015), (.036, .06, .115), gy); X((0, .04, -.095), (.030, .05, .120), gy, (-.3, 0, 0)); X((0, -.34, -.060), (.028, .035, .095), gy); X((0, -.04, .078), (.036, .10, .055)); X((0, -.093, .080), (.028, .008, .036), '#7a3a5a')
     elif kind == 'at':
         C((0, -.02, .115), .072, 1.10, '#5c6046', 12); C((0, -.60, .115), .108, .14, '#3b3c30', 12); C((0, .56, .115), .100, .12, '#3b3c30', 12); X((.0, -.22, -.045), (.20, .20, .185), '#4c4f3b'); X((-.045, -.325, -.030), (.075, .012, .075), '#1a2a34'); X((.055, -.325, -.045), (.045, .012, .045), '#1a2a34'); X((0, -.10, -.045), (.07, .05, .06)); [X((s*.12, -.18, -.06), (.03, .05, .13)) for s in (-1, 1)]; X((0, .20, .195), (.03, .32, .03))
+    elif kind == 'op':
+        X((0, -.06, .0), (.036, .26, .070)); X((0, -.29, .008), (.044, .22, .050)); C((0, -.52, .010), .024, .26, '#2c2b27', 9); X((0, .17, .0), (.018, .20, .022)); X((0, .235, -.014), (.032, .08, .090)); X((0, .02, -.085), (.028, .045, .105), bk, (-.35, 0, 0)); X((0, -.13, -.105), (.026, .058, .145), gy, (.22, 0, 0)); X((0, -.05, .070), (.038, .07, .055)); X((0, -.09, .072), (.030, .008, .036), '#3a7a6a'); X((0, .03, .072), (.032, .05, .05), gy); X((0, -.30, .050), (.040, .075, .028)); X((0, -.33, -.045), (.026, .034, .075))
+    elif kind == 'sap':
+        X((0, -.06, .0), (.036, .24, .070)); X((0, -.28, .008), (.044, .20, .050), tn); C((0, -.45, .010), .012, .20); X((0, .16, .0), (.030, .16, .06), tn); X((0, .02, -.085), (.028, .045, .105), tn, (-.35, 0, 0)); X((0, -.13, -.110), (.026, .062, .150), tn, (.22, 0, 0)); X((0, -.07, .070), (.034, .08, .05)); C((0, -.26, -.055), .024, .22, gy, 9); X((0, -.16, -.055), (.03, .05, .07), gy)
     elif kind == 'flame':
         C((0, -.22, 0), .030, .62, gy, 9); C((0, -.60, 0), .050, .18, bk, 9); C((0, -.70, 0), .036, .03, '#c26a2a', 9); X((0, .04, -.07), (.036, .05, .13)); X((0, -.34, -.06), (.03, .04, .10)); X((0, -.10, .03), (.05, .16, .05), '#8a3a24'); B.rod('gun', G(0, .10, -.01), G(.10, .34, -.10), .020, .020, bk, 6)
 def soldier(kind):
-    J = skeleton(); B = Body(J, 7); med = kind == 'medic'; un, ud = UN, UD; sk = '#a87c58' if kind not in ('mg', 'gren') else '#7d5a40'; h = J['head']; u = J['uaL'].z; r = B.r
+    global HE, VE, CT
+    J = skeleton(); B = Body(J, 7); med = kind == 'medic'; un, ud = (UN, UD) if kind != 'op' else ('#3f4238', '#33362e'); sk = '#a87c58' if kind not in ('mg', 'gren') else '#7d5a40'; h = J['head']; u = J['uaL'].z; r = B.r
     torso(B, un, ud, 1.02); B.limbs(un, un, ud, CT, 1.10, .92); [o.__setitem__('cloth', 1) for o in B.org if o['bone'][:2] == 'fa']; head(B, sk, jaw=False, blood=False); B.fingers('#5d5238', 1, .75)
     for o in B.org:
         if o['cloth']: o['cloth'] = CAMO
     for s in ('L', 'R'): B.sph('fa'+s, J['ha'+s]+(J['ha'+s]-J['fa'+s]).normalized()*.035, .047, '#5d5238')
+    if kind == 'op':
+        old = HE, VE, CT; HE, VE, CT = '#2e3029', '#34352c', '#2b2c26'
     kit(B, white=med); weapon(B, kind)
+    if kind == 'op': HE, VE, CT = old
     if kind == 'medic':
         B.box('chest', (0, .245, u-.13), (.31, .17, .40), CT, bevel=.03); B.box('chest', (0, .335, u-.10), (.19, .012, .19), '#e6e4d8', bevel=0); B.box('chest', (0, .343, u-.10), (.15, .008, .05), '#1f8a55', bevel=0); B.box('chest', (0, .343, u-.10), (.05, .008, .15), '#1f8a55', bevel=0); [B.box('chest', (s*.17, .24, u-.20), (.05, .12, .18), CT, bevel=.01) for s in (-1, 1)]; B.box('uaL', J['uaL']+Vector((.056, 0, -.17)), (.012, .10, .10), '#e6e4d8', bevel=0); B.box('uaL', J['uaL']+Vector((.062, 0, -.17)), (.008, .08, .025), '#1f8a55', bevel=0); B.box('uaL', J['uaL']+Vector((.062, 0, -.17)), (.008, .025, .08), '#1f8a55', bevel=0)
     elif kind == 'flame':
         for s in (-1, 1): B.cyl('chest', (s*.095, .245, u-.13), .085, .44, '#7a3a26', seg=12); B.sph('chest', (s*.095, .245, u+.09), .085, '#7a3a26', hard=True, sub=2); B.cyl('chest', (s*.095, .245, u-.02), .088, .03, '#2a2a26', seg=12)
         B.cyl('chest', (0, .33, u-.13), .045, .34, '#5c6046', seg=10); B.box('chest', (0, .19, u-.13), (.30, .04, .42), '#3b3b32', bevel=0); B.sph('head', h+Vector((0, -.085, .125)), .072, '#2a2a26', (1, .8, 1), hard=True); [B.cyl('head', h+Vector((s*.055, -.135, .10)), .026, .05, '#4a4a42', (pi/2, 0, s*.5), 8) for s in (-1, 1)]
+    elif kind == 'op':   # visor nocturno de cuatro tubos bajado, máscara, auriculares y mochila de asalto
+        [B.cyl('head', h+Vector((x, -.185, .185+.008*(1-abs(x)*12))), .021, .085, '#1c1d1a', (pi/2, 0, -x*2.2), 9) for x in (-.066, -.024, .024, .066)]; [B.cyl('head', h+Vector((x*1.08, -.229, .185)), .017, .006, '#56e08a', (pi/2, 0, -x*2.2), 9) for x in (-.066, -.024, .024, .066)]; B.box('head', h+Vector((0, -.145, .235)), (.05, .04, .06), '#1c1d1a', bevel=0); B.cap('head', h+Vector((0, -.055, .10)), h+Vector((0, -.05, .04)), .082, .062, '#23241f'); B.box('chest', (0, .215, u-.14), (.25, .10, .30), '#2b2c26', bevel=.025); B.box('chest', (0, .275, u-.12), (.16, .03, .20), '#34352c', bevel=.01); [B.cyl('chest', (s*.135, -.17, u-.10), .022, .09, '#4a4d42', seg=8) for s in (-1, 1)]; B.box('uaL', J['uaL']+Vector((.058, 0, -.10)), (.008, .07, .045), '#7a7d70', bevel=0)
+    elif kind == 'sap':  # zapador: pala, detector plegado, rollo de mecha y carga en la mochila
+        B.box('chest', (0, .225, u-.13), (.29, .13, .37), CT, bevel=.03); B.cyl('chest', (.10, .315, u-.06), .017, .62, '#7d5a34', (.05, .18, 0), 7); B.box('chest', (.155, .325, u+.27), (.15, .022, .19), '#3b3d3c', (.05, .18, 0), .02); B.cyl('chest', (-.10, .31, u-.08), .014, .58, '#3a3a34', (.05, -.10, 0), 7); B.cyl('chest', (-.075, .32, u-.38), .105, .028, '#3f4a34', (pi/2-.1, 0, 0), 14); [B.box('chest', (-.05+.05*i, .30, u-.24), (.042, .05, .13), '#a5432e', bevel=.006) for i in range(3)]; B.cyl('spine', (.165, -.03, u-.36), .055, .06, '#c9b23a', (0, pi/2, 0), 12); B.box('head', h+Vector((0, -.135, .15)), (.17, .012, .13), '#5a6a70', bevel=0); [B.box('th'+q, J['th'+q]+Vector((0, -.095, -.18)), (.13, .03, .20), CT, bevel=.012) for q in ('L', 'R')]
     elif kind == 'at': [B.cyl('chest', (.0, .25, u-.10+q), .075, .5, '#5c6046', (0, pi/2, 0), 12) for q in (0,)]; [B.cyl('chest', (s*.26, .25, u-.10), .10, .07, '#3b3c30', (0, pi/2, 0), 12) for s in (-1, 1)]; B.box('chest', (0, .19, u-.24), (.28, .10, .18), CT, bevel=.02)
     elif kind == 'gren':
         B.box('chest', (0, .225, u-.14), (.29, .13, .34), CT, bevel=.03); [B.rod('chest', (.15-.036*i, -.200+.012*abs(i-4), u-.02-.036*i), (.15-.036*i, -.215+.012*abs(i-4), u-.075-.036*i), .019, .017, '#b98a34' if i % 2 else '#5c6a3a', 6) for i in range(9)]
@@ -372,6 +401,26 @@ def bandit(kind):
         for x in (-.08, .06): B.cyl('chest', (x, .22, u-.05), .05, .5, '#4d5038', (.1, 0, 0), 8); B.cyl('chest', (x, .21, u+.27), .06, .2, '#8a3a24', (.1, 0, 0), 8, .015)
     return J, B, 0
 
+def guer(kind):
+    """Guerrilla de los túneles: ametrallador, tirador emboscado y artificiero."""
+    i = ('mg', 'snip', 'sap').index(kind); J = skeleton(1.0, 1, 1.02); B = Body(J, 41+i); ch, pa, sk, sc = [('#4a4632', '#3a3a30', '#8a5f42', '#6a2a1f'), ('#5b5238', '#4a4430', '#a57a56', '#7a6a42'), ('#3a3f46', '#33302b', '#a87c58', '#b0482a')][i]
+    torso(B, ch, pa, 1.05); B.limbs(sk, ch, pa, '#241c16', 1.04, .9); head(B, sk, '#241d17', jaw=False, blood=False); h = J['head']; u = J['uaL'].z; r = B.r; g = J['gun']; G = lambda x, y, z: g+Vector((x, y, z)); bk = '#23211e'; wd = '#6d4527'; P = (pi/2, 0, 0)
+    B.cap('head', h+Vector((0, -.045, .10)), h+Vector((0, -.05, .03)), .088, .06, sc); B.cap('chest', (0, 0, u+.03), (0, -.02, u-.05), .12, .16, sc, .9, cloth=1); [B.box('sh'+s, J['sh'+s]+Vector((0, -.065, -.02)), (.12, .05, .15), '#5a4a3a') for s in ('L', 'R')]
+    if kind == 'mg':
+        B.box('gun', G(0, -.06, 0), (.055, .42, .10), bk); B.box('gun', G(0, .24, -.02), (.045, .22, .11), wd); B.cyl('gun', G(0, -.50, .015), .018, .55, bk, P, 7); B.cyl('gun', G(0, -.80, .015), .03, .08, bk, P, 7); B.box('gun', G(.09, -.10, -.07), (.12, .16, .15), '#4d5038'); [B.rod('gun', G(0, -.66, 0), G(s*.12, -.72, -.21), .010, .008, bk, 5) for s in (-1, 1)]; B.box('gun', G(0, .04, -.09), (.03, .05, .12), wd)
+        for q in (0, 1): [B.cyl('chest', (.15-.05*k-(.3-.1*k)*q*0+(-.02*q), -.155, u-.03-.055*k-.02*q), .012, .06, '#c9a24a', seg=5) for k in range(7)]
+        B.sph('head', h+Vector((0, .012, .205)), .125, '#5a5a48', (.98, 1.12, .85)); B.box('chest', (0, .2, u-.16), (.32, .16, .36), '#5a4630')
+    elif kind == 'snip':
+        B.box('gun', G(0, -.05, 0), (.04, .5, .07), wd); B.box('gun', G(0, .27, -.02), (.04, .2, .11), wd); B.cyl('gun', G(0, -.62, .014), .014, .55, bk, P, 7); B.cyl('gun', G(0, -.05, .085), .02, .3, bk, P, 8); B.cyl('gun', G(0, -.22, .085), .03, .06, bk, P, 8); B.box('gun', G(0, .06, -.08), (.03, .05, .1), wd)
+        for _ in range(60):
+            v = r.choice([o for o in B.org if o['bone'] in ('chest', 'head', 'uaL', 'uaR', 'spine', 'faL', 'faR')]); q = r.choice(v.data.vertices).co
+            if v['bone'] == 'head' and q.y < h.y-.03: continue
+            d = Vector((r.uniform(-.05, .05), r.uniform(-.01, .06), -r.uniform(.09, .22))); w = Vector((r.uniform(-.035, .035), r.uniform(-.02, .02), 0)); B.flap(v['bone'], [q-w, q+w, q+w*.6+d*.7, q+d], r.choice(['#7a6a42', '#6b6a42', '#8a7a52', '#4f4a30']), 0)
+        B.cap('head', h+Vector((0, .03, .22)), h+Vector((0, .08, .05)), .125, .10, '#7a6a42')
+    else:
+        B.box('gun', G(0, -.06, 0), (.045, .26, .075), bk); B.box('gun', G(0, .14, -.03), (.03, .16, .05), bk); B.cyl('gun', G(0, -.30, .01), .016, .24, bk, P, 6); B.box('gun', G(0, -.10, -.13), (.03, .06, .2), bk, (.1, 0, 0)); [B.cyl('chest', (-.11+.055*k, -.165, u-.20), .024, .20, '#a5432e' if k % 2 else '#8d7a4a', seg=8) for k in range(5)]; B.box('chest', (0, -.175, u-.16), (.30, .02, .035), '#2a2a26', bevel=0); B.rod('chest', (-.11, -.19, u-.09), (.02, -.205, u-.06), .006, .006, '#d8c23a', 4); B.rod('chest', (.02, -.205, u-.06), (.11, -.19, u-.09), .006, .006, '#c43a2a', 4); B.box('chest', (.05, -.19, u-.30), (.07, .03, .05), '#3b3b32', bevel=0); B.box('chest', (0, .2, u-.16), (.30, .17, .36), '#5a4630'); B.cyl('chest', (0, .21, u+.10), .07, .30, '#7a7668', (0, pi/2, 0), 9); [B.cyl('head', h+Vector((s*.045, -.115, .185)), .034, .03, '#2a2a26', P, 9) for s in (-1, 1)]
+    return J, B, 0
+
 def civil(kind):
     """Gente del refugio: minero con casco y pico, científica con bata y tableta, supervivientes."""
     J = skeleton(.98 if kind != 'sci' else .97, 1, .98); B = Body(J, 31+['miner', 'sci', 'civ', 'civ2'].index(kind)); h = J['head']; u = J['uaL'].z; g = J['gun']; G = lambda x, y, z: g+Vector((x, y, z)); bk = '#23211e'; wd = '#7d5530'
@@ -389,9 +438,10 @@ def civil(kind):
         B.cyl('gun', G(0, -.12, 0), .02, .8, wd, (pi/2, 0, 0), 6); B.box('gun', G(0, -.5, 0), (.05, .14, .1), '#6a6d70')
     return J, B, 0
 
-MODELS = {**{'c_'+k: ((lambda k=k: civil(k)), 1300, WC) for k in ('miner', 'sci', 'civ', 'civ2')}, 'b_gun': (lambda: bandit('gun'), 1500, SC), 'b_rpg': (lambda: bandit('rpg'), 1500, SC),
+HL = [('heal', s_heal, 12, 1.6, 1)]
+MODELS = {**{'c_'+k: ((lambda k=k: civil(k)), 1300, WC) for k in ('miner', 'sci', 'civ', 'civ2')}, 'b_gun': (lambda: bandit('gun'), 1500, SC+HL+CB), 'b_rpg': (lambda: bandit('rpg'), 1500, SC+HL+CB), **{'b_'+k: ((lambda k=k: guer(k)), 1600, SC+HL+CB) for k in ('mg', 'snip', 'sap')},
           'z_man': (z_man, 1150, ZC), 'z_woman': (z_woman, 1100, ZC), 'z_runner': (z_runner, 1100, ZC), 'z_bloat': (z_bloat, 1300, ZC), 'z_brute': (z_brute, 1500, ZC+[('throw', z_throw, 16, 1.5, 0)]), 'z_scream': (z_scr, 1250, ZC+[('scream', z_scream, 12, 1.2, 1)]),
-          **{'s_'+k: ((lambda k=k: soldier(k)), 2300, SC+([('heal', s_heal, 12, 1.6, 1)] if k == 'medic' else [])) for k in ('rifle', 'mg', 'sniper', 'flame', 'medic', 'gren', 'at')}}
+          **{'s_'+k: ((lambda k=k: soldier(k)), 2300, SC+HL+CB) for k in ('rifle', 'mg', 'sniper', 'flame', 'medic', 'gren', 'at', 'op', 'sap')}}
 
 SWZ = Matrix(((1, 0, 0, 0), (0, 0, 1, 0), (0, -1, 0, 0), (0, 0, 0, 1)))
 def build(name):
@@ -407,7 +457,7 @@ def build(name):
             if cname not in FREE: M = feet_plant(J, M, pose)
             A = np.array([np.array(M[b]) for b in BONES]); T = np.einsum('vb,bij->vij', W, A); P = np.einsum('vij,vj->vi', T, V4)[:, :3]
             if cname in FREE:
-                lo = P[:, 2].min(); k = 1 if cname in ('prone', 'crawl', 'crawl_bite', 'getup') else 0 if cname == 'rise' and t < .6 else ease((t-.6)/.4) if cname == 'rise' else ease(min(1, t/.7)); sh = lo if (lo < 0 and cname != 'rise') or k == 1 else lo*k; A[:, 2, 3] -= sh; P[:, 2] -= sh
+                lo = P[:, 2].min(); k = 1 if cname in ('prone', 'crawl', 'crawl_bite', 'getup', 'hurt') else 0 if cname == 'rise' and t < .6 else ease((t-.6)/.4) if cname == 'rise' else ease(min(1, t/.7)); sh = lo if (lo < 0 and cname != 'rise') or k == 1 else lo*k; A[:, 2, 3] -= sh; P[:, 2] -= sh
             T = np.einsum('vb,bij->vij', W, A); N_ = np.einsum('vij,vj->vi', T[:, :3, :3], Nn)
             feet.append([(A[BONES.index('ft'+s)] @ np.array([*(J['ft'+s]+Vector((0, -.03, -.085))), 1]))[:3] for s in 'LR']); mats.append(A); frames.append(P); nrm.append(N_/np.maximum(1e-6, np.linalg.norm(N_, axis=1, keepdims=True)))
         d = 0
@@ -437,9 +487,10 @@ def sheet(names, path):
         x = 0
         for c in meta:
             if os.environ.get('CLIPS') and c['name'] not in os.environ['CLIPS'].split(','): continue
-            for fr in ([0, .25, .5, .75] if c['name'][:3] in ('wal', 'run', 'att', 'bit', 'cra') else [.1, .24, .4, .55, .7, .85, .99] if c['name'] in ('rise', 'getup') else [0, .3, .5, .99] if c['name'].startswith('die') else [.3]):
+            for fr in ([0, .25, .5, .75] if c['name'][:3] in ('wal', 'run', 'att', 'bit', 'cra', 'dra', 'thr', 'rel') else [.1, .24, .4, .55, .7, .85, .99] if c['name'] in ('rise', 'getup') else [0, .3, .5, .99] if c['name'].startswith('die') else [.3]):
                 me = bpy.data.meshes.new('f'); me.from_pydata(P[c['start']+min(c['n']-1, int(fr*c['n']))].tolist(), [], F.tolist()); ca = me.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT'); ca.data.foreach_set('color', np.c_[C[:, :3], np.ones(len(C))].astype('f').ravel()); me.shade_smooth(); me.materials.append(m)
                 o = bpy.data.objects.new('f', me); o.location = (x-y*.0, y, 0); s.collection.objects.link(o); x += 1.9
+                if x > 17: x = 0; y += 2.5
         y += 2.9
     w = max(o.location.x for o in s.collection.objects)
     bpy.ops.mesh.primitive_plane_add(size=400); g = bpy.context.object; g.data.materials.append(bpy.data.materials.new('g')); g.data.materials[0].use_nodes = True; g.data.materials[0].node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (.5, .33, .17, 1)

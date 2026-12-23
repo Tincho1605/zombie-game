@@ -1,5 +1,5 @@
 // Render: cámara isométrica fija, sol bajo con sombras largas y posproceso propio.
-import * as THREE from 'three'; import { Lamps } from './lights.js';
+import * as THREE from 'three'; import { Lamps } from './lights.js'; import { SEE } from './relief.js'; import { HALF } from '../game/nav.js';
 /** Luz ambiente que reciben el humo y el polvo, que no pasan por la iluminación normal. */
 export const AMB = { value: new THREE.Vector3(1, 1, 1) }, SUNC = { value: new THREE.Vector3(1.2, 1.1, 0.95) }, SKYC = { value: new THREE.Vector3(0.45, 0.5, 0.62) };
 
@@ -10,6 +10,8 @@ export const CAM = new THREE.Vector3(1, Math.SQRT2 * Math.tan(PITCH), 1).normali
 const FS = `varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 0., 1.); }`;
 const pass = (fragmentShader, uniforms) => new THREE.ShaderMaterial({ vertexShader: FS, fragmentShader, uniforms, depthTest: false, depthWrite: false, toneMapped: false });
 
+SEE.cam.value.set(CAM.x / CAM.y, CAM.z / CAM.y);
+
 export class Stage {
   constructor(canvas, quality = 'high') {
     this.q = quality; this.relief = { value: quality === 'low' ? 0 : 1 };
@@ -18,7 +20,7 @@ export class Stage {
     r.toneMapping = THREE.NoToneMapping; r.info.autoReset = false;
     this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 900);
     this.target = new THREE.Vector3(80, 0, 80); this.goal = this.target.clone();
-    this.zoom = 34; this.zoomGoal = 34; this.shake = 0; this.minZoom = 13; this.maxZoom = 64; this.bounds = 560; this.air = null; this.fogTex = new THREE.DataTexture(new Uint8Array(4), 1, 1); this.fog = 0;
+    this.zoom = 34; this.zoomGoal = 34; this.shake = 0; this.minZoom = 13; this.maxZoom = 64; this.bounds = null; this.air = null; this.fogTex = new THREE.DataTexture(new Uint8Array(4), 1, 1); this.fog = 0;
     this.lamps = new Lamps(); this.nite = 0; this.shocks = []; this.softFlash = false; this.newScene();
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); this.quad.frustumCulled = false;
     this.pcam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -48,7 +50,7 @@ export class Stage {
         // nitidez con límite, para que el contorno no deje halo
         if (crisp > 0.) { vec2 e = 1./res; vec3 m = (texture2D(t,vd+vec2(e.x,0.)).rgb+texture2D(t,vd-vec2(e.x,0.)).rgb+texture2D(t,vd+vec2(0.,e.y)).rgb+texture2D(t,vd-vec2(0.,e.y)).rgb)*.25; vec3 q = clamp(c-m, -.16, .16); c = max(c*.55, c+q*crisp); }
         if (aoK > 0.) { float a = texture2D(ao,v).r; a = mix(1., a, aoK*clamp(T.a,0.,1.)*(1.-smoothstep(1.6,3.5,max(c.r,c.g)))); c *= mix(vec3(a), vec3(1.), vec3(.16,.08,.05)*(1.-a)); }
-        if (cloud > 0.) { vec2 w = (fO-.5+(v.x*2.-1.)*fA.xy+(v.y*2.-1.)*fA.zw)*1152.; float n = texture2D(mac,(w+wd)/330.).r*.65+texture2D(mac,(w.yx+wd*1.3)/140.).g*.35; c *= 1.-cloud*smoothstep(.47,.66,n)*vec3(1.,.93,.80); }
+        if (cloud > 0.) { vec2 w = (fO-.5+(v.x*2.-1.)*fA.xy+(v.y*2.-1.)*fA.zw)*${(HALF * 2).toFixed(1)}; float n = texture2D(mac,(w+wd)/330.).r*.65+texture2D(mac,(w.yx+wd*1.3)/140.).g*.35; c *= 1.-cloud*smoothstep(.47,.66,n)*vec3(1.,.93,.80); }
         if (night > .01) { vec3 L = min(texture2D(lm,v).rgb, vec3(2.6))*night; float y = dot(c, vec3(.3,.59,.11)), e = 1.-smoothstep(.45,1.6,max(c.r,max(c.g,c.b))); c += mix(c, vec3(y)*vec3(1.22,.98,.70), .6)*L*5.4*e+L*vec3(.010,.011,.014); } c += texture2D(b1,v).rgb*.35+texture2D(b2,v).rgb*.45;
         if (fogOn > 0.) { vec2 w = fO+(v.x*2.-1.)*fA.xy+(v.y*2.-1.)*fA.zw; float k = texture2D(fog, w).r; k = smoothstep(.15,.85,k); float g = dot(c, vec3(.33)); c = mix(vec3(.25,.225,.19)*(.55+.35*g)*mix(1.,.2,night), c, mix(1., k, fogOn)); }
         c = mix(c, vec3(.82,.58,.34)*.9*mix(1.,.22,night), dust*(.55+.45*v.y));
@@ -93,8 +95,10 @@ export class Stage {
   /** Radio del suelo visible, con margen para la sombra de lo que queda fuera. */
   get reach() { return Math.hypot(this.zoom * this.aspect, this.zoom / Math.sin(PITCH)) + 24; }
   look(x, z, instant) { this.goal.set(x, 0, z); if (instant) this.target.copy(this.goal); }
+  /** Límites de la cámara: la superficie o, si `bounds` lo dice, una galería subterránea. */
+  clamp() { const B = this.bounds || [-1490, -1490, 1490, 1290], g = this.goal; g.x = Math.max(B[0], Math.min(B[2], g.x)); g.z = Math.max(B[1], Math.min(B[3], g.z)); }
   update(dt) {
-    const B = this.bounds; this.goal.x = Math.max(-B, Math.min(B, this.goal.x)); this.goal.z = Math.max(-B, Math.min(B, this.goal.z));
+    this.clamp();
     this.zoomGoal = Math.max(this.minZoom, Math.min(this.maxZoom, this.zoomGoal));
     const k = 1 - Math.exp(-dt * 11); this.target.lerp(this.goal, k); this.zoom += (this.zoomGoal - this.zoom) * k;
     this.shake = Math.max(0, this.shake - dt * (0.6 + this.shake * 1.7));

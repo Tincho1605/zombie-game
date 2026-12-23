@@ -1,6 +1,6 @@
 // Guardado de la partida en curso: se serializa lo que define la partida, no cada zombi suelto.
 import { TECHS } from './industry.js'; import { CARDS } from './data.js';
-const KEY = 'horda-cero-partida', V = 2, r1 = (v) => Math.round(v * 10) / 10;
+const KEY = 'horda-cero-partida', V = 3, r1 = (v) => Math.round(v * 10) / 10;
 const pack = (a) => { let s = '', n = 0, c = a[0] > 0; for (const v of a) { if ((v > 0) === c) n++; else { s += n + ','; n = 1; c = v > 0; } } return (a[0] > 0 ? 1 : 0) + ';' + s + n; };
 const unpack = (t, a) => { const [f, l] = t.split(';'); let c = +f, i = 0; for (const n of l.split(',')) { if (c) a.fill(255, i, i + +n); i += +n; c = !c; } };
 export function snapshot(g) {
