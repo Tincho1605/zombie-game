@@ -1,6 +1,6 @@
 // Panel de industria (tecla N): mineros, laboratorio, investigación y Proyecto Aurora. La partida sigue mientras está abierto.
-import { svg } from './icons.js'; import { MATS, KITS, TECHS, PIECES, CREW } from '../game/industry.js'; import { BIOMES } from '../game/biomes.js'; import { HQ } from '../game/map.js';
-const $ = (s, r = document) => r.querySelector(s), TABS = [['minas', 'Mineros', 'pick'], ['lab', 'Laboratorio', 'flask'], ['inv', 'Investigación', 'gear'], ['aurora', 'Proyecto Aurora', 'missile']];
+import { svg } from './icons.js'; import { MATS, KITS, TECHS, PIECES, CREW } from '../game/industry.js'; import { BIOMES } from '../game/biomes.js'; import { HQ } from '../game/map.js'; import { RASGOS } from '../game/plaga.js';
+const $ = (s, r = document) => r.querySelector(s), TABS = [['minas', 'Mineros', 'pick'], ['lab', 'Laboratorio', 'flask'], ['inv', 'Investigación', 'gear'], ['aurora', 'Aurora', 'missile'], ['plaga', 'Plaga', 'skull']];
 const price = (g, c) => Object.entries(c).map(([k, v]) => `<span class="mat ${g.mats[k] < v ? 'no' : ''}" style="--c:${MATS[k].col}">${v} ${MATS[k].name.toLowerCase()}</span>`).join('');
 export class Factory {
   constructor(app) {
@@ -22,6 +22,13 @@ export class Factory {
   minas(g) {
     const S = { go: 'De camino', build: 'Montando el taladro', on: 'En marcha' }, D = g.deps.filter((d) => d.seen || d.state !== 'free').sort((a, b) => (b.state !== 'free') - (a.state !== 'free') || Math.hypot(a.x - HQ.x, a.z - HQ.z) - Math.hypot(b.x - HQ.x, b.z - HQ.z));
     return `${this.people(g)}<p class="dim">Cada mina ocupa a ${CREW} mineros y un volquete lleva la mena a la fundición. Protégelas: el humo atrae a los infectados. Explora para encontrar más yacimientos y supervivientes.</p><div class="list">${D.map((d) => { const no = d.state === 'free' && g.canMine(d), st = d.state === 'free' ? (d.rare && !g.tech.profunda ? 'Exige Perforación profunda' : 'Sin explotar') : d.state === 'on' && !d.crew ? 'Sin mineros' : d.state === 'on' && !d.run ? (d.buf > 100 ? 'Esperando volquete' : 'Llegan los mineros') : S[d.state]; return `<div class="row2 ${d.state}"><i style="--c:${MATS[d.ore].col}"></i><b>${MATS[d.ore].name}</b><span>${BIOMES[d.bio].name} · a ${Math.round(Math.hypot(d.x - HQ.x, d.z - HQ.z) / 10) * 10} m<small>${st}</small></span><button data-a="see" data-n="${d.i}">Ver</button>${d.state === 'free' ? `<button class="go" data-a="send" data-n="${d.i}" ${no ? 'disabled' : ''}>Enviar mineros · ${g.mineCost(d)}</button>` : `<button data-a="recall" data-n="${d.i}">Retirar</button>`}</div>`; }).join('')}</div>`;
+  }
+  /** Lo que la horda ha aprendido de ti y cómo responderle. */
+  plaga(g) {
+    const L = Object.entries(RASGOS).map(([k, r]) => [k, r, g.nivel(k)]).sort((a, b) => b[2] - a[2]), si = L.filter((q) => q[2]), no = L.filter((q) => !q[2]);
+    return `<p class="dim">Entre horda y horda, la plaga recuerda dónde y cómo murieron los suyos y cambia de táctica. Si dejas de usar algo contra ella, lo olvida. Destruir un nido le borra parte de la memoria, y si matas a los aulladores antes de que griten aprende la mitad.</p>
+      <div class="list">${si.length ? si.map(([k, r, n]) => `<div class="row2 rasgo">${svg(r.icon)}<b>${r.name}<i class="pts">${[1, 2, 3].map((i) => `<u class="${i <= n ? 'on' : ''}"></u>`).join('')}</i></b><span>${r.text[n - 1]}<small>${r.util}</small></span></div>`).join('') : '<div class="row2"><span>Todavía no ha aprendido nada de ti.</span></div>'}</div>
+      ${no.length ? `<p class="dim">Aún no sabe: ${no.map(([, r]) => r.name.toLowerCase()).join(' · ')}.</p>` : ''}`;
   }
   lab(g) {
     const J = g.job, v = g.labSpeed(); return `${this.people(g)}<div class="sci"><b>Científicos</b><button data-a="sci" data-n="-1" ${g.sci ? '' : 'disabled'}>−</button><em>${g.sci}</em><button data-a="sci" data-n="1" ${g.idle && g.sci < 10 ? '' : 'disabled'}>+</button><span>${g.map.lab.broken ? 'Laboratorio dañado: aleja a los infectados para que se repare' : `Ritmo ${Math.round(v * 100)} %`}</span></div>
