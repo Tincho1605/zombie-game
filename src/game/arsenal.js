@@ -8,7 +8,7 @@ let disc = null, wash = null;
 export const Arsenal = {
   initArsenal() {
     this.air = []; this.falls = []; this.mines = []; const P = this.minePool = new Pool(this.scene, 'claymore', MINES); for (let i = 0; i < MINES; i++) P.hide(i); P.trim(-1); this.rocks = new Pool(this.scene, 'chunk', 14);
-    for (const p of PADS) { const m = mesh('helipad'); m.position.set(p.x, 0.02, p.z); m.scale.setScalar(0.92); m.castShadow = false; this.scene.add(m); }
+    this.padM = PADS.map((p) => { const m = mesh('helipad'); m.position.set(p.x, 0.02, p.z); m.scale.setScalar(0.92); m.castShadow = false; this.scene.add(m); return m; });
   },
 
   // ---------- helicópteros ----------

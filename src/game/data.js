@@ -36,6 +36,8 @@ export const TABS = [
   { id: 'inf', name: 'Infantería', icon: 'rifle', list: ['rifle', 'mg', 'medic', 'sap', 'gren', 'sniper', 'flame', 'at', 'op'] },
   { id: 'veh', name: 'Vehículos', icon: 'tank', list: ['technical', 'apc', 'bradley', 'tank', 'mlrs', 'paladin', 'tel'] },
   { id: 'air', name: 'Aire y defensas', icon: 'apache', list: ['blackhawk', 'apache', 'a10', 'ac130', 'reaper', 'cram', 'claymore'] },
+  { id: 'obra', name: 'Construir', icon: 'wrench', list: ['puesto', 'refugio', 'cuartel', 'lab', 'fundicion', 'taller', 'polvorin', 'cisterna', 'medico', 'helipuerto', 'plataforma', 'personal'] },
+  { id: 'campo', name: 'Fortificar', icon: 'dig', list: ['torre'] },
 ];
 export const BUILD_ORDER = TABS.flatMap((t) => t.list);
 

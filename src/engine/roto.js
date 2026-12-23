@@ -53,7 +53,7 @@ export function molde(key, parts, W, D, niveles, techo, uso, dentro = [W - 1.15,
   // las celdas vacías que rodean al edificio (balcones, antenas, toldos) siguen la suerte de la celda llena más cercana
   { const Q = [...occ], S = [1, -1, nx, -nx, nx * nz, -nx * nz]; for (let h = 0; h < Q.length; h++) { const v = Q[h], i = v % nx, k = (v / nx | 0) % nz, j = v / (nx * nz) | 0; for (let s = 0; s < 6; s++) { if ((s === 0 && i === nx - 1) || (s === 1 && !i) || (s === 2 && k === nz - 1) || (s === 3 && !k) || (s === 4 && j === ny - 1) || (s === 5 && !j)) continue; const u = v + S[s]; if (src[u] < 0) { src[u] = src[v]; Q.push(u); } } } }
   let seed = 7; for (const ch of key) seed = seed * 31 + ch.charCodeAt(0) | 0; const cap = new Int32Array(ny); for (const v of occ) cap[v / (nx * nz) | 0]++;
-  const M = { key, piel, mat: g0.userData.mat, dentro: uso ? interior(dentro[0], dentro[1], niveles, techo, uso, rng(seed)) : null, c, nx, ny, nz, T, x0, z0, src, occ: Int32Array.from(occ), N: occ.length, cap, top, tb, W, D, H: techo || sy, col: lin(LAD[key.split(':')[0]] || '#7d7468'), size: new THREE.Vector3(1 / (nx * c), 1 / (ny * c), 1 / (nz * c)), min: new THREE.Vector3(x0, 0, z0) }; cache.set(key, M); return M;
+  const M = { key, piel, mat: g0.userData.mat, dentro: uso ? interior(dentro[0], dentro[1], niveles, techo, uso, rng(seed)) : null, c, nx, ny, nz, T, x0, z0, src, occ: Int32Array.from(occ), N: occ.length, cap, top, tb, W, D, H: techo || sy, hueco: !!uso && uso !== 'nave', col: lin(LAD[key.split(':')[0]] || '#7d7468'), size: new THREE.Vector3(1 / (nx * c), 1 / (ny * c), 1 / (nz * c)), min: new THREE.Vector3(x0, 0, z0) }; cache.set(key, M); return M;
 }
 
 /** Textura 3D con lo que queda (rojo) y el hollín (verde), suavizada para que el borde salga mellado. */
@@ -70,7 +70,7 @@ export class Mascara {
 }
 /** Malla (piel e interior) con su propia máscara. `idx` limita los triángulos de la piel a los de un trozo. */
 export function casco(M, mk, seed, ero = 0, idx = null) {
-  const U = { uMask: { value: mk.t }, uM0: { value: M.min }, uM1: { value: M.size }, uRo: { value: new THREE.Vector4(seed, ero, 0, 0) }, uLad: { value: new THREE.Vector3(...M.col) } }, g = new THREE.Group(), mats = [];
+  const U = { uMask: { value: mk.t }, uM0: { value: M.min }, uM1: { value: M.size }, uRo: { value: new THREE.Vector4(seed, ero, M.hueco ? 1 : 0, 0) }, uLad: { value: new THREE.Vector3(...M.col) } }, g = new THREE.Group(), mats = [];
   const add = (geom, base, inside) => { const u = inside ? { ...U, uLad: { value: new THREE.Vector3(...HORM) } } : U, m = rotura(base, u, inside), z = rotura(null, u), o = new THREE.Mesh(geom, m); o.castShadow = o.receiveShadow = true; o.customDepthMaterial = z; mats.push(m, z); g.add(o); return o; };
   let gp = M.piel; if (idx) { gp = new THREE.BufferGeometry(); for (const k in M.piel.attributes) gp.setAttribute(k, M.piel.attributes[k]); gp.setIndex(new THREE.BufferAttribute(idx, 1)); gp.boundingSphere = M.piel.boundingSphere; }
   add(gp, M.mat, false); if (M.dentro) add(M.dentro, null, true); g.userData = { U, tira() { for (const m of mats) m.dispose(); mk.t.dispose(); } }; return g;

@@ -21,14 +21,14 @@ export const Night = {
   // ---------- luces ----------
   drawLamps() {
     const L = this.stage.lamps, n = this.nk || 0; L.begin(); if (this.stage.target.z > 1354) { this.stage.nite = 1; return this.caveLamps(L); } this.stage.nite = n; if (n < 0.02) return; const T = this.t, st = this.stage, R = st.reach + 30, on = (q) => Math.abs(q.x - st.target.x) < R && Math.abs(q.z - st.target.z) < R, sweep = (x, z, i, len, k = 1.5) => L.add(x, z, len, k, COLD, 0.17, i * 2.1 + T * 0.22 * (i % 2 ? -1 : 1));
-    if (this.hq.alive) { L.add(HQ.x, HQ.z, 40, 1, WARM); for (let i = 0; i < 3; i++) sweep(HQ.x, HQ.z, i, 88); }
+    if (this.hq.alive) { L.add(HQ.x, HQ.z, this.tiene('puesto') ? 40 : 24, 1, WARM); for (const o of this.obras) L.add(o.x, o.z, Math.max(o.w, o.d2) + 8, 1, WARM); if (this.tiene('puesto')) for (let i = 0; i < 3; i++) sweep(HQ.x, HQ.z, i, 88); }
     for (const b of this.sites) if (!b.broken && on(b)) { L.add(b.x, b.z, b.dep ? 19 : 22, b.type === 'lab' ? 1.1 : 1, b.type === 'lab' ? CYAN : b.type === 'smelter' ? FIRE : WARM); if (b.dep || b.type === 'pad') sweep(b.x, b.z, b.dep ? b.dep.i : 1, 46, 1.1); }
-    if (!this.sites.includes(this.map.pad)) L.add(BASE.pad.x, BASE.pad.z, 24, 0.8, COLD);
+    if (!this.sites.includes(this.map.pad) && this.tiene('plataforma')) L.add(BASE.pad.x, BASE.pad.z, 24, 0.8, COLD);
     for (const [i, s] of this.sectors.entries()) if (s.own && on(s)) { L.add(s.x, s.z, 27, 0.9, WARM); sweep(s.x, s.z, i, 52, 1.1); }
     for (const w of this.map.lampWalls) if (w.alive && on(w)) { const v = w.post.d > w.post.w; for (const k of [-1, 1]) L.add(w.x, w.z, 25, 2.1, COLD, 0.72, v ? k * Math.PI / 2 : k > 0 ? 0 : Math.PI); }
     for (const s of this.squads) { if (!on(s)) continue; if (s.veh) { if (s.d.fixed) L.add(s.x, s.z, 34, 1.5, COLD, 0.24, s.tyaw); else if (s.d.air) { const k = Math.min(1, s.alt / 8), q = s.targets[0], a = q ? Math.atan2(q.x - s.x, q.z - s.z) : s.yaw, D = q ? Math.min(30, hyp(q.x - s.x, q.z - s.z)) : 13; L.add(s.x, s.z, 9, 0.5, COLD); if (k > 0.2) L.add(s.x + Math.sin(a) * D, s.z + Math.cos(a) * D, 11, 2.6 * k, COLD); } else { const a = s.turret && s.targets.length ? s.tyaw : s.yaw; L.add(s.x, s.z, 7, 0.6, WARM); L.add(s.x, s.z, 36, 1.7, WARM, 0.3, a); } } else { L.add(s.x, s.z, 8, 0.55, WARM); if (!s.d.civil) for (const m of s.members) if (m.i < 3) L.add(m.x, m.z, 19, 0.7, COLD, 0.26, m.yaw); } }
     for (const [i, [x, z]] of this.fires.entries()) if (on({ x, z })) L.add(x, z, 12 + Math.sin(T * 9 + i * 3), 1.3, FIRE);
     for (const c of this.camps) if (c.alive && on(c)) L.add(c.x, c.z, 24, 0.8, FIRE); for (const q of this.nests) if (q.alive && on(q)) L.add(q.x, q.z, 19 + Math.sin(q.pulse * 1.7) * 2, 1, RED);
-    this.cityLamps(L, on); let k = 0; for (const f of this.fx.fires.items) { if (k++ > 90) break; L.add(f.x, f.z, 3 + f.s1 * 3.2, 1.1, FIRE); } for (const p of [BASE.heli1, BASE.heli2]) if (on(p)) L.add(p.x, p.z, 15, 0.9, COLD); if (this.fly) L.add(BASE.pad.x, BASE.pad.z, 90, 3.5, FIRE);
+    this.cityLamps(L, on); let k = 0; for (const f of this.fx.fires.items) { if (k++ > 90) break; L.add(f.x, f.z, 3 + f.s1 * 3.2, 1.1, FIRE); } if (this.tiene('helipuerto')) for (const p of [BASE.heli1, BASE.heli2]) if (on(p)) L.add(p.x, p.z, 15, 0.9, COLD); if (this.fly) L.add(BASE.pad.x, BASE.pad.z, 90, 3.5, FIRE);
   },
 };

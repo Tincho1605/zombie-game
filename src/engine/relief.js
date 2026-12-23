@@ -44,7 +44,7 @@ function agujero(s, U, color) {
     vec2 mk = texture(uMask, ((vLoc-uM0)*uM1).xzy).rg; vec3 vo = vLoc+uRo.x; float r1 = vn3(vo*1.35), r2 = vn3(vo*4.3), kr = mk.r+(r1*.6+r2*.4-.5)*.95-uRo.y*1.35; if ((mk.r < .985 || uRo.y > 0.) && kr < .5) discard;`);
   if (color) s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
     { float ho = clamp(mk.g*(.5+.8*r1),0.,1.), ed = mk.r < .985 || uRo.y > 0. ? smoothstep(.17,.02,kr-.5) : 0.; vec3 la = uLad*(.55+.75*r2);
-      if (!gl_FrontFacing) diffuseColor.rgb = la*.62; else diffuseColor.rgb = mix(diffuseColor.rgb, la, ed*.85);
+      if (!gl_FrontFacing && uRo.z > .5) diffuseColor.rgb = la*.62; else diffuseColor.rgb = mix(diffuseColor.rgb, la, ed*.85);
       float gr = min(abs(vn3(vo*.8+7.)-.5), abs(vn3(vo*1.7+3.)-.5)*1.4); diffuseColor.rgb *= 1.-smoothstep(.022,.004,gr)*smoothstep(.12,.45,mk.g)*.75;
       diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb*vec3(.20,.17,.155)+vec3(.006), ho*${color.toFixed(2)}); }`);
 }
