@@ -29,7 +29,7 @@ const app = window.app = {
   play(sv) {
     const s = this.save, g = this.open(sv ? { diff: sv.diff } : {}); this.radio.bind(g); document.body.className = 'ingame'; this.wire(g); if (sv) return this.resumeGame(sv);
     const tel = g.squad('tel', 90, 100, 3.6); g.squad('rifle', 82, 86); g.squad('mg', 92, 84); g.squad('technical', 80, 94); if (s.perks.mg) g.squad('mg', 100, 84); if (g.mod.startRank) g.healAll();
-    const H = this.horde = { x: 61, z: 27 }, n = Math.round(84 * g.diff.horde ** 0.4); for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, d = Math.sqrt(Math.random()) * 15, p = g.nav.free(H.x + Math.cos(a) * d * 0.8, H.z + Math.sin(a) * d * 1.15, 5), z = g.zed(['man', 'woman', 'man', 'woman', 'runner'][i % 5], p[0], p[1], false); if (z) z.hx = H.x, z.hz = H.z; }
+    const H = this.horde = g.spot = { x: 61, z: 27 }, n = Math.round(84 * g.diff.horde ** 0.4); for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, d = Math.sqrt(Math.random()) * 15, p = g.nav.free(H.x + Math.cos(a) * d * 0.8, H.z + Math.sin(a) * d * 1.15, 5), z = g.zed(['man', 'woman', 'man', 'woman', 'runner'][i % 5], p[0], p[1], false); if (z) z.hx = H.x, z.hz = H.z; }
     this.fired = false; this.state = 'play'; this.tut = s.tut ? null : new Tutorial(this); this.stage.zoom = 22; this.stage.zoomGoal = 26; this.stage.look(88, 94, true); this.view(true); this.cine = [[1.4, () => { this.stage.look(H.x + 2, H.z + 2); this.stage.zoomGoal = 30; }], [2.4, () => { this.ctl.enabled = true; this.ctl.select([tel]); }]]; this.ctl.enabled = false; this.ctl.artyMove = false;
     this.hud.banner('ZONA CERO', 'Un misil. Una avenida llena de infectados.', '', 3600); g.after(1.2, () => this.radio.say('intro', 'm')); this.audio.music('calm'); this.fallback = 28;
   },
