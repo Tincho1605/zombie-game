@@ -3,11 +3,13 @@ export const CELL = 2, N = 1536, HALF = CELL * N / 2;
 /** Límite sur de la superficie: más allá, en la misma rejilla y fuera de la vista, están las galerías subterráneas. */
 export const SOUTH = 1340, isDeep = (z) => z > SOUTH + 14;
 /** Alcance de los campos de flujo (coste) y rejilla gruesa para los viajes largos. */
+/** Lo que cuesta a la tropa atravesar cada obstáculo propio. */
+const PASO = [0, 6, 130, 320, 24];
 const LIM = 4600, CK = 8, CN = N / CK, LONG = 230;
 const D8 = [[1, 0, 10], [-1, 0, 10], [0, 1, 10], [0, -1, 10], [1, 1, 14], [1, -1, 14], [-1, 1, 14], [-1, -1, 14]], OFF = Int32Array.from(D8, ([a, b]) => b * N + a), FAR = 1e9;
 export class Nav {
   constructor() {
-    const n = N * N; this.block = new Uint8Array(n); this.tall = new Uint8Array(n); this.owner = new Int32Array(n).fill(-1); this.near = new Uint8Array(n); this.own = new Map(); this.road = new Uint8Array(n); this.rpt = new Map(); this.cost = new Float32Array(CN * CN).fill(1); this.stale = new Set(); this.cgs = new Float32Array(CN * CN); this.cpar = new Int32Array(CN * CN);
+    const n = N * N; this.block = new Uint8Array(n); this.tall = new Uint8Array(n); this.owner = new Int32Array(n).fill(-1); /* obstáculos que se cruzan: 1 trinchera, 2 alambre, 3 foso, 4 erizo */ this.campo = new Uint8Array(n); /* lo que la plaga ha aprendido a evitar */ this.pena = new Uint8Array(n); this.near = new Uint8Array(n); this.own = new Map(); this.road = new Uint8Array(n); this.rpt = new Map(); this.cost = new Float32Array(CN * CN).fill(1); this.stale = new Set(); this.cgs = new Float32Array(CN * CN); this.cpar = new Int32Array(CN * CN);
     this.flow = new Int32Array(n).fill(FAR); this.siege = new Int32Array(n).fill(FAR); this.spare = new Int32Array(n); this.g = new Float32Array(n); this.par = new Int32Array(n); this.stamp = new Uint32Array(n); this.dn = new Uint32Array(n); this.sid = 0;
     this.hf = new Float32Array(1 << 20); this.hi = new Int32Array(1 << 20); this.hn = 0; this.buckets = Array.from({ length: 256 }, () => []); this.jobs = []; this.job = null;
     for (let i = 0; i < N; i++) for (const c of [i, (N - 1) * N + i, i * N, i * N + N - 1]) this.near[c] = 1;
@@ -33,7 +35,7 @@ export class Nav {
   isBlocked(x, z) { return this.block[this.i(x, z)] > 0 || !this.inside(x, z); }
   free(x, z, max = 14, wide = false) {
     const c = this.cx(x), r = this.cx(z);
-    for (let R = 0; R <= max; R++) { let best = null, bd = 1e9; for (let a = -R; a <= R; a++) for (let b = -R; b <= R; b++) { if (Math.max(Math.abs(a), Math.abs(b)) !== R) continue; const u = c + a, v = r + b; if (u < 1 || v < 1 || u > N - 2 || v > N - 2) continue; const i = v * N + u; if (this.block[i] || (wide && this.near[i])) continue; const d = (this.wx(u) - x) ** 2 + (this.wx(v) - z) ** 2; if (d < bd) { bd = d; best = [this.wx(u), this.wx(v)]; } } if (best) return R === 0 ? [x, z] : best; }
+    for (let R = 0; R <= max; R++) { let best = null, bd = 1e9; for (let a = -R; a <= R; a++) for (let b = -R; b <= R; b++) { if (Math.max(Math.abs(a), Math.abs(b)) !== R) continue; const u = c + a, v = r + b; if (u < 1 || v < 1 || u > N - 2 || v > N - 2) continue; const i = v * N + u; if (this.block[i] || (wide && (this.near[i] || this.campo[i]))) continue; const d = (this.wx(u) - x) ** 2 + (this.wx(v) - z) ** 2; if (d < bd) { bd = d; best = [this.wx(u), this.wx(v)]; } } if (best) return R === 0 ? [x, z] : best; }
     return [x, z];
   }
   /** Línea de visión: solo tapan los edificios y los peñascos, salvo aquel al que está subido el blanco. */
@@ -58,16 +60,16 @@ export class Nav {
   astar(sx, sz, tx, tz, wide = false) {
     [sx, sz] = this.free(sx, sz, 6); const [gx, gz] = this.free(tx, tz, 14, wide), S = this.i(sx, sz), T = this.i(gx, gz); if (S === T) return [{ x: gx, z: gz }];
     // en trayectos largos se tolera un camino algo peor a cambio de explorar muchas menos celdas
-    const id = ++this.sid, { g, par, stamp, block, near, dn } = this, tc = T % N, tr = (T / N) | 0, far = Math.hypot(S % N - tc, ((S / N) | 0) - tr) > 60 ? (Math.hypot(S % N - tc, ((S / N) | 0) - tr) > 170 ? 1.7 : 1.25) : 1, h = (i) => { const a = Math.abs(i % N - tc), b = Math.abs(((i / N) | 0) - tr); return ((a + b) * 10 - 6 * Math.min(a, b)) * far; };
+    const id = ++this.sid, { g, par, stamp, block, near, dn, campo } = this, tc = T % N, tr = (T / N) | 0, far = Math.hypot(S % N - tc, ((S / N) | 0) - tr) > 60 ? (Math.hypot(S % N - tc, ((S / N) | 0) - tr) > 170 ? 1.7 : 1.25) : 1, h = (i) => { const a = Math.abs(i % N - tc), b = Math.abs(((i / N) | 0) - tr); return ((a + b) * 10 - 6 * Math.min(a, b)) * far; };
     this.hn = 0; g[S] = 0; par[S] = -1; stamp[S] = id; this.push(h(S), S); let best = S, bh = h(S);
     while (this.hn) {
       const i = this.pop(); if (dn[i] === id) continue; dn[i] = id; if (i === T) { best = T; break; } const c = i % N, r = (i / N) | 0;
-      for (let q = 0; q < 8; q++) { const a = D8[q][0], b = D8[q][1], u = c + a, v = r + b; if (u < 0 || v < 0 || u >= N || v >= N) continue; const j = i + OFF[q]; if (block[j] || (q > 3 && (block[r * N + u] || block[v * N + c]))) continue; const n = g[i] + D8[q][2] + near[j] * (wide ? 60 : 3); if (stamp[j] !== id || n < g[j]) { stamp[j] = id; g[j] = n; par[j] = i; const w = h(j); if (w < bh) { bh = w; best = j; } this.push(n + w, j); } }
+      for (let q = 0; q < 8; q++) { const a = D8[q][0], b = D8[q][1], u = c + a, v = r + b; if (u < 0 || v < 0 || u >= N || v >= N) continue; const j = i + OFF[q]; if (block[j] || (q > 3 && (block[r * N + u] || block[v * N + c]))) continue; const cj = campo[j]; if (wide && cj && cj !== 2) continue; const n = g[i] + D8[q][2] + near[j] * (wide ? 60 : 3) + PASO[cj]; if (stamp[j] !== id || n < g[j]) { stamp[j] = id; g[j] = n; par[j] = i; const w = h(j); if (w < bh) { bh = w; best = j; } this.push(n + w, j); } }
     }
     const P = []; for (let i = best; i >= 0; i = par[i]) P.push({ x: this.wx(i % N), z: this.wx((i / N) | 0) }); P.reverse(); if (best === T) P[P.length - 1] = { x: gx, z: gz }; P[0] = { x: sx, z: sz };
     const out = []; let i = 0; while (i < P.length - 1) { let j = i + 1; for (const s of [32, 16, 8, 4, 2, 1]) while (j + s < P.length && this.walk(P[i], P[j + s])) j += s; out.push(P[j]); i = j; } return out;
   }
-  walk(a, b) { const d = Math.hypot(b.x - a.x, b.z - a.z), n = Math.ceil(d / 0.8); for (let k = 1; k <= n; k++) { const t = k / n, i = this.i(a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t); if (this.block[i] || this.near[i]) return false; } return true; }
+  walk(a, b, ojo = true) { const d = Math.hypot(b.x - a.x, b.z - a.z), n = Math.ceil(d / 0.8); for (let k = 1; k <= n; k++) { const t = k / n, i = this.i(a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t); if (this.block[i] || this.near[i] || (ojo && this.campo[i])) return false; } return true; }
   /** Encarga un campo de flujo nuevo; el anterior sigue en uso hasta que el nuevo está completo. */
   request(name, src) { if (src.length) { this.jobs = this.jobs.filter((j) => j.name !== name); this.jobs.push({ name, src }); } }
   /** Avanza el cálculo pendiente durante unos milisegundos (Dijkstra multiorigen por cubos). */
@@ -75,12 +77,12 @@ export class Nav {
     const end = performance.now() + ms; let J = this.job, B = this.buckets;
     for (;;) {
       if (!J) { const n = this.jobs.shift(); if (!n) return; J = this.job = { name: n.name, F: this.spare.fill(FAR), d: Infinity, count: 0, q: 0 }; for (const s of n.src) { const c = Math.max(0, s.cost | 0); if (c < J.F[s.i]) { J.F[s.i] = c; B[c & 255].push(s.i); J.count++; if (c < J.d) J.d = c; } } }
-      const { F } = J, { block, near } = this; let guard = 0;
+      const { F } = J, { block, near, pena } = this; let guard = 0;
       while (J.count > 0) {
         const d = J.d, L = B[d & 255];
         for (; J.q < L.length; J.q++) {
           if ((++guard & 255) === 0 && performance.now() > end) return; const i = L[J.q]; J.count--; if (F[i] !== d) continue; const c = i % N, r = (i / N) | 0;
-          for (let q = 0; q < 8; q++) { const u = c + D8[q][0], v = r + D8[q][1]; if (u < 0 || v < 0 || u >= N || v >= N) continue; const j = i + OFF[q], k = block[j]; if (k === 1 || (q > 3 && (block[r * N + u] || block[v * N + c]))) continue; const n = d + D8[q][2] + (k === 2 ? 110 : 0) + near[j] * 5; if (n < F[j] && n < LIM) { F[j] = n; B[n & 255].push(j); J.count++; } }
+          for (let q = 0; q < 8; q++) { const u = c + D8[q][0], v = r + D8[q][1]; if (u < 0 || v < 0 || u >= N || v >= N) continue; const j = i + OFF[q], k = block[j]; if (k === 1 || (q > 3 && (block[r * N + u] || block[v * N + c]))) continue; const n = d + D8[q][2] + (k === 2 ? 110 : 0) + near[j] * 5 + pena[j]; if (n < F[j] && n < LIM) { F[j] = n; B[n & 255].push(j); J.count++; } }
         }
         L.length = 0; J.q = 0; J.d++;
       }

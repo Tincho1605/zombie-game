@@ -1,6 +1,6 @@
 // Terreno: arena en mosaico + variación amplia + pintura de caminos y huellas; calcomanías persistentes.
 import * as THREE from 'three';
-import { A } from './assets.js'; import { relief } from './relief.js'; import { biomePixels, biomeAt, GRID } from '../game/biomes.js'; import { HALF } from '../game/nav.js'; import { Huellas, HUE } from './huellas.js';
+import { A } from './assets.js'; import { relief } from './relief.js'; import { biomePixels, biomeAt, GRID } from '../game/biomes.js'; import { HALF, N as NC } from '../game/nav.js'; import { Huellas, HUE } from './huellas.js';
 
 export const SIZE = 3200; const TILES = 25, T = SIZE / TILES, W2 = (HALF * 2).toFixed(1);
 /**
@@ -9,12 +9,13 @@ export const SIZE = 3200; const TILES = 25, T = SIZE / TILES, W2 = (HALF * 2).to
  */
 export class Ground {
   constructor(stage) {
-    this.stage = stage; this.huellas = new Huellas(stage); this.ops = []; this.res = stage.q === 'high' ? 1536 : stage.q === 'mid' ? 1280 : 768; this.keep = stage.q === 'low' ? 9 : 14; this.clock = 0;
+    this.stage = stage; this.huellas = new Huellas(stage); /* celdas excavadas: el suelo no se dibuja y se ve la zanja */ this.hoyos = new Uint8Array(NC * NC); const ht = this.tHoyo = new THREE.DataTexture(this.hoyos, NC, NC, THREE.RedFormat); ht.minFilter = ht.magFilter = THREE.NearestFilter; ht.unpackAlignment = 1; ht.needsUpdate = true; this.huellas.u.tHoyo = { value: ht }; this.ops = []; this.res = stage.q === 'high' ? 1536 : stage.q === 'mid' ? 1280 : 768; this.keep = stage.q === 'low' ? 9 : 14; this.clock = 0;
     this.wres = stage.q === 'low' ? 2048 : 4096; this.wide = this.paper(this.wres); const bt = this.bio = new THREE.DataTexture(biomePixels(), GRID, GRID); bt.minFilter = bt.magFilter = THREE.LinearFilter; bt.needsUpdate = true; this.black = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); this.black.needsUpdate = true;
     this.tiles = []; this.has = new Set(); this.tgeo = new THREE.PlaneGeometry(T, T).rotateX(-Math.PI / 2);
     const out = new THREE.Mesh(new THREE.PlaneGeometry(SIZE * 1.5, SIZE * 1.5).rotateX(-Math.PI / 2), this.sand(this.black, SIZE, 0, 0).mat); out.position.y = -0.06; out.receiveShadow = true; stage.scene.add(out);
-    this.decals = { crater: new Decals(stage.scene, A.tex.fx_crater, 2, 2, 700, 1), scorch: new Decals(stage.scene, A.tex.g_splats, 4, 2, 420, 2), ejecta: new Decals(stage.scene, A.tex.fx_ejecta, 2, 2, 60, 0.5), blood: new Decals(stage.scene, A.tex.g_splats, 4, 2, stage.q === 'low' ? 700 : 1600, 3) };
+    this.decals = { crater: new Decals(stage.scene, A.tex.fx_crater, 2, 2, 700, 1, ht), scorch: new Decals(stage.scene, A.tex.g_splats, 4, 2, 420, 2, ht), ejecta: new Decals(stage.scene, A.tex.fx_ejecta, 2, 2, 60, 0.5, ht), blood: new Decals(stage.scene, A.tex.g_splats, 4, 2, stage.q === 'low' ? 700 : 1600, 3, ht) };
   }
+  hoyo(i, v) { if (this.hoyos[i] === v) return; this.hoyos[i] = v; this.tHoyo.needsUpdate = true; }
   /** Crea las zonas del suelo que hacen falta alrededor de un punto; el resto del mundo no existe todavía para la GPU. */
   cover(x, z, r) {
     const c = (v) => Math.max(0, Math.min(TILES - 1, Math.floor((v + SIZE / 2) / T))); for (let j = c(z - r); j <= c(z + r); j++) for (let i = c(x - r); i <= c(x + r); i++) { const k = j * TILES + i; if (this.has.has(k)) continue; this.has.add(k); const X = (i + 0.5) * T - SIZE / 2, Z = (j + 0.5) * T - SIZE / 2, m = this.sand(this.wide.tex, SIZE, 0, 0), me = new THREE.Mesh(this.tgeo, m.mat); me.position.set(X, 0, Z); me.receiveShadow = true; this.stage.scene.add(me); this.tiles.push({ x: X, z: Z, m, me, tex: null, used: 0 }); }
@@ -26,7 +27,7 @@ export class Ground {
       Object.assign(s.uniforms, { tS: { value: A.tex.g_sand }, tM: { value: A.tex.g_macro }, tSn: { value: A.tex.g_snow }, tJ: { value: A.tex.g_jungle }, tV: { value: A.tex.g_valley }, tB: { value: this.bio }, uRel: this.stage.relief }, this.huellas.u, u);
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 wp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nwp = (modelMatrix*vec4(position,1.)).xz;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 wp; uniform sampler2D tS,tM,tP,tSn,tJ,tV,tB; uniform vec3 uP; uniform float uRel;\n' + HUE).replace('#include <map_fragment>', `
-        vec3 mA = texture2D(tM, wp/118.).rgb, mB = texture2D(tM, wp.yx/37.+.3).rgb, mC = texture2D(tM, wp.yx/410.+.17).rgb;
+        hoyo(wp); vec3 mA = texture2D(tM, wp/118.).rgb, mB = texture2D(tM, wp.yx/37.+.3).rgb, mC = texture2D(tM, wp.yx/410.+.17).rgb;
         vec3 s1 = texture2D(tS, wp/11.).rgb, s2 = texture2D(tS, wp.yx/27.+.37).rgb;
         vec3 c = mix(s1, s2, smoothstep(.38,.62,mB.r)); float lum = dot(c, vec3(.33));
         c *= mix(vec3(.76,.70,.64), vec3(1.16,1.12,1.04), smoothstep(.2,.85,mA.r*.65+mB.g*.35));
@@ -76,7 +77,7 @@ export class Ground {
     for (const t of all ? near.map((n) => n[1]) : best ? [best] : []) { const p = this.paper(this.res); this.paint(p.g, this.res, T, t.x, t.z); p.tex.onUpdate = () => { p.cv.width = p.cv.height = 1; p.tex.onUpdate = null; }; t.tex = p.tex; t.used = this.clock; t.m.u.tP.value = p.tex; t.m.u.uP.value.set(T, t.x, t.z); }
     const live = this.tiles.filter((t) => t.tex); if (live.length > this.keep) { const o = live.sort((a, b) => a.used - b.used)[0]; if (o.used < this.clock) { o.tex.dispose(); o.tex = null; o.m.u.tP.value = this.wide.tex; o.m.u.uP.value.set(SIZE, 0, 0); } }
   }
-  dispose() { this.huellas.dispose(); for (const t of this.tiles) t.tex?.dispose(); this.wide.tex.dispose(); this.black.dispose(); }
+  dispose() { this.huellas.dispose(); this.tHoyo.dispose(); for (const t of this.tiles) t.tex?.dispose(); this.wide.tex.dispose(); this.black.dispose(); }
   /** El cráter enseña la tierra de debajo: oscura en la nieve, rojiza en la selva. */
   crater(x, z, r) { this.decals.crater.add(x, z, r * 2.15, 0, Math.random() * 4 | 0, 1, SOIL[biomeAt(x, z)] || 0); }
   scorch(x, z, r, a = 0.8) { this.decals.scorch.add(x, z, r * 2, Math.random() * 6.28, 4 + (Math.random() * 4 | 0), a); }
@@ -94,14 +95,14 @@ function offset(P, o, rnd, w = 0.35) {
 
 const SOIL = { nieve: 1, selva: 2, valle: 3 };
 class Decals {
-  constructor(scene, map, cols, rows, max, order) {
+  constructor(scene, map, cols, rows, max, order, hoyo) {
     const g = new THREE.InstancedBufferGeometry(), q = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2); g.index = q.index; g.attributes.position = q.attributes.position; g.attributes.uv = q.attributes.uv; g.attributes.normal = q.attributes.normal;
     this.a = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); this.b = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); g.setAttribute('iA', this.a); g.setAttribute('iB', this.b); g.instanceCount = 0; this.max = max; this.i = 0; this.g = g;
     const m = new THREE.MeshLambertMaterial({ map, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -order, polygonOffsetUnits: -order }); m.customProgramCacheKey = () => 'decal-' + order;
     m.onBeforeCompile = (s) => {
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 iA,iB; varying float vA; varying vec3 vT;').replace('#include <uv_vertex>', `#include <uv_vertex>\nvA = iB.z; vT = iB.w < .5 ? vec3(1.) : iB.w < 1.5 ? vec3(.60,.58,.60) : iB.w < 2.5 ? vec3(.56,.50,.42) : vec3(.78,.72,.62); vMapUv = vec2((mod(iB.y,${cols}.)+uv.x)/${cols}., 1.-(floor(iB.y/${cols}.)+1.-uv.y)/${rows}.);`)
-        .replace('#include <begin_vertex>', 'float ca=cos(iB.x),sa=sin(iB.x); vec3 transformed = vec3(position.x*ca-position.z*sa,0.,position.x*sa+position.z*ca)*iA.z+vec3(iA.x,.02+iA.w,iA.y);');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vA; varying vec3 vT;').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.a *= vA; diffuseColor.rgb *= vT*1.12;'); relief(s, { bump: 0.05, spec: order === 3 ? 0.35 : 0.02, gloss: order === 3 ? 60 : 9, rim: 0 });
+      s.uniforms.tHoyo = { value: hoyo }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 iA,iB; varying float vA; varying vec3 vT; varying vec2 wq;').replace('#include <uv_vertex>', `#include <uv_vertex>\nvA = iB.z; vT = iB.w < .5 ? vec3(1.) : iB.w < 1.5 ? vec3(.60,.58,.60) : iB.w < 2.5 ? vec3(.56,.50,.42) : vec3(.78,.72,.62); vMapUv = vec2((mod(iB.y,${cols}.)+uv.x)/${cols}., 1.-(floor(iB.y/${cols}.)+1.-uv.y)/${rows}.);`)
+        .replace('#include <begin_vertex>', 'float ca=cos(iB.x),sa=sin(iB.x); vec3 transformed = vec3(position.x*ca-position.z*sa,0.,position.x*sa+position.z*ca)*iA.z+vec3(iA.x,.02+iA.w,iA.y); wq = transformed.xz;');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vA; varying vec3 vT; varying vec2 wq; uniform sampler2D tHoyo;').replace('#include <map_fragment>', 'if (texture2D(tHoyo, wq/3072.+.5).r > .5) discard;\n#include <map_fragment>\ndiffuseColor.a *= vA; diffuseColor.rgb *= vT*1.12;'); relief(s, { bump: 0.05, spec: order === 3 ? 0.35 : 0.02, gloss: order === 3 ? 60 : 9, rim: 0 });
     };
     const me = new THREE.Mesh(g, m); me.frustumCulled = false; me.renderOrder = order; me.receiveShadow = true; scene.add(me);
   }

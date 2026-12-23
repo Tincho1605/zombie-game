@@ -2,7 +2,7 @@
 import { HQ, BASE } from './map.js';
 const hyp = Math.hypot, ss = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 export const DAY = 300, DUSK = 165, DAWN = 272, POST_H = 2.12;
-const WARM = [1, 0.8, 0.52], COLD = [0.86, 0.94, 1.05], FIRE = [1, 0.5, 0.18], RED = [1, 0.16, 0.08], CYAN = [0.45, 0.95, 1];
+const FLARE = [1.05, 0.86, 0.6], WARM = [1, 0.8, 0.52], COLD = [0.86, 0.94, 1.05], FIRE = [1, 0.5, 0.18], RED = [1, 0.16, 0.08], CYAN = [0.45, 0.95, 1];
 export const Night = {
   get dayN() { return Math.floor(this.t / DAY) + 1; },
   get night() { const p = this.t % DAY; return ss(DUSK, DUSK + 22, p) * (1 - ss(DAWN, DAWN + 24, p)); },
@@ -29,6 +29,6 @@ export const Night = {
     for (const s of this.squads) { if (!on(s)) continue; if (s.veh) { if (s.d.fixed) L.add(s.x, s.z, 34, 1.5, COLD, 0.24, s.tyaw); else if (s.d.air) { const k = Math.min(1, s.alt / 8), q = s.targets[0], a = q ? Math.atan2(q.x - s.x, q.z - s.z) : s.yaw, D = q ? Math.min(30, hyp(q.x - s.x, q.z - s.z)) : 13; L.add(s.x, s.z, 9, 0.5, COLD); if (k > 0.2) L.add(s.x + Math.sin(a) * D, s.z + Math.cos(a) * D, 11, 2.6 * k, COLD); } else { const a = s.turret && s.targets.length ? s.tyaw : s.yaw; L.add(s.x, s.z, 7, 0.6, WARM); L.add(s.x, s.z, 36, 1.7, WARM, 0.3, a); } } else { L.add(s.x, s.z, 8, 0.55, WARM); if (!s.d.civil) for (const m of s.members) if (m.i < 3) L.add(m.x, m.z, 19, 0.7, COLD, 0.26, m.yaw); } }
     for (const [i, [x, z]] of this.fires.entries()) if (on({ x, z })) L.add(x, z, 12 + Math.sin(T * 9 + i * 3), 1.3, FIRE);
     for (const c of this.camps) if (c.alive && on(c)) L.add(c.x, c.z, 24, 0.8, FIRE); for (const q of this.nests) if (q.alive && on(q)) L.add(q.x, q.z, 19 + Math.sin(q.pulse * 1.7) * 2, 1, RED);
-    this.cityLamps(L, on); let k = 0; for (const f of this.fx.fires.items) { if (k++ > 90) break; L.add(f.x, f.z, 3 + f.s1 * 3.2, 1.1, FIRE); } if (this.tiene('helipuerto')) for (const p of [BASE.heli1, BASE.heli2]) if (on(p)) L.add(p.x, p.z, 15, 0.9, COLD); if (this.fly) L.add(BASE.pad.x, BASE.pad.z, 90, 3.5, FIRE);
+    for (const f of this.luces) if (on(f)) L.add(f.x, f.z, 46, 2.6 * Math.min(1, f.t * 0.5) * (0.9 + 0.1 * Math.sin(T * 23)), FLARE); this.cityLamps(L, on); let k = 0; for (const f of this.fx.fires.items) { if (k++ > 90) break; L.add(f.x, f.z, 3 + f.s1 * 3.2, 1.1, FIRE); } if (this.tiene('helipuerto')) for (const p of [BASE.heli1, BASE.heli2]) if (on(p)) L.add(p.x, p.z, 15, 0.9, COLD); if (this.fly) L.add(BASE.pad.x, BASE.pad.z, 90, 3.5, FIRE);
   },
 };

@@ -52,5 +52,6 @@ export class Huellas {
   dispose() { for (const c of this.capas) c.rt.dispose(); this.g.dispose(); this.me.material.dispose(); this.fade.material.dispose(); }
 }
 /** Código para el sombreado del suelo: `hue(p)` devuelve las cuatro capas en un punto del mundo. */
-export const HUE = `uniform sampler2D tHa,tHb; uniform vec4 uHa,uHb; vec4 hC; vec4 hue(vec2 p){ vec2 a = (p-uHa.xy)*uHa.z; if (uHa.w > .5 && max(abs(a.x),abs(a.y)) < .496) return texture2D(tHa, a+.5); a = (p-uHb.xy)*uHb.z; float m = max(abs(a.x),abs(a.y)); return m < .5 ? texture2D(tHb, a+.5)*smoothstep(.5,.44,m) : vec4(0.); }
+export const HUE = `uniform sampler2D tHoyo; void hoyo(vec2 p){ if (texture2D(tHoyo, p/3072.+.5).r > .5) discard; }
+uniform sampler2D tHa,tHb; uniform vec4 uHa,uHb; vec4 hC; vec4 hue(vec2 p){ vec2 a = (p-uHa.xy)*uHa.z; if (uHa.w > .5 && max(abs(a.x),abs(a.y)) < .496) return texture2D(tHa, a+.5); a = (p-uHb.xy)*uHb.z; float m = max(abs(a.x),abs(a.y)); return m < .5 ? texture2D(tHb, a+.5)*smoothstep(.5,.44,m) : vec4(0.); }
 float hAlt(vec4 h){ return h.g*.55*(1.-h.r)-h.r; }`;

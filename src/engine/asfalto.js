@@ -27,7 +27,7 @@ export class Asfalto {
       Object.assign(s.uniforms, { tS: { value: A.tex.g_sand }, tM: { value: A.tex.g_macro }, tB: { value: this.ground.bio }, tSn: { value: A.tex.g_snow } }, this.ground.huellas.u);
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aQ; attribute float aK; varying vec4 q; varying float kd; varying vec2 wp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nq = aQ; kd = aK; wp = (modelMatrix*vec4(position,1.)).xz;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 q; varying float kd; varying vec2 wp; uniform sampler2D tS,tM,tB,tSn; float mk;\n' + HUE).replace('#include <map_fragment>', `
-        vec3 A1 = texture2D(tM, wp/61.).rgb, A2 = texture2D(tM, wp.yx/19.+.3).rgb, D = texture2D(tS, wp/4.3).rgb; float d = dot(D, vec3(.33)), al = 1.; vec3 c; mk = 0.; vec4 W = texture2D(tB, wp/${(HALF * 2).toFixed(1)}+.5);
+        hoyo(wp); vec3 A1 = texture2D(tM, wp/61.).rgb, A2 = texture2D(tM, wp.yx/19.+.3).rgb, D = texture2D(tS, wp/4.3).rgb; float d = dot(D, vec3(.33)), al = 1.; vec3 c; mk = 0.; vec4 W = texture2D(tB, wp/${(HALF * 2).toFixed(1)}+.5);
         hC = hue(wp); W.r *= 1.-min(1.,hC.r*1.5);
         float cr = (1.-smoothstep(.0,.014,abs(texture2D(tM, wp/31.).g-.5)))*smoothstep(.45,.6,A2.b)+(1.-smoothstep(0.,.010,abs(texture2D(tM, wp.yx/47.+.6).r-.46)))*smoothstep(.5,.66,A1.b);
         if (kd < 2.5 || (kd > 3.5 && kd < 4.5)) {
