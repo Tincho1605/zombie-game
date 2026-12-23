@@ -13,7 +13,7 @@ export const ModoRed = {
   },
   /** ¿Se está jugando ahora mismo en equipo? */
   get enRed() { return !!this.red && this.red.g === this.game && !!this.game; },
-  escribe(v = true) { if (!this.enRed) v = false; if (this.chIn.hidden === !v) return; this.chIn.hidden = !v; if (v) { this.chIn.value = ''; this.ctl.keys.clear(); this.vctl.soltar(); setTimeout(() => this.chIn.focus()); } else this.chIn.blur(); },
+  escribe(v = true) { if (!this.enRed || document.body.classList.contains('incine')) v = false; if (this.chIn.hidden === !v) { if (v) this.chIn.focus(); return; } this.chIn.hidden = !v; if (v) { this.chIn.value = ''; this.ctl.keys.clear(); this.vctl.soltar(); setTimeout(() => this.chIn.focus()); } else this.chIn.blur(); },
   oyeChat(n, t) { const q = this.red?.de(n), L = $('.log', this.chUI), p = document.createElement('p'); p.innerHTML = q ? `<b style="color:${COLOR_J[q.color]}">${esc(q.nombre)}</b> ${esc(t)}` : `<i>${esc(t)}</i>`; L.append(p); while (L.children.length > 7) L.firstChild.remove(); setTimeout(() => p.classList.add('ido'), 12000); this.audio.play('tick'); if (this.red?.estado === 'sala') { (this.red.log ||= []).push(p.innerHTML); this.red.log = this.red.log.slice(-6); this.pintaSala(); } },
   oyeMarca(n, x, z) { const q = this.red?.de(n); if (!q || !this.enRed) return; this.overlay.arrow(x, z, 7, q.nombre.toUpperCase(), COLOR_J[q.color]); this.overlay.ping(x, z, 'move'); this.audio.play('select', undefined, undefined, { v: 0.5 }); },
   // ---------- entrar y salir ----------

@@ -54,6 +54,16 @@ jobs:
           path: |
             instaladores/HordaCero-*
             instaladores/latest*.yml
+  # Aviso, no requisito: el juego se publica aunque la sala esté dormida o caída.
+  sala:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --no-save --prefix servidor ws@8
+      - run: NODE_PATH=servidor/node_modules node tests/sala.cjs wss://horda-cero-sala.onrender.com
   publicar:
     needs: compilar
     runs-on: ubuntu-latest

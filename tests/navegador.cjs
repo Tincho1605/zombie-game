@@ -1,4 +1,6 @@
 const { chromium } = require('playwright');
+// Cualquier línea «FALLO» hace que la prueba termine con error, aunque el resto siga.
+let fallo = false; const escribe = console.log; console.log = (...a) => { if (/^FALLO|\nFALLO/.test(String(a[0]))) fallo = true; escribe(...a); }; process.on('exit', () => { if (fallo) process.exitCode = 1; });
 module.exports = async (vp, opt = {}) => { const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] }); const { url, nuevo, ...op } = opt; const c = await b.newContext({ viewport: vp, ...op }); const p = await c.newPage(); if (!opt.nuevo) await p.addInitScript(() => { if (!localStorage.getItem('horda-cero')) localStorage.setItem('horda-cero', '{"intro":true,"inicio":"base"}'); }); const errs = [];
   p.on('pageerror', e => { errs.push(e.message); console.log('ERR', (e.stack || e.message).slice(0, 500)); }); p.on('console', m => { if (m.type() === 'error' || (m.type() === 'warning' && !/GPU stall|GL Driver/.test(m.text()))) console.log(m.type(), m.text().slice(0, 400)); });
   await p.goto(`http://localhost:${process.env.PUERTO || 8080}/${opt.url || ''}`); await p.waitForFunction('window.ready', null, { timeout: 60000 });

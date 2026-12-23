@@ -1,6 +1,6 @@
 {
   "name": "horda-cero",
-  "version": "3.0.0-prueba.1",
+  "version": "3.0.0-prueba.2",
   "private": true,
   "type": "module",
   "description": "Juego de zombis con tres modos: historia, supervivencia y horda. Cooperativo de 2 a 8 jugadores",
