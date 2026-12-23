@@ -108,5 +108,5 @@ export const PERKS = [
   { id: 'mis', name: 'Artilleros', icon: 'missile', text: 'El misil recarga un 12 % antes por nivel', max: 2, cost: [6, 12] },
 ];
 export const DIFF = {
-  easy: { name: 'Recluta', horde: 0.6, hp: 0.8, gap: 1.2, medal: 0.7, text: 'Para aprender' }, normal: { name: 'Comandante', horde: 1, hp: 1, gap: 1, medal: 1, text: 'La experiencia pensada' }, hard: { name: 'Zona cero', horde: 1.32, hp: 1.1, gap: 0.92, medal: 1.5, text: 'Sin margen de error' },
+  easy: { name: 'Recluta', horde: 0.6, hp: 0.8, gap: 1.2, medal: 0.7, text: 'Para aprender' }, normal: { name: 'Comandante', horde: 1, hp: 1, gap: 1, medal: 1, text: 'La experiencia pensada' }, hard: { name: 'Zona cero', horde: 1.45, hp: 1.18, gap: 0.92, medal: 1.5, text: 'Sin margen de error' },
 };

@@ -54,7 +54,7 @@ export class Nav {
     if (!ok) return this.astar(sx, sz, tx, tz, wide);
     const W = []; for (let i = T; i !== S && i >= 0; i = cpar[i]) W.push(i); W.reverse(); const at = (k) => (k === W.length - 1 ? [tx, tz] : this.rpt.get(W[k]) || [(W[k] % CN + 0.5) * CK * CELL - HALF, ((W[k] / CN | 0) + 0.5) * CK * CELL - HALF]);
     const out = []; let p = { x: sx, z: sz }, k = 0; while (k < W.length) { const onR = this.rpt.has(W[k]); let j = -1; for (const e of onR ? [2, 1, 0] : [6, 4, 2]) { const q = Math.min(W.length - 1, k + e), [x, z] = at(q); if (q < W.length - 1 && this.isBlocked(x, z)) continue; if (this.walk(p, { x, z })) { j = q; out.push(p = { x, z }); break; } }
-      if (j < 0) { let q = Math.min(W.length - 1, k + (onR ? 2 : 6)); if (!onR) for (let e = k; e <= q; e++) if (this.rpt.has(W[e])) { q = e; break; } const [x, z] = at(q), L = this.astar(p.x, p.z, x, z, wide); out.push(...L); p = L.at(-1); j = q; } k = j + 1; }
+      if (j < 0) { let q = Math.min(W.length - 1, k + (onR ? 2 : 6)); if (!onR) for (let e = k; e <= q; e++) if (this.rpt.has(W[e])) { q = e; break; } const [x, z] = at(q), L = this.astar(p.x, p.z, x, z, wide); out.push(...L); p = L.at(-1) || p; j = q; } k = j + 1; }
     return out;
   }
   astar(sx, sz, tx, tz, wide = false) {

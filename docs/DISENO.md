@@ -143,6 +143,18 @@ En Zona cero (2 partidas) y Recluta (1) la base seguía en pie a los 19–21 min
 
 Con el arsenal, las madrigueras y el desmembramiento (Comandante, 4 partidas de 13–14 minutos): la base aguanta en las cuatro, con 17–20 madrigueras por partida y entre 31 y 51 escuadras perdidas. En una versión anterior, con más zombis bajo tierra al principio, una de tres partidas caía en la tercera horda; por eso las primeras madrigueras son pequeñas y salen más lejos del cuartel.
 
+Con el inicio desde cero, las fortificaciones y la plaga que aprende (mando automático, 16–18 minutos simulados por partida, sin nadie al ratón):
+
+| Dificultad | Horda alcanzada | Base | Sectores propios de media | Soldados perdidos |
+|---|---|---|---|---|
+| Comandante, helicóptero | 9 | en pie, ningún edificio dañado a la mitad | 4,2 de 8 | 49 |
+| Comandante, barco | 9 | en pie, ningún edificio dañado a la mitad | 3,4 de 8 | 54 |
+| Zona cero, camión | 9 | en pie, tres edificios por debajo de la mitad y hasta 40 infectados dentro | 0,8 de 8 | 66 |
+
+La primera medición, con las hordas de antes, dejaba la base intacta en las dos dificultades: trincheras, alambre y fuego cruzado pesan mucho. Por eso las hordas de la guerra abierta crecen más desde la tercera y Zona cero sube de 1,32 a 1,45. Las doce misiones no cambian y se ganan todas con el modo automático (once con tres estrellas y una con dos).
+
+El mando automático acudía entero a cada alarma y perdía los sectores; ahora solo lo hace si la guarnición no basta.
+
 ## Mundo abierto
 
 - **Niebla**: todo empieza oculto salvo la base, el cuartel y las carreteras de los convoyes. Se despeja al pasar.

@@ -29,7 +29,7 @@ export class Tutorial {
       { k: 'Refuerzos', text: () => 'Abre <b>Infantería</b> con <b>Tab</b> y pide una <b>Ametralladora</b>: parada y con buen campo de tiro frena hordas enteras.', ok: () => g.queue.length > 0 || g.squads.filter((s) => !s.veh && !s.d.npc).length > 1 },
       { k: 'Fortifícate', text: () => 'En la pestaña <b>Fortificar</b> hay trincheras, alambre de púas, sacos, erizos y trampas. Pon el <b>alambre delante</b> y la <b>trinchera detrás</b>: lo que se enreda no llega.', ok: () => this.campo, max: 60 },
       { k: 'Laboratorio', at: () => sitio('lab'), text: () => 'El <b>Laboratorio</b> fabrica equipo y la <b>Fundición</b> convierte mena en acero. Tu técnico y tu minero no están aquí para mirar.', ok: () => g.tiene('lab') },
-      { k: 'Mineros', at: () => g.deps[0], text: () => '<b>Haz clic en el yacimiento de hierro</b>, al este, para enviar a quien esté libre. Con el <b>helipuerto</b> puedes pedir más gente (tecla <b>P</b>).', ok: () => g.deps.some((d) => d.state !== 'free'), max: 70 },
+      { k: 'Mineros', at: () => g.deps[0], text: () => '<b>Haz clic en el yacimiento de hierro</b>, al este, para enviar a quien esté libre. Con el <b>Helipuerto</b>, la tarjeta <b>Personal</b> de Construir trae más gente.', ok: () => g.deps.some((d) => d.state !== 'free'), max: 70 },
       { k: 'Captura', at: () => sec('mercado'), text: () => 'Cada sector da ingresos y desbloquea armas. Lleva tropa al <b>Mercado</b>, límpialo y quédate dentro hasta que sea tuyo.', ok: () => sec('mercado').own, max: 200 },
     ];
   }
