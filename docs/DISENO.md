@@ -176,6 +176,24 @@ El mando automático acudía entero a cada alarma y perdía los sectores; ahora 
 - Las estelas de misiles y cohetes son cintas continuas, no nubes sueltas.
 - La horda se mueve con un campo de flujo compartido; las escuadras, con A*.
 
+## Tres modos
+
+Historia, Supervivencia y Horda comparten mundo, motor e infectados, pero no reglas ni partida guardada. Horda es de ejército y base; Supervivencia es de una persona, con necesidades, ruido e interiores; Historia lleva guion. Separarlos en el menú evita que quien quiere una cosa tenga que aprender las otras.
+
+## Erosión
+
+Cada edificio tiene su edad, que sale de la del mundo, del bioma y de un poco de azar propio. Primero cambia la piel (manchas, grietas, hierba), después suelta piezas y al final avisa: cruje, echa polvo y unos segundos más tarde cae con el mismo sistema de derrumbe que usan las bombas. El aviso es obligado: perder un refugio tiene que poder evitarse. Lo que alguien cuida (tu base, los sectores tomados, una casa tapiada) no se cae solo.
+
+## Cooperativo
+
+- **Simulación idéntica**: todos los ordenadores calculan la partida entera, paso a paso, con la misma semilla. Por la red solo viajan las órdenes. Con mil infectados en pantalla, enviar posiciones no cabría en una conexión doméstica; las órdenes ocupan casi nada.
+- **Turnos**: el anfitrión reúne lo que pide cada uno en turnos de 1/15 s y los reparte. Si alguien se retrasa, los demás frenan un poco antes que cortar.
+- **Que dé lo mismo en todos**: seno, coseno y compañía varían entre navegadores, así que el juego lleva los suyos (`src/engine/mates.js`). Los sorteos de la simulación y los del dibujo van por separado, y nada de la simulación mira la cámara, la calidad ni el reloj.
+- **Red de seguridad**: cada 4 segundos se comparan huellas de la partida. Si una no cuadra, todos recargan la copia del anfitrión.
+- **Suavidad**: el dibujo se interpola entre pasos, y en Supervivencia tu personaje responde al instante y se corrige sin que se note.
+- **Economía común, mando propio** en Horda: compartir la base obliga a hablar; compartir las escuadras solo estorba. Cada jugador de más suma un 35 % de horda y un 30 % de ingresos.
+- **Sin pausa**: las mejoras se ofrecen sin parar el juego y vale la primera que elija alguien.
+
 ## Fuentes consultadas
 
 - Posiciones y trincheras: [Rethinking Survivability](https://home.army.mil/wood/contact/publications/engr_mag/Rethinking-Survivability), FM 5-103 capítulos [3](https://www.globalsecurity.org/military/library/policy/army/fm/5-103/CH3.HTM) y [5](https://www.globalsecurity.org/military/library/policy/army/fm/5-103/CH5.HTM), [AFH 10-222 v14](https://www.wbdg.org/FFC/AF/AFH/afh10_222_v14.pdf), [TC 3-21.75](https://irp.fas.org/doddir/army/tc3-21-75.pdf), [curso EN0065](https://www.globalsecurity.org/military/library/policy/army/accp/en0065/le2.htm), [posición de combate defensiva](https://en.wikipedia.org/wiki/Defensive_fighting_position) y [manual de trincheras de 1917](https://gutenberg.org/files/61330/old/61330-h/61330-h.htm).

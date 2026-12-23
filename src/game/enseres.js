@@ -49,4 +49,6 @@ export const OFICIOS = {
 export const HABILIDADES = { fuerza: { n: 'Fuerza', t: 'Golpes más duros y más carga' }, punteria: { n: 'Puntería', t: 'Menos dispersión y recarga más rápida' }, sigilo: { n: 'Sigilo', t: 'Te oyen y te ven menos' }, oficio: { n: 'Mañas', t: 'Construyes, cocinas y curas más deprisa' } };
 export const TINTES = [[1, 1, 1], [0.72, 0.9, 1.12], [1.14, 0.82, 0.72], [0.8, 1.06, 0.72], [1.14, 1.04, 0.66], [0.98, 0.76, 1.08], [0.66, 0.72, 0.82], [1.12, 0.92, 0.94]];
 /** Colores de cada jugador en el mapa y sobre su nombre. */
+/** Nombre escrito por una persona, quizá otra: sin marcas y corto. */
+export const limpio = (t, d) => String(t || d).replace(/[<>&]/g, '').trim().slice(0, 16) || d;
 export const COLORES = ['#ffd27a', '#7cc7ff', '#ff8f6b', '#9bd84f', '#ffe14d', '#d58cff', '#5fe0c0', '#ff9ad0'];

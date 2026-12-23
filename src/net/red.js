@@ -31,7 +31,7 @@ export class Red {
     }
     if (o.k === 'hola') return this.hola(n, o); const q = this.de(n); if (!q) return;
     if (o.k === 'o') { if ((q.or = (q.or || 0) + 1) < 60 && typeof o.o === 'string') this.pend.push([n, o.o, o.a]); } else if (o.k === 'i') { if (Array.isArray(o.i)) this.entra[n] = o.i.map(Number); if (Array.isArray(o.v)) { (this.vis ||= [])[n] = o.v.map(Number); } } else if (o.k === 'ficha') { q.ficha = o.F; this.avisa(); } else if (o.k === 'listo') { if (o.id === this.id) this.listos.add(n); } else if (o.k === 'chat') this.dice(n, String(o.t).slice(0, 160)); else if (o.k === 'mira') this.senala(n, +o.x || 0, +o.z || 0);
-    else if (o.k === 'va') { q.va = o.T; q.lag = Math.max(0, this.T - o.T); } else if (o.k === 'h' && o.id === this.id) { const h = this.huellas.get(o.T); if (h !== undefined && h !== o.h) { this.fallos++; this.descuadre(o.T, n); } }
+    else if (o.k === 'falta') this.repite(n, o); else if (o.k === 'va') { q.va = o.T; q.lag = Math.max(0, this.T - o.T); } else if (o.k === 'h' && o.id === this.id) { const h = this.huellas.get(o.T); if (h !== undefined && h !== o.h) { this.fallos++; this.descuadre(o.T, n); } }
   }
   hola(n, o) {
     const usado = new Set(this.lista.map((q) => q.color)); let c = o.color | 0; if (usado.has(c)) c = COLOR_J.findIndex((_, i) => !usado.has(i)); let pid = String(o.pid || '').slice(0, 24) || 'n' + n; if (this.lista.some((q) => q.pid === pid)) pid += '-' + n; this.jug.set(n, { n, nombre: String(o.nombre || 'Jugador').slice(0, 16), color: Math.max(0, c), pid, ficha: o.ficha }); this.c.dentro.add(n); this.avisa(); this.app.audio?.play('tick');
@@ -46,7 +46,7 @@ export class Red {
   /** El anfitrión arranca la partida, nueva o desde una copia. */
   empieza(sv, nota) { const m = JSON.parse(JSON.stringify({ k: 'empieza', id: this.id + 1, seed: Math.random() * 2 ** 31 | 0, op: { ...this.op, perks: this.app.save.perks || {} }, jug: this.lista.map(({ n, nombre, color, pid, ficha }) => ({ n, nombre, color, pid, ficha })), sv: sv || null, nota: nota || '' })); this.listos.clear(); this.c.manda(255, m); this.porEntrar = false; this.monta(m); }
   monta(m) {
-    this.deshace(); this.id = m.id; this.estado = 'carga'; this.cola.clear(); this.ultimo = 0; this.T = 0; this.sub = 0; this.ac = 0; this.pend = []; this.entra = []; this.vis = []; this.huellas.clear(); this.g = null; this.op = { ...m.op }; this.desde = performance.now(); this.app.cargaRed?.(m.nota); this.fondo();
+    this.deshace(); this.id = m.id; this.estado = 'carga'; this.libro = new Map(); this.cola.clear(); this.ultimo = 0; this.T = 0; this.sub = 0; this.ac = 0; this.pend = []; this.entra = []; this.vis = []; this.huellas.clear(); this.g = null; this.op = { ...m.op }; this.desde = performance.now(); this.app.cargaRed?.(m.nota); this.fondo();
     setTimeout(() => { if (this.muerta || this.id !== m.id) return; try { this.app.abreRed(this, m); } catch (e) { console.error(e); return this.fin('corte'); } if (this.host) { this.listos.add(0); this.estado = 'espera'; } else { this.estado = 'juego'; this.c.manda(0, { k: 'listo', id: m.id }); } }, 60);
   }
   /** Conecta una partida recién creada con la red: órdenes por turno y avisos ajenos en silencio. */
@@ -56,7 +56,7 @@ export class Red {
   /** Junta lo que ha llegado desde el turno anterior y lo reparte. */
   emite() {
     const t = { k: 't', id: this.id, T: this.T }; if (this.pend.length) t.c = this.pend.splice(0); const I = [], V = []; this.entra.forEach((i, n) => { if (i) I.push([n, ...i]); }); this.entra.length = 0; (this.vis || []).forEach((v, n) => { if (v) V.push([n, ...v]); }); this.vis = []; if (I.length) t.i = I; if (V.length) t.v = V; for (const q of this.jug.values()) q.or = 0;
-    const s = JSON.stringify(t); this.c.manda(255, t); return JSON.parse(s);
+    const s = JSON.stringify(t); this.c.manda(255, t); this.libro.set(this.T, s); this.libro.delete(this.T - 900); return JSON.parse(s);
   }
   aplica(t) {
     const g = this.g; for (const [n, x, z, a, d, b] of t.i || []) g.ins[n] = { x: cl(x || 0, -1, 1), z: cl(z || 0, -1, 1), a: a || 0, d: d || 0, f: b & 1, ap: b >> 1 & 1, co: b >> 2 & 1, si: b >> 3 & 1 }; for (const [n, x, z, r] of t.v || []) g.vistas[n] = { x, z, r: Math.min(90, r || 40) };
@@ -71,7 +71,7 @@ export class Red {
     if (this.host) { const peor = this.lista.reduce((m, q) => (q.n && !q.lento && q.va !== undefined ? Math.max(m, this.T - q.va) : m), 0); this.freno = peor > 90 ? 0 : peor > 45 ? 0.6 : 1; if (this.freno === 0) { if ((this.parado = (this.parado || 0) + dt) > 20) { for (const q of this.lista) if (this.T - (q.va ?? this.T) > 90) q.lento = true; this.parado = 0; } } else this.parado = 0; this.ac = Math.min(this.ac + dt * this.freno, PASO * 5); }
     else { const c = this.cola.size, meta = 1.2 + (this.vaiven || 0); this.ac += dt * (c > 30 ? 8 : cl(1 + (c - meta) * 0.07, 0.9, 2.5)); }
     while (this.ac >= PASO && performance.now() - ini < (this.host ? 40 : 28)) {
-      let t = null; if (this.sub === 0) { if (this.host) t = this.emite(); else { t = this.cola.get(this.T); if (!t) { this.ac = Math.min(this.ac, PASO); this.hueco = (this.hueco || 0) + dt; if (hechos === 0 && this.hueco < 1) this.vaiven = Math.min(4, (this.vaiven || 0) + 0.15); break; } this.cola.delete(this.T); this.hueco = 0; this.vaiven = Math.max(0, (this.vaiven || 0) - 0.0015); } }
+      let t = null; if (this.sub === 0) { if (this.host) t = this.emite(); else { t = this.cola.get(this.T); if (!t) { this.ac = Math.min(this.ac, PASO); this.hueco = (this.hueco || 0) + dt; this.reclama(dt); if (hechos === 0 && this.hueco < 1) this.vaiven = Math.min(4, (this.vaiven || 0) + 0.15); break; } this.cola.delete(this.T); this.hueco = this.recT = 0; this.vaiven = Math.max(0, (this.vaiven || 0) - 0.0015); } }
       this.tic(t); hechos++; this.ac -= PASO; if (++this.sub === POR) { this.sub = 0; this.T++; this.cierraTurno(); if (this.id && this.estado !== 'juego') return; }
     }
     if (!this.host && this.ac > PASO * 30) this.ac = PASO * 30; this.alfa = cl(this.ac / PASO, 0, 1);
@@ -80,6 +80,9 @@ export class Red {
     const T = this.T; if (T % HUELLA === 0) { const h = huella(this.g); if (this.host) { this.huellas.set(T, h); this.huellas.delete(T - HUELLA * 40); } else this.c.manda(0, { k: 'h', id: this.id, T, h }); } if (!this.host && T % 15 === 0) this.c.manda(0, { k: 'va', T });
     if (this.host && this.porEntrar && T % 15 === 0 && this.copiable()) { const g = this.g; this.empieza(g.phase === 'intro' ? null : this.saca(), 'Entra gente nueva'); }
   }
+  /** Si se pierde un turno (por ejemplo, al cortarse la vía directa) se vuelve a pedir. */
+  reclama(dt) { if (this.hueco < (this.ultimo > this.T ? 0.3 : 3) || (this.recT = (this.recT || 0) - dt) > 0) return; this.recT = 1; this.c.manda(0, { k: 'falta', id: this.id, T: this.T }); }
+  repite(n, o) { if (this.estado !== 'juego') return; if (o.id !== this.id) { this.porEntrar = true; return; } for (let T = o.T | 0, k = 0; k < 90 && this.libro.has(T); T++, k++) this.c.manda(n, JSON.parse(this.libro.get(T))); }
   copiable() { const g = this.g; return g && (!g.over || g.vida) && /^(war|vida|intro)$/.test(g.phase); }
   descuadre(T, n) { console.warn('Partidas distintas en el turno', T, 'jugador', n); if (this.sinResync || performance.now() / 1000 - this.resync < 15 || !this.copiable() || this.g.phase === 'intro') return; this.resync = performance.now() / 1000; this.empieza(this.saca(), 'Igualando las partidas'); }
   saca() { this.deshace(); return copia(this.g); }

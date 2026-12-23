@@ -4,6 +4,7 @@ const $ = (s, r = document) => r.querySelector(s), esc = (t) => String(t).replac
 /* global VERSION */ const V = typeof VERSION === 'undefined' ? 'dev' : VERSION, PUERTO = 27315, PUBLICA = 'wss://horda-cero-sala.onrender.com';
 const RITMO = { lenta: 'Lento', normal: 'Normal', rapida: 'Rápido' };
 export const ModoRed = {
+  version: V,
   initRed() {
     const h = $('#hud'), e = (id, t = 'div') => { const q = document.createElement(t); q.id = id; h.append(q); return q; }; this.eqUI = e('equipo'); this.chUI = e('charla'); this.ofUI = e('oferta', 'button'); this.ofUI.hidden = true; this.ofUI.onclick = () => this.abreOferta(); this.chUI.innerHTML = '<div class="log"></div><input maxlength="160" placeholder="Escribe y pulsa Intro" spellcheck="false" autocomplete="off" hidden>'; const i = this.chIn = $('input', this.chUI);
     for (const t of ['keydown', 'keyup']) i.addEventListener(t, (ev) => { ev.stopPropagation(); if (t === 'keydown' && ev.key === 'Enter') { this.red?.charla(i.value); this.escribe(false); } if (t === 'keydown' && ev.key === 'Escape') this.escribe(false); }); i.addEventListener('blur', () => this.escribe(false));

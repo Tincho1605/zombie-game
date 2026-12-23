@@ -1,6 +1,6 @@
 // Cooperativo por dentro: quién está en la partida, qué tropa es de cada cual y las órdenes que antes daba la pantalla directamente.
 // Todo lo de aquí se ejecuta igual en todos los ordenadores, dentro de un paso de simulación.
-import { HQ } from './map.js'; import { KITS } from './industry.js'; import { DOCTRINE } from './mando.js';
+import { HQ } from './map.js'; import { limpio } from './enseres.js'; import { KITS } from './industry.js'; import { DOCTRINE } from './mando.js';
 
 export const Equipo = {
   /** eq[n]: jugador del puesto n. pid: identificador que conserva de una partida a otra. */
@@ -12,7 +12,7 @@ export const Equipo = {
   dueno(s, n) { s.due = n; s.pid = this.eq[n]?.pid || null; },
   /** Entra alguien. En Horda recupera su tropa o recibe una escuadra; en Supervivencia, su personaje. */
   entraJug(q, nuevo) {
-    this.eq[q.n] = { n: q.n, nombre: String(q.nombre || 'Jugador').slice(0, 16), color: q.color | 0, pid: String(q.pid || q.n) }; const p = this.eq[q.n].pid;
+    this.eq[q.n] = { n: q.n, nombre: limpio(q.nombre, 'Jugador'), color: q.color | 0, pid: String(q.pid || q.n) }; const p = this.eq[q.n].pid;
     if (this.vida) { const a = this.ausentes[p]; if (a) { delete this.ausentes[p]; this.vuelveVivo(q.n, a); } else { const j = this.jug.find((e) => e.vivo && e.pid === p); if (j) this.toma(j, q.n); else if (q.ficha && !this.conocidos[p]) this.nace(q.ficha, q.n); } return; }
     let suyas = 0; for (const s of this.squads) if (s.pid === p && !s.d.npc) { s.due = q.n; suyas++; } if (this.conocidos[p]) return; this.conocidos[p] = 1;
     if (nuevo && !suyas) { const z = this.nav.free(HQ.x - 12 + q.n * 5, HQ.z + 16, 14), s = this.squad('rifle', z[0], z[1], 3.9); this.dueno(s, q.n); this.emit('toast', `${this.eq[q.n].nombre} llega con una escuadra de fusileros`, 'good'); }

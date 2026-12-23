@@ -1,20 +1,50 @@
 # Horda Cero
 
-Estrategia en tiempo real con cámara isométrica: llegas con cinco personas, levantas tu base, cavas trincheras y sostienes la línea contra hordas de zombis que aprenden de ti y una guerrilla con túneles. Un mundo abierto de 3 × 2,9 km con cinco biomas (nieve, selva, desierto, valle y ciudad) unidos por autopistas, y un modo historia de doce misiones. Para ordenador, con ratón y teclado. Todos los modelos, animaciones y explosiones están hechos con Blender.
+Juego de zombis para ordenador con cámara isométrica y tres modos: una historia de doce misiones, una supervivencia en la que llevas a una sola persona y una guerra contra hordas que aprenden de ti. Dos de ellos se juegan también en cooperativo, de 2 a 8 jugadores. Un mundo abierto de 3 × 2,9 km con cinco biomas (nieve, selva, desierto, valle y ciudad) que envejece y se derrumba con el tiempo. Todos los modelos, animaciones y explosiones están hechos con Blender.
 
-## Jugar en local
+## Descargar
+
+Las versiones para Windows, Mac y Linux están en [Descargas](https://github.com/tincho1605/zombie-game/releases/latest).
+
+## Jugar desde el código
 
 ```bash
 npm install
+```
+
+```bash
 npm start
 ```
 
-Después abre http://localhost:8080.
+`npm start` abre la aplicación de escritorio. Para verlo en el navegador, `npm run web` y http://localhost:8080.
 
 ## Modos de juego
 
-- **Historia**: un prólogo narrado cuenta cómo empezó la plaga y cinco campañas llevan de la caída de la ciudad al lanzamiento del Aurora: *Zona Cero*, *Ciudad muerta*, *Bajo tierra*, *Hielo negro* y *Aurora*. Cada misión da hasta tres estrellas (objetivos, bajas y tiempo) y medallas para las mejoras permanentes.
-- **Guerra abierta**: el mundo entero, tu base y el proyecto Aurora. Es la partida que se guarda sola.
+- **Historia**: un prólogo narrado cuenta cómo empezó la plaga y cinco campañas llevan de la caída de la ciudad al lanzamiento del Aurora: *Zona Cero*, *Ciudad muerta*, *Bajo tierra*, *Hielo negro* y *Aurora*. Cada misión da hasta tres estrellas (objetivos, bajas y tiempo) y medallas para las mejoras permanentes. En solitario.
+- **Supervivencia**: una persona, una casa y una historia propia por capítulos. En solitario o en cooperativo.
+- **Horda**: todo un ejército, tu base y el proyecto Aurora. En solitario o en cooperativo.
+
+Cada modo guarda su partida por separado, y las de cooperativo aparte de las tuyas.
+
+## Supervivencia
+
+Despiertas en un pueblo, una aldea nevada o un piso de la ciudad con lo puesto. Hay que comer, beber, dormir y no pasar frío; las heridas sangran y un mordisco puede infectar.
+
+- Las casas se ven por dentro. Registra armarios, neveras y botiquines, y tapia puertas y ventanas con tablas.
+- El ruido atrae: agáchate, usa armas blancas y guarda los disparos para cuando no quede otra.
+- Los coches se arrancan con llave o con herramientas. Un tejado aguanta mejor que una planta baja.
+- Si mueres, el mundo sigue: despierta otra persona y lo que llevabas se queda donde caíste.
+
+## Cooperativo
+
+- **Por internet**: quien crea la partida recibe un código de cinco letras y los demás entran con él. La primera conexión del día puede tardar hasta un minuto, mientras despierta la sala de encuentro.
+- **En red local**: desde la aplicación de escritorio, sin internet. Los demás escriben la dirección que ve el anfitrión.
+- En **Horda** la base, el dinero y las mejoras son de todos y cada uno manda la tropa de su color. Las hordas crecen con cada jugador.
+- En **Supervivencia** cada uno es una persona del mismo mundo. Si alguien muere, vuelve con otra junto a los demás.
+- Se puede entrar con la partida empezada. La partida se guarda en el ordenador del anfitrión.
+- Intro abre el chat y Alt + clic señala un punto del mapa a los demás.
+
+Todos necesitan la misma versión del juego.
 
 ## Empezar desde cero
 
@@ -141,8 +171,11 @@ Lo que dejas de usar, lo olvida. Destruir un nido le borra parte de la memoria y
 - **Edificios que se rompen por donde les das**: cada uno está hecho de paneles, forjados y pilares propios. La bomba arranca lo que alcanza y lo que se queda sin apoyo cae. No hay dos derrumbes iguales y las ruinas quedan en el suelo.
 - **Huellas**: la nieve, la arena, el barro y la hierba guardan las pisadas, los surcos de ruedas y cadenas y los cráteres. La nieve se va cerrando con el tiempo.
 - Los vehículos tumban árboles, vallas y farolas, levantan polvo y aplastan la maleza. En el frío se ve el aliento.
+- **Erosión**: con los años las fachadas se manchan y se agrietan, el asfalto se abre y le crece hierba. Los edificios viejos sueltan cornisas y, al final, crujen y se derrumban. La selva y la nieve los gastan antes; el desierto los conserva.
 
 ## Controles
+
+### Historia y Horda
 
 | Acción | Control |
 |---|---|
@@ -169,6 +202,23 @@ Lo que dejas de usar, lo olvida. Destruir un nido le borra parte de la memoria y
 | Alto, postura, humo, parapeto o hundir un túnel | L, O, I, T |
 | Cámara de superficie o de túnel | U |
 
+### Supervivencia
+
+| Acción | Control |
+|---|---|
+| Moverse | WASD; Mayús corre, C se agacha |
+| Apuntar y atacar | Botón derecho y botón izquierdo |
+| Empujar | Espacio |
+| Usar, abrir, registrar | E |
+| Segunda opción: tapiar, talar, forzar | X |
+| Subir al coche o hacer un puente | V |
+| Cambiar de arma | 1 – 4 (0, manos vacías) |
+| Recargar, linterna | R, F |
+| Vendarse, comer, beber | H, Z, Q |
+| Cogerlo todo | G |
+| Inventario, fabricar, salud | I o Tab, B, O |
+| Mapa | M |
+
 ## Estructura
 
 - `tools/blender/`: genera modelos, atlas, personajes animados, cráteres y suelo. Requiere `pip install bpy numpy pillow`.
@@ -178,6 +228,9 @@ Lo que dejas de usar, lo olvida. Destruir un nido le borra parte de la memoria y
 - `assets/`: resultado de lo anterior, listo para el juego.
 - `src/engine/`: render, multitudes, efectos, suelo y sonido. `relief.js` añade relieve y brillo a los materiales; `synth.js` calcula al arrancar los sonidos de rotores, cañones y tierra.
 - `src/game/`: mapa, navegación, datos y simulación. `frontier.js` contiene exploración, reservas, convoyes y bandidos; `industry.js`, mineros, laboratorio, supervivientes, clima y cohete; `biomes.js`, los biomas; `derribo.js`, los edificios por piezas; `rastro.js`, las huellas; `desembarco.js` y `obras.js`, la llegada y la base; `campo.js`, trincheras y obstáculos; `logistica.js`, munición, combustible y fuego cruzado; `plaga.js`, lo que aprende la horda; `savegame.js`, el guardado; `night.js`, el día y la noche, las luces y los puestos de la muralla; `misil.js`, el misil balístico; `arsenal.js`, helicópteros, misiles, cañones, minas y aviones de apoyo; `gore.js`, heridas, desmembramiento y madrigueras; `ciudad.js`, la ciudad y las autopistas; `tactics.js`, el comportamiento de cada soldado; `mando.js`, el modo automático; `guerrilla.js` y `tunel.js`, los bandidos y el subsuelo; `historia.js`, el motor de misiones, y `misiones.js`, las campañas y el guion del prólogo.
+- `src/net/`: el cooperativo. `red.js`, los turnos y la sala; `canal.js`, la conexión; `orden.js`, las órdenes de cada jugador; `huella.js`, la comprobación de que todos simulan lo mismo.
+- `servidor/sala.cjs`: la sala de encuentro. Solo reúne a los jugadores y pasa mensajes; no guarda nada.
+- `desktop/`: la aplicación de escritorio. `.github/workflows/instaladores.yml` la compila para Windows, Mac y Linux.
 - `src/ui/`: interfaz, controles y tutorial. `menu.js`, los menús y las campañas; `escuadra.js`, el panel de la selección, el mando y el tiempo; `prologo.js`, el prólogo.
 - `docs/DISENO.md`: decisiones de diseño y fuentes.
 
@@ -268,10 +321,37 @@ node tests/historia.cjs prologo
 `historia.cjs` también juega cualquier misión con el modo automático: `barricada`, `ruta`, `base`, `azoteas`, `renacer`, `cuarentena`, `cuervos`, `minada`, `matadero`, `ultimaluz`, `madre` o `aurora`.
 
 ```bash
+node tests/vida.cjs casa
+```
+
+```bash
+node tests/erosion.cjs
+```
+
+```bash
+node tests/igual.cjs tropa
+```
+
+`igual.cjs` comprueba que dos ordenadores con pantalla, calidad y cámara distintas simulan exactamente lo mismo: `tropa`, `base`, `noche`, `mapa`, `carga`, `pelea`, `coche`, `noches` o `cargavida`. Con `LUPA=0,4` delante dice cuál es el primer dato que difiere.
+
+```bash
+node tests/coop.cjs horda
+```
+
+`coop.cjs` abre una sala y varias ventanas y juega de verdad: `horda`, `vida`, `entra` (alguien llega tarde), `p2p` (conexión directa), `desvio`, `sigue` (guardar y continuar), `muerte` o `mejora`.
+
+```bash
 node tests/partida.cjs normal 1500 prueba 5 100
 ```
 
 La última juega una partida completa con un jugador automático que decide cada 5 segundos, durante 100 segundos reales como mucho, e imprime el resultado.
+
+## Publicar una versión
+
+1. Cambia `version` en `package.json` y las novedades en `docs/VERSION.md`.
+2. Sube el cambio. GitHub compila los instaladores y los deja en Descargas. Las versiones con guion, como `3.1.0-prueba.1`, solo se comprueban.
+
+La sala de encuentro está en Render (plan gratuito) y se actualiza sola cuando cambia `servidor/`. Para usar otra, cambia `PUBLICA` en `src/ui/modo_red.js`.
 
 ## Audio
 
