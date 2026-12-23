@@ -15,7 +15,6 @@ jobs:
       matrix:
         include:
           - { os: windows-latest, nombre: windows }
-          - { os: macos-latest, nombre: mac }
           - { os: ubuntu-latest, nombre: linux }
     runs-on: ${{ matrix.os }}
     steps:
@@ -39,6 +38,22 @@ jobs:
           path: |
             instaladores/HordaCero-*
             instaladores/latest*.yml
+  # Las máquinas Mac de GitHub a veces tardan o no aparecen: van aparte para no retrasar la descarga de los demás.
+  compilar-mac:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run instalador
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac
+          retention-days: 7
+          path: |
+            instaladores/HordaCero-*
+            instaladores/latest*.yml
   publicar:
     needs: compilar
     runs-on: ubuntu-latest
@@ -47,10 +62,25 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
-        with: { path: listos, merge-multiple: true }
+        with: { path: listos, merge-multiple: true, pattern: '{windows,linux}' }
       - name: Crear la descarga
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           V=$(node -p "require('./package.json').version")
           case "$V" in *-*) echo "Versión de prueba: no se ofrece"; exit 0;; esac
           if gh release view "v$V" >/dev/null 2>&1; then gh release upload "v$V" listos/* --clobber; else gh release create "v$V" listos/* --target "$GITHUB_SHA" --title "Horda Cero $V" --notes-file docs/VERSION.md; fi
+  publicar-mac:
+    needs: [publicar, compilar-mac]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: listos, name: mac }
+      - name: Añadir la versión de Mac
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          V=$(node -p "require('./package.json').version")
+          case "$V" in *-*) exit 0;; esac
+          gh release upload "v$V" listos/* --clobber
