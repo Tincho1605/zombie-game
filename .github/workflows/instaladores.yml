@@ -54,7 +54,7 @@ jobs:
           hdiutil attach instaladores/HordaCero-Mac.dmg -nobrowse -mountpoint /tmp/horda
           cp -R "/tmp/horda/Horda Cero.app" /tmp/ && hdiutil detach /tmp/horda
           codesign --verify --deep --strict "/tmp/Horda Cero.app" && echo "firma correcta"
-          "/tmp/Horda Cero.app/Contents/MacOS/Horda Cero" --comprueba --ventana --use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader | tee salida.txt
+          "/tmp/Horda Cero.app/Contents/MacOS/Horda Cero" --comprueba --ventana --ignore-gpu-blocklist | tee salida.txt
           grep -q COMPROBADO salida.txt
       - uses: actions/upload-artifact@v4
         with:
@@ -87,7 +87,7 @@ jobs:
         run: |
           V=$(node -p "require('./package.json').version")
           case "$V" in *-*) echo "Versión de prueba: no se ofrece"; exit 0;; esac
-          if gh release view "v$V" >/dev/null 2>&1; then gh release upload "v$V" listos/* --clobber; else gh release create "v$V" listos/* --target "$GITHUB_SHA" --title "Horda Cero $V" --notes-file docs/VERSION.md; fi
+          if gh release view "v$V" >/dev/null 2>&1; then echo "La $V ya está publicada: no se tocan sus archivos"; else gh release create "v$V" listos/* --target "$GITHUB_SHA" --title "Horda Cero $V" --notes-file docs/VERSION.md; fi
   publicar-mac:
     needs: [publicar, compilar-mac]
     runs-on: ubuntu-latest
