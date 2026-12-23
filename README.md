@@ -338,7 +338,19 @@ node tests/igual.cjs tropa
 node tests/coop.cjs horda
 ```
 
-`coop.cjs` abre una sala y varias ventanas y juega de verdad: `horda`, `vida`, `entra` (alguien llega tarde), `p2p` (conexión directa), `desvio`, `sigue` (guardar y continuar), `muerte` o `mejora`.
+`coop.cjs` abre una sala y varias ventanas y juega de verdad: `horda`, `vida`, `entra` (alguien llega tarde), `p2p` (conexión directa), `desvio`, `sigue` (guardar y continuar), `muerte`, `mejora`, `lejos` (conexión lenta y mensajes perdidos) u `ocho` (ocho jugadores).
+
+```bash
+node tests/sala.cjs wss://horda-cero-sala.onrender.com
+```
+
+`sala.cjs` comprueba que la sala de encuentro crea una partida y pasa mensajes. Sin dirección, prueba una en tu equipo. GitHub la ejecuta contra la sala pública cada vez que compila los instaladores.
+
+```bash
+npx electron-builder --linux dir && xvfb-run -a node tests/escritorio.cjs
+```
+
+`escritorio.cjs` abre dos copias de la aplicación ya empaquetada, crea una partida en red local con una, entra con la otra y las hace hablar, todo con clics.
 
 ```bash
 node tests/partida.cjs normal 1500 prueba 5 100
