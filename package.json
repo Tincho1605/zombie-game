@@ -1,6 +1,6 @@
 {
   "name": "horda-cero",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "private": true,
   "type": "module",
   "description": "Juego de zombis con tres modos: historia, supervivencia y horda. Cooperativo de 2 a 8 jugadores",
@@ -91,7 +91,8 @@
         }
       ],
       "artifactName": "HordaCero-Mac.${ext}",
-      "identity": "-"
+      "identity": "-",
+      "hardenedRuntime": false
     },
     "linux": {
       "icon": "desktop/icono.png",

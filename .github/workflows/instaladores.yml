@@ -47,6 +47,15 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npm run instalador
+      # Se abre la aplicación desde la imagen, igual que la recibe quien la descarga. Si no llega al menú, no se publica.
+      - name: Comprobar que el juego abre (Mac)
+        timeout-minutes: 6
+        run: |
+          hdiutil attach instaladores/HordaCero-Mac.dmg -nobrowse -mountpoint /tmp/horda
+          cp -R "/tmp/horda/Horda Cero.app" /tmp/ && hdiutil detach /tmp/horda
+          codesign --verify --deep --strict "/tmp/Horda Cero.app" && echo "firma correcta"
+          "/tmp/Horda Cero.app/Contents/MacOS/Horda Cero" --comprueba --ventana --use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader | tee salida.txt
+          grep -q COMPROBADO salida.txt
       - uses: actions/upload-artifact@v4
         with:
           name: mac
