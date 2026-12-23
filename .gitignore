@@ -4,3 +4,4 @@ dist/
 __pycache__/
 *.blend1
 tests/captura_*.png
+instaladores/

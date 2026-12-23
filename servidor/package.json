@@ -1,0 +1,10 @@
+{
+  "name": "horda-cero-sala",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sala de encuentro del cooperativo de Horda Cero",
+  "main": "sala.cjs",
+  "scripts": { "start": "node sala.cjs" },
+  "engines": { "node": ">=20" },
+  "dependencies": { "ws": "^8.23.4" }
+}

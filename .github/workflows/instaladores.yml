@@ -1,0 +1,56 @@
+# Compila la aplicación para Windows, Mac y Linux cada vez que cambia el número de versión de package.json y la deja lista para descargar.
+# Las versiones con guion (3.1.0-prueba.1) solo se compilan y se comprueban: no se ofrecen para descargar.
+name: Instaladores
+on:
+  push:
+    branches: [claude/serene-dijkstra-6zyndx, main]
+    paths: [package.json, .github/workflows/instaladores.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compilar:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, nombre: windows }
+          - { os: macos-latest, nombre: mac }
+          - { os: ubuntu-latest, nombre: linux }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run instalador
+      - name: Comprobar que el juego abre (Windows)
+        if: matrix.nombre == 'windows'
+        shell: pwsh
+        run: |
+          $env:HORDA_PRUEBA = "$env:RUNNER_TEMP\perfil"
+          $p = Start-Process -FilePath "instaladores\win-unpacked\Horda Cero.exe" -ArgumentList '--comprueba','--ventana','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader' -PassThru -Wait -RedirectStandardOutput salida.txt
+          Get-Content salida.txt
+          exit $p.ExitCode
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.nombre }}
+          retention-days: 7
+          path: |
+            instaladores/HordaCero-*
+            instaladores/latest*.yml
+  publicar:
+    needs: compilar
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: listos, merge-multiple: true }
+      - name: Crear la descarga
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          V=$(node -p "require('./package.json').version")
+          case "$V" in *-*) echo "Versión de prueba: no se ofrece"; exit 0;; esac
+          if gh release view "v$V" >/dev/null 2>&1; then gh release upload "v$V" listos/* --clobber; else gh release create "v$V" listos/* --target "$GITHUB_SHA" --title "Horda Cero $V" --notes-file docs/VERSION.md; fi

@@ -1,18 +1,105 @@
 {
   "name": "horda-cero",
-  "version": "2.0.0",
+  "version": "3.0.0-prueba.1",
   "private": true,
   "type": "module",
-  "description": "RTS táctico de artillería y hordas zombis, con modelos hechos en Blender",
+  "description": "Juego de zombis con tres modos: historia, supervivencia y horda. Cooperativo de 2 a 8 jugadores",
   "scripts": {
     "build": "node build.mjs",
-    "start": "node build.mjs && node serve.mjs"
+    "web": "node build.mjs && node serve.mjs",
+    "start": "node build.mjs && electron . --ventana",
+    "sala": "node servidor/sala.cjs",
+    "instalador": "node build.mjs && electron-builder --publish never"
   },
   "dependencies": {
-    "@fontsource/barlow-condensed": "^5.3.1",
-    "three": "^0.188.0"
+    "electron-updater": "^6.8.11",
+    "ws": "^8.23.4"
   },
   "devDependencies": {
-    "esbuild": "^0.28.2"
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2",
+    "three": "^0.188.0",
+    "@fontsource/barlow-condensed": "^5.3.1"
+  },
+  "main": "desktop/main.cjs",
+  "author": "tincho1605",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/tincho1605/zombie-game.git"
+  },
+  "build": {
+    "appId": "com.hordacero.juego",
+    "productName": "Horda Cero",
+    "copyright": "Horda Cero",
+    "directories": {
+      "output": "instaladores",
+      "buildResources": "desktop"
+    },
+    "files": [
+      "desktop/*.cjs",
+      "desktop/icono.png",
+      "servidor/sala.cjs",
+      "dist/**/*",
+      "!dist/dev*",
+      "!node_modules/three/**",
+      "!node_modules/@fontsource/**"
+    ],
+    "asar": true,
+    "compression": "normal",
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "tincho1605",
+        "repo": "zombie-game",
+        "releaseType": "release"
+      }
+    ],
+    "win": {
+      "icon": "desktop/icono.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "HordaCero-Windows.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "Horda Cero",
+      "installerLanguages": [
+        "es_ES"
+      ],
+      "language": "3082",
+      "deleteAppDataOnUninstall": false
+    },
+    "mac": {
+      "icon": "desktop/icono.png",
+      "category": "public.app-category.games",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
+      "artifactName": "HordaCero-Mac.${ext}",
+      "identity": "-"
+    },
+    "linux": {
+      "icon": "desktop/icono.png",
+      "category": "Game",
+      "target": [
+        "AppImage"
+      ],
+      "artifactName": "HordaCero-Linux.${ext}"
+    }
   }
 }
