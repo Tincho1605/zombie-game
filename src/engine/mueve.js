@@ -35,7 +35,7 @@ export class Cuerpo {
   /** an: estado de la simulación; x, z, yaw y s: dónde y con qué escala se dibuja. */
   ve(an, x, z, yaw, s) {
     if (an.fijo && this.quieto && this.n === MOV.n - 1) { this.n = MOV.n; return; } // un caído que ya no se mueve no cuesta nada
-    const dt = MOV.dt, D = an.fijo ? 0 : dt, nuevo = this.n !== MOV.n - 1 || an.corta || Math.abs(x - this.x) + Math.abs(z - this.z) > 3; this.n = MOV.n; an.corta = false;
+    this.s = s; const dt = MOV.dt, D = an.fijo ? 0 : dt, nuevo = this.n !== MOV.n - 1 || an.corta || Math.abs(x - this.x) + Math.abs(z - this.z) > 3; this.n = MOV.n; an.corta = false;
     let dx = 0, dz = 0; if (nuevo) { this.vx = this.vz = this.av = this.li = this.lf = this.va = this.tw = this.w = this.hx = this.hz = this.ux = this.uz = 0; an.ix = an.iz = an.rec = 0; this.pl = yaw; this.a = null; this.g = ''; } else { dx = x - this.x; dz = z - this.z; }
     if (dt > 1e-4) { const f = Math.min(1, dt * 9); this.vx += (dx / dt - this.vx) * f; this.vz += (dz / dt - this.vz) * f; this.av += (lado(yaw - this.yaw) / dt * (nuevo ? 0 : 1) - this.av) * f; } this.x = x; this.z = z; this.yaw = yaw;
     const v = Math.hypot(this.vx, this.vz) / s, M = MARCHAS[this.k.bando]?.[an.clip], cur = an.cur; let g = M ? this.marcha(M, v) : an.clip, c;

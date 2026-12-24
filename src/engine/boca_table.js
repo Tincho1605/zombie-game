@@ -1,0 +1,2 @@
+// Generado por tools/fluidos/fogonazo.py: dónde está cada fogonazo en la lámina.
+export const BOCA = {"cols": 8, "rows": 8, "asp": 1.6, "t": {"jaula": {"i": 0, "v": 6, "n": 2, "x0": -0.1688, "rel": 1.0, "ref": 0.625}, "libre": {"i": 12, "v": 6, "n": 2, "x0": -0.0743, "rel": 1.2, "ref": 0.7435}, "pesada": {"i": 24, "v": 6, "n": 2, "x0": -0.059, "rel": 1.7, "ref": 0.59}, "freno": {"i": 36, "v": 6, "n": 2, "x0": -0.2597, "rel": 1.0, "ref": 0.2976}, "canon": {"i": 48, "v": 2, "n": 6, "x0": -0.1313, "rel": 2.2, "ref": 0.2367}}};

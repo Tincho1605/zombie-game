@@ -209,6 +209,23 @@ python tools/movimiento/anima.py
 
 `tools/blender/characters.py` solo hace la malla; después hay que ejecutar `anima.py` con ese personaje. En el juego lo dibuja `src/engine/mueve.js`.
 
+## Armas
+
+Lo que hace creíble un disparo es que no haya dos iguales y que todo salga del mismo sitio en el mismo instante.
+
+**Sonido** (`audio.js`, `tiro()`):
+
+- Cada arma tiene de 2 a 4 tomas de cerca y hasta 3 de lejos. Se elige una al azar sin repetir la anterior y se varía el tono un 4,5 %.
+- La mezcla entre las dos capas depende de la distancia a la cámara, contando también la altura. Por encima, un filtro quita agudos: 21 kHz a 20 m, unos 9 kHz a 60 m.
+- El sonido llega a 343 m/s. Un tanque a 200 m se ve antes de oírse.
+- Dos ecos por convolución, calculados al arrancar: campo (tarda y es difuso) y calle (rebotes a partir de 18 ms). Cada bioma los mezcla a su manera; nieve y selva casi no devuelven nada.
+- Siete disparos a la vez por tipo de arma y 80 voces en total. Al pasarse, se callan los más viejos.
+- Las tomas a media distancia traen dos golpes: primero el chasquido supersónico y después la detonación. Solo lo conservan los tiradores, las escopetas y la pistola; en ráfaga, el doble golpe ensucia.
+
+**Fogonazo** (`tools/fluidos/fogonazo.py`): simula el chorro de gas que sale de la boca y suma la luz de toda la exposición, que es lo que recoge una cámara. Por eso se ven lenguas y vetas y no una bola. Hay cinco salidas: apagallamas, boca libre, pesada, freno de boca y cañón.
+
+**Balas** (`disparo.js`): solo dibujo. La partida decide el resultado antes y el cooperativo no se entera. La punta del cañón se busca en la malla del soldado y en la torreta. El polvo, las chispas y la probabilidad de rebote dependen de lo que toca la bala.
+
 ## Partida rápida
 
 Para quien quiere disparar sin aprender nada antes. Usa el mismo mundo, los mismos modelos y las mismas explosiones que Horda, y le quita todo lo demás: ni obras, ni minas, ni laboratorio, ni convoyes, ni munición, ni niebla, ni noche. Las reglas están en `src/game/rapida.js` y se ponen encima de la partida solo en este modo; los otros no pasan por ahí.
@@ -257,6 +274,7 @@ Cada edificio tiene su edad, que sale de la del mundo, del bioma y de un poco de
 - Huellas: [nieve deformable en Batman: Arkham Origins](https://www.slideshare.net/colinbb/gdc2014-deformable-snow-rendering-in-batman-arkham-origins), [rastros en la nieve](https://www.kodeco.com/5760-creating-snow-trails-in-unreal-engine-4) y [nieve, arena y barro](https://forums.unrealengine.com/t/mythforge-games-snow-sand-mud-trails/2883614.md).
 - Enemigos que se adaptan: [HP](https://www.hp.com/us-en/shop/tech-takes/adaptive-ai-in-games-explained), [Acer](https://blog.acer.com/en/discussion/1594/dynamic-difficulty-exploring-adaptive-ai-in-video-games) y [Computerworld](https://www.computerworld.com/article/1403541/game-developers-employ-ai-for-more-adaptive-play.html).
 - Tácticas: [ATP 3-21.8](https://tamucc.edu/education/departments/rotc/files/atp_3-21.8.pdf), [ejercicios de combate](https://taskandpurpose.com/military-life/us-army-battle-drills/), [atención en combate](https://www.ncbi.nlm.nih.gov/books/NBK441967/), [combate urbano, FM 3-06.11](https://www.globalsecurity.org/military/library/policy/army/fm/3-06-11/ch3.htm) y [blindados con infantería, FM 3-21.71](https://www.globalsecurity.org/military/library/policy/army/fm/3-21-71/ch6.htm).
+- Armas: [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library) (CC0), [fogonazo](https://en.wikipedia.org/wiki/Muzzle_flash), [fogonazo primario, intermedio y secundario](https://navweaps.com/index_tech/tech-090.php) y [chasquido y detonación](https://arxiv.org/pdf/1410.6025).
 - Interfaz: [resumen de la de Company of Heroes 3](https://community.companyofheroes.com/coh-franchise-home/company-of-heroes-3/forums/1-general-discussion/threads/1698-company-of-heroes-3-ux-ui-overview) y [consejos para interfaces de estrategia](https://www.gamedeveloper.com/design/ui-strategy-game-design-dos-and-don-ts).
 - Wiki de Factorio: [contaminación](https://wiki.factorio.com/Pollution), [evolución](https://wiki.factorio.com/Evolution) y [enemigos](https://wiki.factorio.com/Enemies).
 - [Análisis de Defilade en acceso anticipado](https://tryhardguides.com/defilade-early-access-review/) y [su avance](https://gamefo.cz/en/2026/12/06/defilade-rts-preview/): mando a distancia, artillería y sonido.

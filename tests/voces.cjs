@@ -1,7 +1,7 @@
 // Comprueba que cada aviso del juego lanza su voz, que solo habla una a la vez y que se pueden apagar.
 (async () => {
   const p = await require('./navegador.cjs')({ width: 1000, height: 640 }); const out = [], ok = (n, v) => out.push((v ? 'ok   ' : 'FALLO ') + n), ev = (f, a) => p.evaluate(f, a);
-  await p.adv(0.3); await p.guerra(); await p.waitForFunction(() => Object.keys(app.audio.b).filter((k) => k.startsWith('v_')).length > 0 && app.audio.c.state === 'running', null, { timeout: 20000 }); await p.waitForTimeout(2500);
+  await p.adv(0.3); await p.guerra(); await p.waitForFunction(() => Object.keys(app.audio.b).filter((k) => k.startsWith('v_')).length > 0 && app.audio.c.state === 'running', null, { timeout: 20000 }); await p.waitForFunction(() => Object.keys(app.audio.raw).every((k) => app.audio.b[k]), null, { timeout: 30000 }).catch(() => {}); // con la máquina cargada tardan más
   const r = await ev(async () => { return { hay: Object.keys(app.audio.b).filter((k) => k.startsWith('v_')).length, tiene: Object.keys(app.audio.b), raw: Object.keys(app.audio.raw) }; });
   const faltan = r.raw.filter((k) => !r.tiene.includes(k)); ok(`${r.hay} voces y ${r.tiene.length - r.hay} sonidos cargados` + (faltan.length ? ' · faltan ' + faltan.join(' ') : ''), !faltan.length);
   await ev(() => { window.dicho = []; const f = app.audio.voice.bind(app.audio); app.audio.voice = (n, k) => { const v = f(n, k); if (v) dicho.push(n); return v; }; window.libre = () => { app.audio.hush(); app.radio.last = {}; dicho.length = 0; }; });

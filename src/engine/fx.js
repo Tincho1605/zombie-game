@@ -1,7 +1,7 @@
 // Efectos: humo y fuego simulados (tools/fluidos), trazadoras, cascotes, estelas, cúpula de choque y sombra de las columnas.
 import * as THREE from 'three';
 import { A, Pool } from './assets.js'; import { FXT } from './fx_table.js';
-import { CAM, SKYC, SUN, SUNC } from './scene.js'; import { biomeAt } from '../game/biomes.js';
+import { Disparos } from './disparo.js'; import { CAM, SKYC, SUN, SUNC } from './scene.js'; import { biomeAt } from '../game/biomes.js';
 
 const RIGHT = new THREE.Vector3(1, 0, -1).normalize(), UP = new THREE.Vector3().crossVectors(CAM, RIGHT).normalize();
 const V3 = (v) => `vec3(${v.x.toFixed(5)},${v.y.toFixed(5)},${v.z.toFixed(5)})`;
@@ -98,11 +98,7 @@ export class FX {
     this.big.tone = (o) => { const k = Math.min(1, o.t / 6); return mixc([0.40, 0.355, 0.32], [0.80, 0.75, 0.68], k ** 0.8); }; this.fuel.tone = (o, k) => mixc([0.15, 0.13, 0.115], [0.34, 0.31, 0.29], k);
     this.ribbons = Array.from({ length: 20 }, (_, i) => new Ribbon(s, i < 4 ? 420 : 120));
     this.domes = [0, 1, 2].map(() => { const m = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 20, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { k: { value: 0 } }, vertexShader: domeV, fragmentShader: 'uniform float k; varying float f; void main(){ float e = smoothstep(0.,.22,abs(f)); gl_FragColor = vec4(mix(vec3(14.,7.5,3.), vec3(20.,18.,15.), e)*k*(.35+.65*e), 1.); }' })); m.visible = false; m.renderOrder = 13; m.frustumCulled = false; m.userData = { t: 9 }; s.add(m); return m; });
-    // trazadoras
-    const g = this.tg = new THREE.InstancedBufferGeometry(), q = new THREE.PlaneGeometry(1, 1); g.index = q.index; g.attributes.position = q.attributes.position; const at = (k, n) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(300 * n), n); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); return a; };
-    this.t0 = at('p0', 3); this.t1 = at('p1', 3); this.tc = at('cw', 4); this.tr = [];
-    const tm = new THREE.ShaderMaterial({ side: THREE.DoubleSide, transparent: true, depthWrite: false, vertexShader: `attribute vec3 p0,p1; attribute vec4 cw; varying vec3 c; varying vec2 q; void main(){ q = position.xy; c = cw.rgb; vec3 d = p1-p0; vec3 s = normalize(cross(d,${V3(CAM)})); vec3 w = mix(p0,p1,position.x+.5)+s*position.y*cw.w; gl_Position = projectionMatrix*viewMatrix*vec4(w,1.); }`, fragmentShader: 'varying vec3 c; varying vec2 q; void main(){ float a = (1.-abs(q.y)*2.)*smoothstep(-.5,.4,q.x); gl_FragColor = vec4(mix(c*3.2,vec3(4.,3.4,2.2),a*a*.6),min(1.,a*1.5)); }' });
-    const tme = this.tm = new THREE.Mesh(g, tm); tme.frustumCulled = false; tme.renderOrder = 13; s.add(tme);
+    this.tiros = new Disparos(this, stage);
     // cascotes
     this.chunks = new Pool(s, 'chunk', 340); for (let i = 0; i < 340; i++) this.chunks.hide(this.chunks.m.count++); this.ch = Array.from({ length: 340 }, () => ({ on: false })); this.ci = 0;
     // sombra proyectada por la columna de humo
@@ -114,14 +110,19 @@ export class FX {
   }
   puff(x, y, z, o = {}) { return this.puffs.add({ ...base, x, y, z, life: 1.6, s0: 1, s1: 3, rot: Math.random() * 0.7 - 0.35, v: Math.random() * 4 | 0, fout: 0.25, ...o }); }
   dust(x, z, n = 1, s = 1) { const [r, g, b] = DUST[biomeAt(x, z)]; for (let i = 0; i < n; i++) this.puff(x + (Math.random() - 0.5) * s * 2, 0.4 * s, z + (Math.random() - 0.5) * s * 2, { r, g, b, al: 0.5, s0: 0.7 * s, s1: 2.6 * s, life: 0.9 + Math.random() * 0.7, vx: (Math.random() - 0.5) * 2 * s, vz: (Math.random() - 0.5) * 2 * s, vy: 0.5 * s, drag: 2 }); }
-  bloodHit(x, y, z, k = 1) { this.puff(x, y, z, { r: 0.62, g: 0.07, b: 0.045, al: 0.8, s0: 0.35 * k, s1: 1.15 * k, life: 0.32, vx: (Math.random() - 0.5) * 3, vz: (Math.random() - 0.5) * 3, vy: 1.2, fout: 0.1 }); }
+  /** Balazo en la carne: niebla que sale por detrás, en la dirección de la bala, y unas gotas. */
+  bloodHit(x, y, z, k = 1, dx = 0, dz = 0) {
+    const R = Math.random, v = dx || dz ? 4.5 : 0; this.puff(x + dx * 0.25, y, z + dz * 0.25, { r: 0.50, g: 0.045, b: 0.03, al: 0.8, s0: 0.24 * k, s1: 1.0 * k, life: 0.3 + R() * 0.12, vx: dx * v + (R() - 0.5) * 2, vz: dz * v + (R() - 0.5) * 2, vy: 0.9, drag: 3, fout: 0.1 });
+    if (v && this.stage.zoom < 32) for (let i = 0; i < 3; i++) this.tiros.mota(x, y, z, dx * (2 + R() * 5) + (R() - 0.5) * 2.6, 0.6 + R() * 2.6, dz * (2 + R() * 5) + (R() - 0.5) * 2.6, { c: [0.30, 0.015, 0.012], w: 0.05 * k, l: 0.02, est: 1, life: 0.6, g: 13 });
+  }
   /** Chorro de sangre al arrancar un miembro. */
   gush(x, y, z, vx, vz, k = 1) { for (let i = 0; i < 4; i++) this.puff(x, y, z, { r: 0.46, g: 0.03, b: 0.02, al: 0.95, s0: 0.22 * k, s1: (0.7 + Math.random() * 0.7) * k, life: 0.4 + Math.random() * 0.3, vx: vx * 0.4 + (Math.random() - 0.5) * 5, vz: vz * 0.4 + (Math.random() - 0.5) * 5, vy: 1.5 + Math.random() * 3.5, drag: 1.6, fout: 0.1 }); }
   drip(x, y, z, k = 1) { this.puff(x, y, z, { r: 0.42, g: 0.03, b: 0.02, al: 0.85, s0: 0.24 * k, s1: 0.42 * k, life: 0.34, vy: -1.5, fout: 0.1 }); }
   /** Tierra que salta por los aires. */
   dirt(x, z, k = 1) { const n = Math.ceil(3 * k), [r, g, b] = EARTH[biomeAt(x, z)]; for (let i = 0; i < n; i++) this.puff(x + (Math.random() - 0.5) * k, 0.3 * k, z + (Math.random() - 0.5) * k, { r, g, b, al: 0.85, s0: 0.6 * k ** 0.6, s1: 2.1 * k ** 0.7, life: 0.7 + Math.random() * 0.6, vx: (Math.random() - 0.5) * 4, vz: (Math.random() - 0.5) * 4, vy: 1.2 + Math.random() * 2.4 * k ** 0.4, drag: 2 }); if (k > 0.7) for (let i = 0; i < Math.min(9, 2 * k); i++) { const a = Math.random() * 6.28, v = 1.5 + Math.random() * 2.5; this.chunk(x, 0.2, z, 0.07 + Math.random() * 0.12 * k ** 0.5, Math.cos(a) * v, 4 + Math.random() * 4 * k ** 0.4, Math.sin(a) * v); } }
   smokeTrail(x, y, z, s = 1, c = 0.92) { this.puff(x, y, z, { r: c, g: c, b: c, al: 0.75, s0: 0.8 * s, s1: 2.7 * s, life: 1.5 + Math.random() * 0.9, vx: (Math.random() - 0.5) * 0.8, vz: (Math.random() - 0.5) * 0.8, vy: 0.3, drag: 1 }); }
-  tracer(a, b, col = [1, 0.7, 0.28], w = 0.13, len = 5) { if (this.tr.length < 300) { const d = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z); this.tr.push({ a, b, d, t: 0, v: 125, col, w, len }); } }
+  /** Disparo de un arma (fichas en disparo.js): fogonazo, bala, impacto, humo y casquillo. */
+  tiro(arma, de, a, o) { this.tiros.tiro(arma, de, a, o); }
   muzzle(x, y, z, s = 1) { this.fires.add({ ...base, x, y, z, life: 0.055, s0: 1.2 * s, s1: 1.5 * s, f0: Math.random() * 30, fps: 30, rot: Math.random() * 6.28, fout: 0.95, push: 0.5, heat: 1.5 }); }
   flame(x, y, z, o = {}) { return this.fires.add({ ...base, x, y, z, life: 0.5, s0: 1, s1: 2.6, f0: Math.random() * 30, fps: 22, fout: 0.5, heat: 0.62, ...o }); }
   chunk(x, y, z, s, vx, vy, vz) { const i = this.ci++ % 340, c = this.ch[i]; Object.assign(c, { on: true, rest: false, x, y, z, s, vx, vy, vz, rx: Math.random() * 6, ry: Math.random() * 6, w: (Math.random() - 0.5) * 14, life: 9, sm: 0 }); }
@@ -160,9 +161,7 @@ export class FX {
     }
     E.length = n; for (const l of [this.big, this.mid, this.fuel, this.puffs, this.fires]) l.update(dt); for (const r of this.ribbons) { r.update(dt, this.wind); if (!r.p.length) r.busy = false; } if (plumeM) plumeM.uniforms.time.value = (plumeM.uniforms.time.value + dt) % 60;
     for (const d of this.domes) { const u = d.userData; if (!d.visible) continue; u.t += dt; const k = Math.min(1, u.t / 0.5); d.scale.setScalar(u.R * (0.25 + 0.75 * (1 - (1 - k) ** 3))); d.material.uniforms.k.value = (1 - k) ** 1.4 * (this.stage.softFlash ? 0.35 : 1); d.visible = k < 1; }
-    let m = 0; const T = this.tr; for (const t of T) { t.t += dt * t.v; if (t.t - t.len < t.d) T[m++] = t; } T.length = m;
-    T.forEach((t, i) => { const a = Math.max(0, Math.min(1, (t.t - t.len) / t.d)), b = Math.min(1, t.t / t.d), L = (k) => [t.a.x + (t.b.x - t.a.x) * k, t.a.y + (t.b.y - t.a.y) * k, t.a.z + (t.b.z - t.a.z) * k]; this.t0.setXYZ(i, ...L(a)); this.t1.setXYZ(i, ...L(b)); this.tc.setXYZW(i, ...t.col, t.w); });
-    this.tg.instanceCount = m; this.tm.visible = m > 0; for (const a of [this.t0, this.t1, this.tc]) a.needsUpdate = true;
+    this.tiros.update(dt);
     this.ch.forEach((c, i) => {
       if (!c.on) return; c.life -= dt; if (c.life <= 0) { c.on = false; this.chunks.hide(i); return; }
       if (c.sm > 0 && !c.rest) { c.sm -= dt; if ((c.sc = (c.sc || 0) - dt) <= 0) { c.sc = 0.03; this.puff(c.x, c.y, c.z, { r: 0.20, g: 0.175, b: 0.155, al: 0.85 * Math.min(1, c.sm * 1.6), s0: 1.35 + c.s, s1: 3 + c.s * 2, life: 1.3 + Math.random() * 0.8, drag: 1, vy: 0.4 }); } }

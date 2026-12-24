@@ -6,6 +6,19 @@ Versión de escritorio de Horda Cero, con cuatro modos y cooperativo.
 - **Linux**: `HordaCero-Linux.AppImage`. Dale permiso de ejecución y ábrelo.
 - **Mac**: `HordaCero-Mac.dmg`. Puede tardar un poco más en aparecer aquí. Como no está firmado, la primera vez el Mac lo bloquea: intenta abrirlo, ve a **Ajustes del Sistema > Privacidad y seguridad** y pulsa **Abrir igualmente**. En versiones antiguas de macOS basta con clic derecho y **Abrir**.
 
+## Novedades de la 3.3
+
+**Las armas suenan y se ven de verdad.**
+
+- **Sonido**: los disparos son grabaciones de armas reales, con varias tomas por arma. Cada una suena a lo suyo: fusil, ametralladora, tirador, 25 mm, tanque, las armas de los bandidos y las cinco de fuego de Supervivencia.
+- **Distancia**: de cerca oyes el estampido seco; de lejos, el trueno apagado, que además tarda en llegar. El campo abierto devuelve el eco tarde y las calles lo devuelven enseguida.
+- **Fogonazos** calculados con un simulador de gases. Cambian con el arma: estrella corta en el fusil con apagallamas, lengua en la ametralladora, tres lóbulos en el cañón con freno de boca y bola de fuego con polvo en el tanque. Salen de la punta exacta del cañón.
+- **Balas**: vuelan a su velocidad y una de cada pocas es trazadora, naranja la vuestra y verde la de los bandidos. Al llegar levantan tierra, nieve, cemento o chispas según dónde peguen, y en chapa a veces rebotan. Caen casquillos.
+- Si os disparan, las balas pasan silbando.
+- Al recibir un disparo, los infectados se iluminan sin perder el relieve: antes los grandes se volvían una mancha naranja.
+
+Las partidas guardadas de la 3.0 en adelante siguen valiendo. En cooperativo, todos necesitan la 3.3.
+
 ## Novedades de la 3.2
 
 - **Partida rápida**, un modo nuevo para jugar sin leer: base montada, seis tropas, tres ataques y diez hordas en unos diez minutos. Solo ratón. Entre horda y horda eliges una de tres cartas, y cada victoria abre un nivel más difícil.

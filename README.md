@@ -232,8 +232,11 @@ Lo que dejas de usar, lo olvida. Destruir un nido le borra parte de la memoria y
 - `tools/fotos_rapida.cjs`: hace los dibujos de los botones y cartas de Partida rápida con los modelos del juego.
 - `tools/audio/synth.py`: sintetiza los efectos básicos. Requiere `numpy scipy lameenc`.
 - `tools/audio/importar.py`: recorta y trata las voces, efectos y música generados con ElevenLabs. Requiere `numpy scipy` y `ffmpeg`.
+- `tools/audio/armas.py`: hace los disparos con grabaciones reales de armas (varias tomas de cerca y de lejos por arma). Requiere `numpy scipy`, `ffmpeg` y [la biblioteca](https://opengameart.org/content/the-free-firearm-sound-library) descomprimida.
+- `tools/fluidos/fogonazo.py`: simula los fogonazos y monta `assets/fx_boca.webp` y `src/engine/boca_table.js`. Requiere `numpy scipy numba pillow`.
+- `tools/video/sonido.cjs`: pasa a WAV la pista de una escena grabada con el motor de sonido del juego.
 - `assets/`: resultado de lo anterior, listo para el juego.
-- `src/engine/`: render, multitudes, efectos, suelo y sonido. `relief.js` añade relieve y brillo a los materiales; `synth.js` calcula al arrancar los sonidos de rotores, cañones y tierra.
+- `src/engine/`: render, multitudes, efectos, suelo y sonido. `relief.js` añade relieve y brillo a los materiales; `synth.js` calcula al arrancar los rotores, los impactos, los rebotes, la tierra y el eco de cada sitio; `disparo.js` dibuja fogonazos, balas, impactos y casquillos.
 - `src/game/`: mapa, navegación, datos y simulación. `frontier.js` contiene exploración, reservas, convoyes y bandidos; `industry.js`, mineros, laboratorio, supervivientes, clima y cohete; `biomes.js`, los biomas; `derribo.js`, los edificios por piezas; `rastro.js`, las huellas; `desembarco.js` y `obras.js`, la llegada y la base; `campo.js`, trincheras y obstáculos; `logistica.js`, munición, combustible y fuego cruzado; `plaga.js`, lo que aprende la horda; `savegame.js`, el guardado; `night.js`, el día y la noche, las luces y los puestos de la muralla; `misil.js`, el misil balístico; `arsenal.js`, helicópteros, misiles, cañones, minas y aviones de apoyo; `gore.js`, heridas, desmembramiento y madrigueras; `ciudad.js`, la ciudad y las autopistas; `tactics.js`, el comportamiento de cada soldado; `mando.js`, el modo automático; `guerrilla.js` y `tunel.js`, los bandidos y el subsuelo; `historia.js`, el motor de misiones, y `misiones.js`, las campañas y el guion del prólogo.
 - `src/engine/mueve.js`: cómo se dibuja cada cuerpo en marcha: paso, fundidos, inclinaciones e impactos.
 - `src/net/`: el cooperativo. `red.js`, los turnos y la sala; `canal.js`, la conexión; `orden.js`, las órdenes de cada jugador; `huella.js`, la comprobación de que todos simulan lo mismo.
@@ -260,6 +263,10 @@ node tests/convoy.cjs b
 
 ```bash
 node tests/voces.cjs
+```
+
+```bash
+node tests/armas.cjs
 ```
 
 ```bash
@@ -389,4 +396,6 @@ La sala de encuentro está en Render (plan gratuito) y se actualiza sola cuando 
 
 ## Audio
 
-Las voces (94 frases y la narración del prólogo), la música, los ambientes, las armas, las explosiones y los zombis están generados con [ElevenLabs](https://elevenlabs.io). Los sonidos de interfaz y los impactos pequeños son sintetizados. Se generaron con un plan gratuito de ElevenLabs: revisa sus condiciones de atribución y uso comercial antes de vender o monetizar el juego.
+Las voces (94 frases y la narración del prólogo), la música, los ambientes, las explosiones y los zombis están generados con [ElevenLabs](https://elevenlabs.io). Los sonidos de interfaz y los impactos pequeños son sintetizados. Se generaron con un plan gratuito de ElevenLabs: revisa sus condiciones de atribución y uso comercial antes de vender o monetizar el juego.
+
+Los disparos salen de [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library), grabada por Ben Jaszczak, Brian Nelson, Kevin Heras y Matthew Nanney y cedida al dominio público (CC0). No hay grabaciones libres de la ametralladora de 12,7 mm, los cañones ni los rotativos: están hechos por capas con esas mismas tomas.

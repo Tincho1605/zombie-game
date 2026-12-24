@@ -7,7 +7,7 @@ const app = window.app = {
   MOOD, biomeAt, azar, huella, COSAS, OBRAS, UNITS, copia, restore,
   save: { diff: 'normal', medals: 0, perks: {}, runs: 0, wins: 0, best: 0, tut: false, quality: 'high', ...load() }, state: 'load',
   store() { disco.pon(KEY, this.save); },
-  world() { baseInicial(); this.stage.newScene(); this.ground = new Ground(this.stage); this.map = new GameMap(this.stage, this.ground); this.fx = new FX(this.stage, this.ground); this.fresh = true; },
+  world() { baseInicial(); this.stage.newScene(); this.ground = new Ground(this.stage); this.map = new GameMap(this.stage, this.ground); this.fx = new FX(this.stage, this.ground); this.fx.tiros.son = (...a) => this.audio.play(...a); this.fresh = true; },
   /** Crea una partida sobre un mundo limpio y la conecta con la interfaz. */
   open(o) { if (!this.fresh) this.world(); this.fresh = false; this.hud.screen(''); this.hud.hush(); const s = this.save; if (o.red) azar.siembra(o.semilla); const g = this.game = azar.paso(!!o.red, () => new Game(this.stage, this.ground, this.map, this.fx, this.audio, { diff: s.diff, perks: s.perks, ...o })); const st = this.stage; st.minZoom = 13; st.maxZoom = 64; this.vui.ver(false); if (this.rui) this.rui.el.hidden = true; this.vctl.on = false; st.bounds = st.cerco = null; st.deep = (x, z) => { const n = g.netAt(x, z); return n ? [n.x0 + 22, n.z0 + 16, n.x1 - 22, n.z1 - 16] : null; }; this.ctl.bind(g); this.keepT = 30; this.speed = 1; this.tactical = false; this.cine = []; this.hud.factory.toggle(null, false); this.radio ||= new Radio(this.audio); this.overlay.arrows = []; this.overlay.floats = []; return g; },
   /** Prólogo: la historia de cómo empezó todo, contada con el propio motor. */
