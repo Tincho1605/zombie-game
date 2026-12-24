@@ -219,7 +219,7 @@ Lo que hace creíble un disparo es que no haya dos iguales y que todo salga del 
 - La mezcla entre las dos capas depende de la distancia a la cámara, contando también la altura. Por encima, un filtro quita agudos: 21 kHz a 20 m, unos 9 kHz a 60 m.
 - El sonido llega a 343 m/s. Un tanque a 200 m se ve antes de oírse.
 - Dos ecos por convolución, calculados al arrancar: campo (tarda y es difuso) y calle (rebotes a partir de 18 ms). Cada bioma los mezcla a su manera; nieve y selva casi no devuelven nada.
-- Siete disparos a la vez por tipo de arma y 80 voces en total. Al pasarse, se callan los más viejos.
+- Nueve disparos a la vez por tipo de arma y 80 voces en total. Al pasarse, se callan los más viejos, y cada disparo nuevo baja la cola de los anteriores para que una batalla no suene a ruido continuo.
 - Las tomas a media distancia traen dos golpes: primero el chasquido supersónico y después la detonación. Solo lo conservan los tiradores, las escopetas y la pistola; en ráfaga, el doble golpe ensucia.
 
 **Fogonazo** (`tools/fluidos/fogonazo.py`): simula el chorro de gas que sale de la boca y suma la luz de toda la exposición, que es lo que recoge una cámara. Por eso se ven lenguas y vetas y no una bola. Hay cinco salidas: apagallamas, boca libre, pesada, freno de boca y cañón.
