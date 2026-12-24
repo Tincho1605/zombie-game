@@ -1,16 +1,14 @@
 // Efectos: humo y fuego simulados (tools/fluidos), trazadoras, cascotes, estelas, cúpula de choque y sombra de las columnas.
 import * as THREE from 'three';
 import { A, Pool } from './assets.js'; import { FXT } from './fx_table.js';
-import { Disparos } from './disparo.js'; import { CAM, SKYC, SUN, SUNC } from './scene.js'; import { biomeAt } from '../game/biomes.js';
+import { Disparos } from './disparo.js'; import { SKYC, SUN, SUNC } from './scene.js'; import { OJO, MIRA, BRUMA, LEJOS } from './libre.js'; import { biomeAt } from '../game/biomes.js';
 
-const RIGHT = new THREE.Vector3(1, 0, -1).normalize(), UP = new THREE.Vector3().crossVectors(CAM, RIGHT).normalize();
-const V3 = (v) => `vec3(${v.x.toFixed(5)},${v.y.toFixed(5)},${v.z.toFixed(5)})`;
 
 /** El humo rebaja el canal alfa de la imagen para que la oclusión de lo que tapa no se vea a través de él. */
 const VEIL = { blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor };
 /** Color de la tierra que salta y del polvo que se levanta en cada bioma. */
 const EARTH = { desierto: [0.37, 0.265, 0.165], nieve: [0.20, 0.172, 0.152], selva: [0.21, 0.155, 0.10], valle: [0.27, 0.20, 0.128], ciudad: [0.23, 0.215, 0.20], bajo: [0.22, 0.165, 0.115] }, DUST = { desierto: [0.90, 0.70, 0.46], nieve: [0.93, 0.94, 0.96], selva: [0.50, 0.41, 0.29], valle: [0.68, 0.57, 0.40], ciudad: [0.70, 0.68, 0.65], bajo: [0.48, 0.39, 0.29] };
-const U = { sun: SUNC, sky: SKYC, warp: { value: 1 } };
+const U = { sun: SUNC, sky: SKYC, warp: { value: 1 }, ...OJO };
 /** Conversión de calor a color: rojo apagado, naranja, amarillo y blanco. */
 const FIRE = 'vec3 fire(float h){ return vec3(1.,.27,.045)*h*3.4 + vec3(1.,.56,.15)*max(0.,h-.35)*7. + vec3(1.,.86,.66)*max(0.,h-.95)*10.; }';
 /**
@@ -22,11 +20,11 @@ class Flip {
     const T = this.d = FXT[k], asp = T.asp.toFixed(4); this.max = max; this.items = []; const g = this.g = new THREE.InstancedBufferGeometry(), q = new THREE.PlaneGeometry(1, 1); g.index = q.index; g.attributes.position = q.attributes.position;
     this.at = ['iP', 'iA', 'iB', 'iM', 'iC', 'iS', 'iD'].map((n) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(n, a); return a; });
     this.mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, ...VEIL, uniforms: { t: { value: A.tex['fx_' + k] }, m: { value: A.tex['fx_' + k + '_m'] }, ...U },
-      vertexShader: `attribute vec4 iP,iA,iB,iM,iC,iS,iD; varying vec2 q0,q1; varying vec4 M,C,S,E; varying vec4 F;
+      vertexShader: `attribute vec4 iP,iA,iB,iM,iC,iS,iD; varying vec2 q0,q1; varying vec4 M,C,S,E; varying vec4 F; varying float vN; ${MIRA} ${LEJOS}
         void main(){ vec2 h0 = vec2(iA.z*${asp},iA.z)*.5, h1 = vec2(iB.z*${asp},iB.z)*.5, lo = min(iA.xy-h0,iB.xy-h1), hi = max(iA.xy+h0,iB.xy+h1), p = mix(lo,hi,position.xy+.5); q0 = (p-iA.xy)/h0*.5+.5; q1 = (p-iB.xy)/h1*.5+.5;
           M = vec4(iM.x, iM.y/iA.z, iM.z/iB.z, 0.); C = iC; S = iS; E = iD; F = vec4(mod(iA.w,${T.cols}.), floor(iA.w/${T.cols}.), mod(iB.w,${T.cols}.), floor(iB.w/${T.cols}.));
-          float c = cos(iM.w), s = sin(iM.w); p = vec2(p.x*c-p.y*s, p.x*s+p.y*c)*iS.x; gl_Position = projectionMatrix*viewMatrix*vec4(iP.xyz+${V3(RIGHT)}*p.x+${V3(UP)}*p.y+${V3(CAM)}*iP.w, 1.); }`,
-      fragmentShader: `uniform sampler2D t,m; uniform vec3 sun,sky; uniform float warp; varying vec2 q0,q1; varying vec4 M,C,S,E,F; ${FIRE}
+          float c = cos(iM.w), s = sin(iM.w); p = vec2(p.x*c-p.y*s, p.x*s+p.y*c)*iS.x; vN = 1.; vec3 Q = iP.xyz; if (oP > .5) { vec3 d = cameraPosition-Q; float l = length(d), e = min(iP.w, l*.45); p *= (l-e)/l; vN = smoothstep(.35,1.6,l-e); Q += d/l*e; vN *= 1.-lejos(iP.xyz); } else Q += oD*iP.w; gl_Position = projectionMatrix*viewMatrix*vec4(Q+oR*p.x+oU*p.y, 1.); }`,
+      fragmentShader: `uniform sampler2D t,m; uniform vec3 sun,sky; uniform float warp; varying vec2 q0,q1; varying vec4 M,C,S,E,F; varying float vN; ${FIRE}
         vec2 at(vec2 q, vec2 c){ return vec2((c.x+q.x)/${T.cols}., 1.-(c.y+1.-q.y)/${T.rows}.); }
         float inside(vec2 q){ vec2 e = smoothstep(vec2(0.),vec2(.012),q)*smoothstep(vec2(0.),vec2(.012),1.-q); return e.x*e.y; }
         void main(){ vec2 a = q0, b = q1, k = vec2(1./${asp}, 1.); vec3 v0 = texture2D(m,at(clamp(a,.01,.99),F.xy)).rgb, v1 = texture2D(m,at(clamp(b,.01,.99),F.zw)).rgb; float f = M.x;
@@ -34,7 +32,7 @@ class Flip {
           vec4 s = mix(texture2D(t,at(clamp(a,0.,1.),F.xy))*inside(a), texture2D(t,at(clamp(b,0.,1.),F.zw))*inside(b), f); float al = s.a; if (al < .004) discard;
           vec3 c = s.rgb/max(al,.004)*al; c = s.rgb*s.rgb; float dirt = mix(v0.b,v1.b,f)*S.z;
           vec3 k3 = mix(C.rgb, E.rgb, dirt)*(sun*c.g*1.45 + sky*(c.r*1.05+.03)) + fire(c.b*3.*S.y);
-          al *= smoothstep(0.,1.,C.a*1.9-(1.-al)*.9)*min(1.,C.a*1.6); if (al < .004) discard; gl_FragColor = vec4(k3, al); }` });
+          al *= smoothstep(0.,1.,C.a*1.9-(1.-al)*.9)*min(1.,C.a*1.6); al *= vN; if (al < .004) discard; gl_FragColor = vec4(k3, al); }` });
     const me = this.m = new THREE.Mesh(g, this.mat); me.frustumCulled = false; me.renderOrder = order; scene.add(me);
   }
   add(o) { if (this.items.length >= this.max) this.items.shift(); this.items.push(o); return o; }
@@ -74,13 +72,13 @@ class Ribbon {
     const P = this.p; for (const q of P) { q.t += dt; q.x += wind.x * dt * 0.8; q.z += wind.z * dt * 0.8; } while (P.length && P[0].t > 14) P.shift(); const n = P.length; this.m.visible = n > 1; if (n < 2) return;
     const a = this.a.array, b = this.b.array, c = this.c.array, d = V.d, s = V.s;
     for (let i = 0; i < n; i++) {
-      const q = P[i], o = P[Math.min(n - 1, i + 1)], u = P[Math.max(0, i - 1)], O = o.brk ? q : o, W = q.brk ? q : u; d.set(O.x - W.x, O.y - W.y, O.z - W.z); s.crossVectors(CAM, d).normalize(); if (!s.lengthSq()) s.copy(RIGHT); const w = q.w * (0.55 + 1.9 * (1 - Math.exp(-q.t * 0.9)) + q.t * 0.16), al = Math.min(1, (14 - q.t) / 8) * (q.brk || (P[i + 1]?.brk) ? 0 : 1) * (i === 0 ? 0 : 1), j = i * 6, k = i * 8;
+      const q = P[i], o = P[Math.min(n - 1, i + 1)], u = P[Math.max(0, i - 1)], O = o.brk ? q : o, W = q.brk ? q : u; d.set(O.x - W.x, O.y - W.y, O.z - W.z); s.crossVectors(OJO.oP.value ? V.o.copy(this.cam.position).sub(q) : OJO.oD.value, d).normalize(); if (!s.lengthSq()) s.copy(OJO.oR.value); const w = q.w * (0.55 + 1.9 * (1 - Math.exp(-q.t * 0.9)) + q.t * 0.16), al = Math.min(1, (14 - q.t) / 8) * (q.brk || (P[i + 1]?.brk) ? 0 : 1) * (i === 0 ? 0 : 1), j = i * 6, k = i * 8;
       a[j] = q.x + s.x * w; a[j + 1] = q.y + s.y * w; a[j + 2] = q.z + s.z * w; a[j + 3] = q.x - s.x * w; a[j + 4] = q.y - s.y * w; a[j + 5] = q.z - s.z * w; b[k] = b[k + 4] = q.s; b[k + 1] = 1; b[k + 5] = -1; b[k + 2] = b[k + 6] = q.t; b[k + 3] = b[k + 7] = al; c[i * 2] = c[i * 2 + 1] = s.dot(SUN);
     }
     this.g.setDrawRange(0, (n - 1) * 6); this.a.needsUpdate = this.b.needsUpdate = this.c.needsUpdate = true;
   }
 }
-const V = { d: new THREE.Vector3(), s: new THREE.Vector3() };
+const V = { d: new THREE.Vector3(), s: new THREE.Vector3(), o: new THREE.Vector3() };
 
 /** Llama del motor: cono aditivo que cuelga del misil. */
 let plumeG, plumeM;
@@ -89,15 +87,15 @@ export function plume() {
   plumeM ||= new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { time: { value: 0 } }, vertexShader: 'varying vec2 u; varying vec3 n; void main(){ u = uv; n = normalize(normalMatrix*normal); vec3 p = position; float k = -p.y; p.xz *= 1.+2.2*k*(1.-k); gl_Position = projectionMatrix*modelViewMatrix*vec4(p,1.); }', fragmentShader: 'uniform float time; varying vec2 u; varying vec3 n; void main(){ float k = 1.-u.y, f = pow(abs(n.z), 1.5), w = .75+.25*sin(k*38.-time*90.); float a = f*pow(1.-k, 1.3)*w; gl_FragColor = vec4(mix(vec3(9.,3.2,.7), vec3(16.,13.,9.), pow(1.-k, 2.5)*f)*a, 1.); }' });
   const m = new THREE.Mesh(plumeG, plumeM); m.renderOrder = 13; m.frustumCulled = false; return m;
 }
-const domeV = 'varying float f; void main(){ f = dot(normalize(mat3(modelMatrix)*position), ' + V3(CAM) + '); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }';
+const domeV = 'uniform vec3 oD; varying float f; void main(){ f = dot(normalize(mat3(modelMatrix)*position), oD); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }';
 export class FX {
   constructor(stage, ground) {
     const s = this.scene = stage.scene; this.stage = stage; this.ground = ground; U.warp.value = stage.q === 'low' ? 0 : 1;
     this.big = new Flip(s, 'big', 6, 12); this.mid = new Flip(s, 'mid', 70, 11); this.fuel = new Flip(s, 'fuel', 30, 11); this.puffs = new Flip(s, 'puff', stage.q === 'low' ? 280 : 720, 10); this.fires = new Flip(s, 'fire', 200, 9);
     // el hongo nace oscuro de hollín y se aclara al enfriarse
     this.big.tone = (o) => { const k = Math.min(1, o.t / 6); return mixc([0.40, 0.355, 0.32], [0.80, 0.75, 0.68], k ** 0.8); }; this.fuel.tone = (o, k) => mixc([0.15, 0.13, 0.115], [0.34, 0.31, 0.29], k);
-    this.ribbons = Array.from({ length: 20 }, (_, i) => new Ribbon(s, i < 4 ? 420 : 120));
-    this.domes = [0, 1, 2].map(() => { const m = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 20, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { k: { value: 0 } }, vertexShader: domeV, fragmentShader: 'uniform float k; varying float f; void main(){ float e = smoothstep(0.,.22,abs(f)); gl_FragColor = vec4(mix(vec3(14.,7.5,3.), vec3(20.,18.,15.), e)*k*(.35+.65*e), 1.); }' })); m.visible = false; m.renderOrder = 13; m.frustumCulled = false; m.userData = { t: 9 }; s.add(m); return m; });
+    this.ribbons = Array.from({ length: 20 }, (_, i) => Object.assign(new Ribbon(s, i < 4 ? 420 : 120), { cam: stage.pc }));
+    this.domes = [0, 1, 2].map(() => { const m = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 20, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { k: { value: 0 }, oD: OJO.oD }, vertexShader: domeV, fragmentShader: 'uniform float k; varying float f; void main(){ float e = smoothstep(0.,.22,abs(f)); gl_FragColor = vec4(mix(vec3(14.,7.5,3.), vec3(20.,18.,15.), e)*k*(.35+.65*e), 1.); }' })); m.visible = false; m.renderOrder = 13; m.frustumCulled = false; m.userData = { t: 9 }; s.add(m); return m; });
     this.tiros = new Disparos(this, stage);
     // cascotes
     this.chunks = new Pool(s, 'chunk', 340); for (let i = 0; i < 340; i++) this.chunks.hide(this.chunks.m.count++); this.ch = Array.from({ length: 340 }, () => ({ on: false })); this.ci = 0;

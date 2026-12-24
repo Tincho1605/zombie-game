@@ -1,11 +1,12 @@
 // Entrada: ratón y teclado. Selección, órdenes, puntería y cámara.
 import { POWERS, UNITS } from '../game/data.js'; import { HQ } from '../game/map.js';
+import { rueda } from './lupa.js';
 import { OBRAS } from '../game/obras.js';
 export class Control {
   constructor(el, stage, overlay) {
     this.el = el; this.stage = stage; this.ov = overlay; this.sel = []; this.mode = null; this.box = null; this.keys = new Set(); this.cur = { x: innerWidth / 2, y: innerHeight / 2, on: false }; this.p = new Map(); this.artyMove = false; this.on = {}; this.enabled = false; this.groups = {};
     el.addEventListener('contextmenu', (e) => e.preventDefault()); el.addEventListener('pointerdown', (e) => this.down(e)); addEventListener('pointermove', (e) => this.move(e)); addEventListener('pointerup', (e) => this.up(e)); addEventListener('pointercancel', (e) => { this.p.delete(e.pointerId); this.box = null; });
-    el.addEventListener('wheel', (e) => { e.preventDefault(); if (!this.enabled) return; this.follow = null; const g = stage.ground(e.clientX, e.clientY), z0 = stage.zoomGoal; stage.zoomGoal *= Math.exp(Math.sign(e.deltaY) * 0.13); stage.zoomGoal = Math.max(stage.minZoom, Math.min(stage.maxZoom, stage.zoomGoal)); const k = 1 - stage.zoomGoal / z0; stage.goal.x += (g.x - stage.goal.x) * k; stage.goal.z += (g.z - stage.goal.z) * k; }, { passive: false });
+    el.addEventListener('wheel', (e) => { e.preventDefault(); if (!this.enabled) return; this.follow = null; const g = stage.ground(e.clientX, e.clientY), z0 = stage.zoomGoal; rueda(stage, e.deltaY); stage.zoomGoal = Math.max(stage.minZoom, Math.min(stage.maxZoom, stage.zoomGoal)); const k = 1 - stage.zoomGoal / z0; stage.goal.x += (g.x - stage.goal.x) * k; stage.goal.z += (g.z - stage.goal.z) * k; }, { passive: false });
     addEventListener('keydown', (e) => { if (!this.enabled || e.repeat) return; const k = e.key.toLowerCase(); this.keys.add(k); if (e.ctrlKey || e.metaKey) { if (/^[1-9]$/.test(k)) { e.preventDefault(); this.groups[k] = [...this.sel]; } return; } this.key(k, e); }); addEventListener('keyup', (e) => this.keys.delete(e.key.toLowerCase())); addEventListener('blur', () => this.keys.clear());
   }
   /** Suelta la cámara del misil; con back vuelve a donde estaba el jugador. */

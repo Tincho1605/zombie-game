@@ -49,10 +49,21 @@ const SURF = {
     c=mix(c,c*vec3(.76,.82,.68),smoothstep(.4,.75,a)*(1.-cloth)*.6); float st=n3(q*vec3(26.,4.5,26.)+s*.7), sp=n3(q*vec3(19.,15.,19.)+s*2.3), fr=smoothstep(-.02,.16,q.z)*smoothstep(.85,1.4,q.y); float bl=smoothstep(.60,.74,st*.52+sp*.34+d*.14+fr*.13*step(.35,vSd)); c=mix(c,vec3(.10,.012,.008)*(.7+d),bl*.85); c=mix(c,vec3(.16,.11,.065),smoothstep(.62,.0,q.y)*.55*b+cloth*smoothstep(.58,.76,b)*.3); wet = bl*.5; c=mix(c,vec3(.16,.11,.065),smoothstep(.62,.0,q.y)*.55*b+cloth*smoothstep(.62,.72,b)*.35);`,
 };
 
+/**
+ * Malla de lejos: junta los vértices del mismo hueso que caen en la misma casilla y tira los triángulos que se quedan planos. Usa los vértices que ya hay,
+ * así que solo hace falta otro índice: unas diez veces menos triángulos para un cuerpo que mide treinta píxeles.
+ */
+function basta(c) {
+  if (c.idxL) return c.idxL; const M = new Map(), rep = new Uint16Array(c.V), n = c.zombie ? c.soft * 3 : c.idx.length, K = 1 / 0.085; for (let q = 0; q < n; q++) { const i = c.idx[q]; if (rep[i]) continue; const k = `${c.skin[i * 3]}|${Math.round(c.pos[i * 3] * K)}|${Math.round(c.pos[i * 3 + 1] * K * 0.72)}|${Math.round(c.pos[i * 3 + 2] * K)}`; let v = M.get(k); if (v === undefined) M.set(k, v = i + 1); rep[i] = v; }
+  const L = [], ya = new Set(); for (let q = 0; q < n; q += 3) { const [a, b, d] = [rep[c.idx[q]] - 1, rep[c.idx[q + 1]] - 1, rep[c.idx[q + 2]] - 1]; if (a === b || b === d || a === d) continue; const k = [a, b, d].sort((x, y) => x - y).join(); if (ya.has(k)) continue; ya.add(k); L.push(a, b, d); } return (c.idxL = new Uint16Array(L));
+}
+/** Desde dónde se mira: decide quién se dibuja entero y quién con la malla de lejos. */
+export const VISTA = { per: false, x: 0, y: 0, z: 0, dx: 0, dz: 0, d2: 0, lejos: false,
+  pon(st) { this.per = !!st.per; if (st.per) { const p = st.pc.position, e = st.pc.matrixWorld.elements, h = Math.hypot(e[8], e[10]) || 1; this.x = p.x; this.y = p.y; this.z = p.z; this.alto = Math.abs(e[9]) > 0.8; this.dx = -e[8] / h; this.dz = -e[10] / h; this.d2 = (st.q === 'low' ? 22 : st.q === 'mid' ? 32 : 44) ** 2; } else this.lejos = st.zoom > (st.q === 'low' ? 30 : 52); } };
 export class CrowdType {
-  constructor(scene, name, max) {
-    const c = this.c = A.char[name]; this.max = max; this.n = 0;
-    const g = this.g = new THREE.InstancedBufferGeometry(); g.setIndex(new THREE.BufferAttribute(c.idx, 1));
+  constructor(scene, name, max, pocos) {
+    const c = this.c = A.char[name]; this.max = max; this.n = 0; if (!pocos) { this.L = new CrowdType(scene, name, /^z_(man|woman)$/.test(name) ? max * 5 : max, true); }
+    const g = this.g = new THREE.InstancedBufferGeometry(); g.setIndex(new THREE.BufferAttribute(pocos ? basta(c) : c.idx, 1));
     g.setAttribute('position', new THREE.BufferAttribute(c.pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(c.nor, 3, true)); g.setAttribute('aSkin', new THREE.BufferAttribute(c.skin, 3)); g.setAttribute('vcol', new THREE.BufferAttribute(c.col, 4, true));
     const at = (k) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); return a; };
     this.p = at('iPos'); this.a = at('iAnim'); this.t = at('iTint'); this.e = at('iEx'); this.b = at('iBl'); this.d = at('iDy'); this.v = at('iPv'); g.instanceCount = 0; const uJ = { value: c.J.map((j) => new THREE.Vector3(...j)) };
@@ -70,14 +81,16 @@ export class CrowdType {
   }
   /** De lejos basta la malla principal, sin dedos, dientes ni jirones. */
   lod(far) { this.g.setDrawRange(0, far && this.c.zombie ? this.c.soft * 3 : Infinity); }
-  begin() { this.n = 0; }
+  begin() { this.n = 0; if (this.L) this.L.n = 0; }
   push(x, y, z, yaw, an, scale, r, g, b, flash, mask = 0, seed = 0, gib = 0, spin = 0) {
+    if (this.L) { const V = VISTA; if (V.per) { const ax = x - V.x, az = z - V.z, d = ax * ax + az * az; if (d > 180 && !V.alto && ax * V.dx + az * V.dz < -9) return; if (d + (y - V.y) ** 2 > V.d2) return this.L.push(x, y, z, yaw, an, scale, r, g, b, flash, mask, seed, gib, spin); } else if (V.lejos) return this.L.push(x, y, z, yaw, an, scale, r, g, b, flash, mask, seed, gib, spin); }
     if (this.n >= this.max) return; const i = this.n++ * 4, P = this.p.array, Q = this.a.array, T = this.t.array, E = this.e.array, B = this.b.array, D = this.d.array, V = this.v.array;
     P[i] = x; P[i + 1] = y; P[i + 2] = z; P[i + 3] = yaw; T[i] = r; T[i + 1] = g; T[i + 2] = b; T[i + 3] = flash; E[i] = mask; E[i + 1] = gib; E[i + 2] = spin; E[i + 3] = seed; Q[i + 3] = scale;
     if (an.play) { const m = an.vis ||= new Cuerpo(this.c, an.sem); m.ve(an, x, z, yaw, scale); P[i + 3] = yaw + m.tw; Q[i] = m.fa; Q[i + 1] = m.fb; Q[i + 2] = m.mix; B[i] = m.fc; B[i + 1] = m.fd; B[i + 2] = m.mix2; B[i + 3] = m.peso; D[i] = m.tw; D[i + 1] = m.li; D[i + 2] = m.lf; D[i + 3] = m.py; V[i] = m.px; V[i + 1] = m.pz; V[i + 2] = m.gx; V[i + 3] = m.gz; }
     else { Q[i] = an.fa; Q[i + 1] = an.fb; Q[i + 2] = an.mix; B[i + 3] = D[i] = D[i + 1] = D[i + 2] = V[i + 2] = V[i + 3] = 0; }
   }
   end() {
+    this.L?.end();
     this.g.instanceCount = this.n; this.m.visible = this.n > 0; if (!this.n) return;
     for (const a of [this.p, this.a, this.t, this.e, this.b, this.d, this.v]) { a.clearUpdateRanges(); a.addUpdateRange(0, this.n * 4); a.needsUpdate = true; }
   }

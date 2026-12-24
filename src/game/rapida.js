@@ -38,7 +38,7 @@ export const CARTAS = [
 export const Rapida = {
   /** Deja el terreno limpio, planta la base y prepara las diez hordas. o: nivel y ayuda (0 a 0,3) tras perder. */
   monta(o = {}) {
-    const N = o.nivel || 1; for (const q of this.zeds) q.dead = true; this.zeds = []; for (const c of this.crates) this.cratePool.hide(c.i); this.crates = [];
+    const N = o.nivel || 1; for (const q of this.zeds) q.dead = true; this.zeds = []; this.gentio = null; for (const c of this.crates) this.cratePool.hide(c.i); this.crates = [];
     for (const k of ['sectors', 'nests', 'camps', 'deps', 'hide', 'sites', 'nets', 'ieds', 'burrows', 'mines']) this[k] = [];
     this.seen.fill(255); this.fogPix.fill(255); this.fogMap.needsUpdate = true; this.phase = 'war'; this.nextWave = this.raidT = 1e9; this.storm = 0; this.supply = 190; this.hq.maxHp = this.hq.hp = 9000; this.mod.powerCd = 1;
     const R = this.rap = { N, k: (0.82 + 0.17 * (N - 1)) * (1 - (o.ayuda || 0)), est: 'espera', t: 16, lados: [], tot: 0, sale: 0, ult: [], toma: 0 };

@@ -11,7 +11,7 @@ export const ModoVida = {
   },
   /** Pantalla y avisos de Supervivencia para una partida ya creada. */
   montaVida(g) {
-    this.radio.abre(g); document.body.className = 'ingame vida'; this.wireVida(g); this.tut = null; this.fired = true; this.fallback = 1e9; this.cine = []; this.state = 'play'; const st = this.stage; st.minZoom = 8; st.maxZoom = 24; this.vui.ver(true); this.ctl.enabled = false; this.vctl.si = false; this.vctl.au = false; this.audio.music('calm'); return g;
+    this.radio.abre(g); document.body.className = 'ingame vida'; this.wireVida(g); this.tut = null; this.fired = true; this.fallback = 1e9; this.cine = []; this.state = 'play'; const st = this.stage; st.minZoom = 3; st.maxZoom = 60; this.vui.ver(true); this.ctl.enabled = false; this.vctl.si = false; this.vctl.au = false; this.audio.music('calm'); return g;
   },
   /** Partida nueva o guardada. `ficha` describe a la persona. */
   playVida(sv, ficha) {

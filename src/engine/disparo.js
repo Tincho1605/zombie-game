@@ -2,9 +2,9 @@
 // Todo es solo vista: no gasta azar de la partida ni la cambia, así que en cooperativo cada pantalla dibuja los suyos.
 import * as THREE from 'three';
 import { A } from './assets.js'; import { BOCA } from './boca_table.js'; import { MOV } from './mueve.js';
-import { CAM, SKYC, SUNC } from './scene.js'; import { biomeAt } from '../game/biomes.js';
+import { SKYC, SUNC } from './scene.js'; import { OJO, MIRA } from './libre.js'; import { biomeAt } from '../game/biomes.js';
 
-const R = Math.random, hyp = Math.hypot, V3 = (v) => `vec3(${v.x.toFixed(5)},${v.y.toFixed(5)},${v.z.toFixed(5)})`, ROJA = [1, 0.27, 0.10], VERDE = [0.30, 1, 0.34];
+const R = Math.random, hyp = Math.hypot, ROJA = [1, 0.27, 0.10], VERDE = [0.30, 1, 0.34];
 /**
  * Fichas. f: forma del fogonazo (tools/fluidos/fogonazo.py) y L sus metros de largo; ap: parte de los tiros en que la llama apenas asoma (el apagallamas
  * funciona); traz: una trazadora de cada tantas balas; v: velocidad en pantalla; w: grosor; humo, luz (radio de noche), polvo que levanta la boca, casq: casquillo.
@@ -46,7 +46,7 @@ function capa(scene, max, attrs, vs, fs, uniforms, order) {
   const at = attrs.map((n) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(n, a); return a; }), m = new THREE.Mesh(g, new THREE.ShaderMaterial({ ...PRE, uniforms, vertexShader: `attribute vec4 ${attrs.join(',')}; ` + vs, fragmentShader: fs })); m.frustumCulled = false; m.renderOrder = order; m.visible = false; scene.add(m);
   return { max, a: at.map((a) => a.array), fin(n) { g.instanceCount = n; m.visible = n > 0; if (n) for (const a of at) { a.clearUpdateRanges(); a.addUpdateRange(0, n * 4); a.needsUpdate = true; } } };
 }
-const LADO = `vec3 lado(vec3 d){ vec3 s = cross(d,${V3(CAM)}); float l = length(s); return l < .001 ? vec3(.7071,0.,-.7071) : s/l; }`;
+const LADO = MIRA + ' vec3 lado(vec3 d, vec3 p){ vec3 s = cross(d,ojo(p)); float l = length(s); return l < .001 ? oR : s/l; }';
 
 /** Punta del cañón de un personaje, en reposo: los puntos del arma que más se adelantan al apuntar. */
 function punta(c) {
@@ -64,17 +64,19 @@ export class Disparos {
   constructor(fx, stage) {
     this.fx = fx; this.stage = stage; this.fl = []; this.tr = []; this.mo = []; this.cola = []; this.cuenta = {}; this.luces = []; const s = stage.scene, bajo = stage.q === 'low'; this.bajo = bajo; const sun = { sun: SUNC, sky: SKYC };
     // fogonazos: iP boca y largo, iD dirección y celda, iC calor, humo, volteo y opacidad
-    this.F = capa(s, 90, ['iP', 'iD', 'iC'], `varying vec2 q; varying vec4 c; ${LADO} void main(){ vec3 s = lado(iD.xyz); vec2 u = position.xy+.5; float X = iC.w; vec3 p = iP.xyz+iD.xyz*(u.x+X)*iP.w+s*position.y*iP.w/${BOCA.asp.toFixed(4)}+${V3(CAM)}*.35; if(iC.z<0.) u.y = 1.-u.y; q = vec2((mod(iD.w,${BOCA.cols}.)+u.x)/${BOCA.cols}., 1.-(floor(iD.w/${BOCA.cols}.)+1.-u.y)/${BOCA.rows}.); c = iC; gl_Position = projectionMatrix*viewMatrix*vec4(p,1.); }`,
-      `uniform sampler2D t; uniform vec3 sun,sky; varying vec2 q; varying vec4 c; void main(){ vec3 k = texture2D(t,q).rgb; float e = k.r*1.265, h = e*e*c.x; vec3 f = vec3(1.,.30,.05)*min(h,.5)*4.6 + vec3(1.,.50,.13)*max(0.,h-.22)*3.6 + vec3(1.,.80,.50)*max(0.,h-.75)*7.; f += vec3(1.,.24,.045)*k.b*k.b*c.x*.9; float a = clamp(h*3.,0.,.94), g = k.g*c.y*(1.-a); a += g; if (a+f.r < .01) discard; gl_FragColor = vec4(f+vec3(.62,.60,.57)*(sun*.55+sky*.8)*g, a); }`, { t: { value: A.tex.fx_boca }, ...sun }, 14);
+    this.F = capa(s, 90, ['iP', 'iD', 'iC'], `varying vec2 q; varying vec4 c; ${LADO} void main(){ vec3 s = lado(iD.xyz,iP.xyz); vec2 u = position.xy+.5; float X = iC.w; vec3 p = iP.xyz+iD.xyz*(u.x+X)*iP.w+s*position.y*iP.w/${BOCA.asp.toFixed(4)}+ojo(iP.xyz)*(oP > .5 ? .02 : .35); if(iC.z<0.) u.y = 1.-u.y; q = vec2((mod(iD.w,${BOCA.cols}.)+u.x)/${BOCA.cols}., 1.-(floor(iD.w/${BOCA.cols}.)+1.-u.y)/${BOCA.rows}.); c = iC; gl_Position = projectionMatrix*viewMatrix*vec4(p,1.); }`,
+      `uniform sampler2D t; uniform vec3 sun,sky; varying vec2 q; varying vec4 c; void main(){ vec3 k = texture2D(t,q).rgb; float e = k.r*1.265, h = e*e*c.x; vec3 f = vec3(1.,.30,.05)*min(h,.5)*4.6 + vec3(1.,.50,.13)*max(0.,h-.22)*3.6 + vec3(1.,.80,.50)*max(0.,h-.75)*7.; f += vec3(1.,.24,.045)*k.b*k.b*c.x*.9; float a = clamp(h*3.,0.,.94), g = k.g*c.y*(1.-a); a += g; if (a+f.r < .01) discard; gl_FragColor = vec4(f+vec3(.62,.60,.57)*(sun*.55+sky*.8)*g, a); }`, { t: { value: A.tex.fx_boca }, ...sun, ...OJO }, 14);
     // balas: i0 cola y grosor, i1 cabeza y brillo, iC color y si es trazadora
-    this.T = capa(s, 340, ['i0', 'i1', 'iC'], `varying vec2 q; varying vec4 c; varying float b; ${LADO} void main(){ vec3 d = i1.xyz-i0.xyz; float l = length(d); q = vec2(position.x+.5,position.y*2.); c = iC; b = i1.w; vec3 p = mix(i0.xyz,i1.xyz,position.x+.5)+lado(d/max(l,.001))*position.y*i0.w; gl_Position = projectionMatrix*viewMatrix*vec4(p,1.); }`,
-      `varying vec2 q; varying vec4 c; varying float b; void main(){ float y = 1.-abs(q.y), x = smoothstep(0.,.75,q.x)*(1.-smoothstep(.96,1.,q.x)), a = y*x; if (c.a > .5) { float n = y*y*y*smoothstep(.35,.95,q.x); gl_FragColor = vec4((c.rgb*a*6.+(c.rgb*.62+.38)*n*6.)*b, min(1.,a*.75*b)); } else gl_FragColor = vec4(c.rgb*a*b, a*b*.55); }`, {}, 13);
+    this.T = capa(s, 340, ['i0', 'i1', 'iC'], `varying vec2 q; varying vec4 c; varying float b; ${LADO} void main(){ vec3 d = i1.xyz-i0.xyz; float l = length(d); q = vec2(position.x+.5,position.y*2.); c = iC; b = i1.w; vec3 p = mix(i0.xyz,i1.xyz,position.x+.5)+lado(d/max(l,.001),mix(i0.xyz,i1.xyz,position.x+.5))*position.y*i0.w; gl_Position = projectionMatrix*viewMatrix*vec4(p,1.); }`,
+      `varying vec2 q; varying vec4 c; varying float b; void main(){ float y = 1.-abs(q.y), x = smoothstep(0.,.75,q.x)*(1.-smoothstep(.96,1.,q.x)), a = y*x; if (c.a > .5) { float n = y*y*y*smoothstep(.35,.95,q.x); gl_FragColor = vec4((c.rgb*a*6.+(c.rgb*.62+.38)*n*6.)*b, min(1.,a*.75*b)); } else gl_FragColor = vec4(c.rgb*a*b, a*b*.55); }`, { ...OJO }, 13);
     // motas: tierra, chispas, esquirlas y casquillos; i1.w > 0 brilla por sí misma
-    this.M = capa(s, 420, ['i0', 'i1', 'iC'], `varying vec4 c; varying vec2 q; varying float e; ${LADO} void main(){ vec3 d = i1.xyz-i0.xyz; float l = length(d); q = position.xy*2.; c = iC; e = i1.w; vec3 p = mix(i0.xyz,i1.xyz,position.x+.5)+lado(d/max(l,.001))*position.y*i0.w; gl_Position = projectionMatrix*viewMatrix*vec4(p,1.); }`,
-      `uniform vec3 sun,sky; varying vec4 c; varying vec2 q; varying float e; void main(){ if (e > 0.) { float a = (1.-abs(q.y))*(q.x*.5+.5); gl_FragColor = vec4(c.rgb*a*e, a*.5*c.a); } else { float a = smoothstep(1.,.55,abs(q.y))*c.a; if (a < .02) discard; float br = e < -.5 ? .55+1.6*pow(max(0.,1.-abs(q.y+.25)*1.7),3.) : .8; gl_FragColor = vec4(c.rgb*(sun*.85*br+sky*.8)*a, a); } }`, sun, 8);
+    this.M = capa(s, 420, ['i0', 'i1', 'iC'], `varying vec4 c; varying vec2 q; varying float e; ${LADO} void main(){ vec3 d = i1.xyz-i0.xyz; float l = length(d); q = position.xy*2.; c = iC; e = i1.w; vec3 p = mix(i0.xyz,i1.xyz,position.x+.5)+lado(d/max(l,.001),mix(i0.xyz,i1.xyz,position.x+.5))*position.y*i0.w; gl_Position = projectionMatrix*viewMatrix*vec4(p,1.); }`,
+      `uniform vec3 sun,sky; varying vec4 c; varying vec2 q; varying float e; void main(){ if (e > 0.) { float a = (1.-abs(q.y))*(q.x*.5+.5); gl_FragColor = vec4(c.rgb*a*e, a*.5*c.a); } else { float a = smoothstep(1.,.55,abs(q.y))*c.a; if (a < .02) discard; float br = e < -.5 ? .55+1.6*pow(max(0.,1.-abs(q.y+.25)*1.7),3.) : .8; gl_FragColor = vec4(c.rgb*(sun*.85*br+sky*.8)*a, a); } }`, { ...sun, ...OJO }, 8);
   }
   /** ¿Se ve ese punto? Lo de fuera de pantalla no se dibuja. */
-  ve(x, z, m = 1.9) { const t = this.stage.target; return Math.abs(x - t.x) + Math.abs(z - t.z) < this.stage.zoom * m * 1.8 + 14; }
+  ve(x, z, m = 1.9) { const t = this.stage.target, P = this.stage.per; if (P) return Math.abs(x - t.x) + Math.abs(z - t.z) < P.R * (m > 1.5 ? 1 : 0.5); return Math.abs(x - t.x) + Math.abs(z - t.z) < this.stage.zoom * m * 1.8 + 14; }
+  /** Metros que mide un píxel, para que nada quede tan fino que desaparezca. */
+  get px() { return (this.stage.per ? 11 : 2 * this.stage.zoom) / (this.stage.r.domElement.height || 900); }
   /** Boca del arma: la de la malla que se está viendo; si no hay, la que da la partida. */
   boca(de, quien, o) {
     if (quien?.turret && !quien.sinBoca) { const t = puntaTorre(quien.turret); if (t) { quien.turret.updateWorldMatrix(true, false); o.copy(t).applyMatrix4(quien.turret.matrixWorld); if (hyp(o.x - de.x, o.z - de.z) < 9) return o; } }
@@ -101,7 +103,7 @@ export class Disparos {
   destello(arma, x, y, z, dx, dy, dz) { if (!this.ve(x, z)) return; const l = hyp(dx, dy, dz) || 1; this.fogonazo(ARMAS[arma], x, y, z, dx / l, dy / l, dz / l, true); }
   chispas(x, y, z, n = 5) { if (this.ve(x, z)) for (let i = 0; i < n; i++) { const A = R() * 6.28, v = 1 + R() * 4; this.mota(x, y, z, Math.sin(A) * v, 0.5 + R() * 3.5, Math.cos(A) * v, { c: [1, 0.62, 0.22], e: 6, w: 0.04, l: 0.035, est: 1, life: 0.15 + R() * 0.3, g: 11 }); } }
   fogonazo(W, x, y, z, dx, dy, dz, sinCasq) {
-    const px = 2 * this.stage.zoom / (this.stage.r.domElement.height || 900) * (this.stage.r.getPixelRatio?.() || 1), t = BOCA.t[W.f], tenue = R() < W.ap, k = tenue ? 0.35 + R() * 0.3 : 0.8 + R() * 0.45, suave = this.stage.softFlash ? 0.45 : 1, L = Math.max(W.L * (tenue ? 0.6 : 0.82 + R() * 0.36), tenue ? 0 : px * 9);
+    const px = this.px * (this.stage.r.getPixelRatio?.() || 1), t = BOCA.t[W.f], tenue = R() < W.ap, k = tenue ? 0.35 + R() * 0.3 : 0.8 + R() * 0.45, suave = this.stage.softFlash ? 0.45 : 1, L = Math.max(W.L * (tenue ? 0.6 : 0.82 + R() * 0.36), tenue ? 0 : px * 9);
     if (this.fl.length < 90) this.fl.push({ x, y, z, dx, dy, dz, L, t, v: R() * t.v | 0, k: k * suave * (W.br || 1), g: W.br ? 0.06 : Math.min(1, W.humo) * 0.22, s: R() < 0.5 ? -1 : 1, e: 0, n: 0, T: W.T || 0.05 });
     if (W.lados) for (const s of [-1, 1]) { const f = BOCA.t.pesada; this.fl.push({ x, y, z, dx: -dz * s * 0.93 - dx * 0.36, dy: 0, dz: dx * s * 0.93 - dz * 0.36, L: W.lados, t: f, v: R() * f.v | 0, k: k * suave * 0.6, g: 0.15, s, e: 0, n: 0, T: 0.09 }); }
     if (W.luz && !tenue) this.luces.push({ x: x + dx * 0.6, z: z + dz * 0.6, r: W.luz * (0.85 + R() * 0.4), k: suave * (0.7 + R() * 0.7), t: W.T ? 0.13 : 0.045, T: W.T ? 0.13 : 0.045 });
@@ -139,7 +141,7 @@ export class Disparos {
     for (let i = 0; i < (this.bajo ? 0 : 12); i++) { const v = 14 + R() * 20, l = (R() - 0.5) * 9; this.mota(x, y, z, dx * v - dz * l, R() * 5, dz * v + dx * l, { c: [1, 0.55, 0.18], e: 6, w: 0.07, l: 0.03, est: 1, life: 0.2 + R() * 0.35, g: 9 }); } return b;
   }
   update(dt) {
-    if (dt <= 0) return; const px = 2 * this.stage.zoom / (this.stage.r.domElement.height || 900); let n = 0; { const C = this.cola; for (const c of C) { c.t -= dt; if (c.t <= 0) c.casq ? this.son?.('casq', c.x, c.z) : this.impacto(c.da, c.x, c.y, c.z, c.dx, c.dy, c.dz, c.W, c.T); else C[n++] = c; } C.length = n; }
+    if (dt <= 0) return; const px = this.px; let n = 0; { const C = this.cola; for (const c of C) { c.t -= dt; if (c.t <= 0) c.casq ? this.son?.('casq', c.x, c.z) : this.impacto(c.da, c.x, c.y, c.z, c.dx, c.dy, c.dz, c.W, c.T); else C[n++] = c; } C.length = n; }
     n = 0; for (const l of this.luces) { if (l.v) l.t -= dt; l.v = 1; if (l.t > 0) this.luces[n++] = l; } this.luces.length = n;
     // fogonazos: el primer fotograma siempre sale entero, por lento que vaya el ordenador
     n = 0; { const [P, D, C] = this.F.a, L = this.fl; for (const f of L) { if (f.n++) f.e += dt; if (f.e >= f.T) continue; L[n] = f; const u = f.e / f.T * (f.t.n - 0.001) | 0, i = n++ * 4, k = f.n === 1 || f.t.n > 2 ? 1 : 1 - f.e / f.T * 0.5; P[i] = f.x; P[i + 1] = f.y; P[i + 2] = f.z; P[i + 3] = f.L; D[i] = f.dx; D[i + 1] = f.dy; D[i + 2] = f.dz; D[i + 3] = f.t.i + f.v * f.t.n + u; C[i] = f.k * k; C[i + 1] = f.g; C[i + 2] = f.s; C[i + 3] = f.t.x0; } L.length = n; this.F.fin(n); }

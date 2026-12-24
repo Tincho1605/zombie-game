@@ -5,7 +5,7 @@ export const DAY = 300, DUSK = 165, DAWN = 272, POST_H = 2.12;
 const BOCA = [1, 0.74, 0.40], FLARE = [1.05, 0.86, 0.6], WARM = [1, 0.8, 0.52], COLD = [0.86, 0.94, 1.05], FIRE = [1, 0.5, 0.18], RED = [1, 0.16, 0.08], CYAN = [0.45, 0.95, 1];
 export const Night = {
   /** Reloj del día: en Supervivencia el día es más largo y se acelera al dormir. */
-  get reloj() { const V = this.vida; return V ? (this.t + V.off) * DAY / V.dia : this.t; },
+  get reloj() { const V = this.vida; if (this.peli) return this.horaPeli + (this.t % 200) * 0.02; return V ? (this.t + V.off) * DAY / V.dia : this.t; },
   get dayN() { return Math.floor(this.reloj / DAY) + 1; },
   get night() { const p = this.reloj % DAY; return ss(DUSK, DUSK + 22, p) * (1 - ss(DAWN, DAWN + 24, p)); },
   stepNight() { const p = this.reloj % DAY, dark = p >= DUSK && p < DAWN + 8; this.nk = this.night; if (this.dark === undefined) this.dark = dark; if (dark !== this.dark) { this.dark = dark; if (this.phase === 'war') this.emit(dark ? 'dusk' : 'dawn', this.dayN); } },

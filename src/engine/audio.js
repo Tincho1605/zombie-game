@@ -90,13 +90,14 @@ export class Sound {
   crowd(v) { if (this.loops?.horde) this.loops.horde.gain.setTargetAtTime(v * 0.42, this.c.currentTime, 0.7); }
   level(a, b) { if (!this.loops) return; const t = this.c.currentTime; this.loops.m_calm?.gain.setTargetAtTime(a, t, 1.2); this.loops.m_battle?.gain.setTargetAtTime(b, t, 1); this.loops.wind?.gain.setTargetAtTime(0.35, t, 1); }
   mood(g, dt) { this.mt = (this.mt || 0) - dt; if (this.mt > 0) return; this.mt = 0.6; if (this.eco && this.s) { const E = ECO[biomeAt(this.s.target.x, this.s.target.z)] || ECO.valle; this.eco.forEach((e, i) => e.o.gain.setTargetAtTime(E[i], this.c.currentTime, 0.6)); } const d = Math.max(g.danger, g.phase === 'tide' ? 0.9 : 0); this.level(0.75 * (1 - d * 0.7), Math.min(0.85, d * 1.5)); if (this.s) { const T = this.s.target, R = this.s.zoom * 1.5 + 8; let n = 0; for (const q of g.zeds) { const k = Math.hypot(q.x - T.x, q.z - T.z); if (k < R) n += 1 - k / R; } this.crowd(Math.min(1, (n / 28) ** 0.7)); } if (this.lp) this.lp.frequency.setTargetAtTime(g.scale < 0.6 ? 700 : 20000, this.c.currentTime, g.scale < 0.6 ? 0.05 : 0.5); }
-  at(s) { this.s = s; }
+  /** Desde dónde se oye: el centro de la vista o, con la cámara libre, la propia cámara. */
+  at(s) { const o = this.s ||= { target: { x: 0, z: 0 }, zoom: 20, aspect: 1.78, rx: Math.SQRT1_2, rz: -Math.SQRT1_2 }, q = s.oido || s.target; o.target.x = q.x; o.target.z = q.z; o.zoom = s.per ? 15 : Math.min(95, s.zoom); o.aspect = s.aspect; if (s.per) { const e = s.pc.matrixWorld.elements; o.rx = e[0]; o.rz = e[2]; } else { o.rx = Math.SQRT1_2; o.rz = -Math.SQRT1_2; } }
   /** Toma al azar sin repetir la anterior. */
   toma(k, n) { let i = Math.random() * n | 0; if (n > 1 && i === this.suena['#' + k]) i = (i + 1) % n; this.suena['#' + k] = i; return this.b[i ? k + (i + 1) : k]; }
   /** Un disparo: capa de cerca, capa de lejos y eco del sitio, según lo lejos que esté de quien mira. */
   tiro(n, x, z, o = {}) {
     const c = this.c, T = TIRO[n]; if (!c || this.muted || c.state !== 'running') return; const t = c.currentTime; if (t - (this.last[n] || -9) < T.gap) return;
-    const S = this.s, zoom = S?.zoom || 20; let d = 0, pan = 0; if (x !== undefined && S) { d = Math.hypot(x - S.target.x, z - S.target.z); pan = Math.max(-0.85, Math.min(0.85, ((x - S.target.x) - (z - S.target.z)) / 1.41 / (zoom * S.aspect) * 0.8)); }
+    const S = this.s, zoom = S?.zoom || 20; let d = 0, pan = 0; if (x !== undefined && S) { d = Math.hypot(x - S.target.x, z - S.target.z); pan = Math.max(-0.85, Math.min(0.85, ((x - S.target.x) * S.rx + (z - S.target.z) * S.rz) / (zoom * S.aspect) * 0.8)); }
     const R = zoom * (T.far || o.far ? 6 : 3.2) + 46, D = Math.hypot(d, zoom), g = T.g * (o.v ?? 1) * Math.max(T.far || o.far ? 0.2 : 0, 1 - d / R) ** 1.5 * (1.15 - zoom / 130); if (g < 0.01) return;
     // si hay demasiado ruido a la vez se callan los más flojos y los más viejos del mismo tipo
     const L = this.suena[n] ||= []; while (L.length && L[0].fin < t) L.shift(); if (this.voices > 80 || (this.voices > 60 && g < 0.2)) return; while (L.length > 9) L.shift().a.gain.setTargetAtTime(0, t, 0.03); for (const v of L) if (!v.baja && v.ini < t) { v.baja = 1; v.a.gain.setTargetAtTime(v.g * 0.22, t, 0.035); } this.last[n] = t; // el disparo nuevo se abre sitio en la cola de los anteriores
@@ -108,7 +109,7 @@ export class Sound {
   play(n, x, z, o = {}) {
     if (TIRO[n]) return this.tiro(n, x, z, o);
     const c = this.c, v = VAR[n] ? 1 + Math.floor(Math.random() * VAR[n]) : 1, b = (v > 1 && this.b[n + v]) || this.b[n]; if (!c || !b || this.muted || c.state !== 'running') return; const t = c.currentTime; if (t - (this.last[n] || -9) < (GAP[n] || 0.03) || this.voices > 42) return; let g = (GAIN[n] ?? 0.5) * (o.v ?? 1), pan = 0;
-    if (x !== undefined && this.s) { const T = this.s.target, d = Math.hypot(x - T.x, z - T.z), R = this.s.zoom * (o.far ? 6 : 2.4) + 22; g *= Math.max(o.far ? 0.25 : 0, 1 - d / R) ** 1.4 * (1.15 - this.s.zoom / 130); pan = Math.max(-0.8, Math.min(0.8, ((x - T.x) - (z - T.z)) / 1.41 / (this.s.zoom * this.s.aspect) * 0.8)); } if (g < 0.012) return;
+    if (x !== undefined && this.s) { const T = this.s.target, d = Math.hypot(x - T.x, z - T.z), R = this.s.zoom * (o.far ? 6 : 2.4) + 22; g *= Math.max(o.far ? 0.25 : 0, 1 - d / R) ** 1.4 * (1.15 - this.s.zoom / 130); pan = Math.max(-0.8, Math.min(0.8, ((x - T.x) * this.s.rx + (z - T.z) * this.s.rz) / (this.s.zoom * this.s.aspect) * 0.8)); } if (g < 0.012) return;
     const big = BIG[n], late = o.now || !(o.far || big) || x === undefined || !this.s ? 0 : Math.hypot(x - this.s.target.x, z - this.s.target.z, this.s.zoom * 3.6) / 343; // el sonido tarda en llegar
     this.last[n] = t; const s = c.createBufferSource(), a = c.createGain(); s.buffer = b; s.playbackRate.value = x === undefined ? 1 : 0.92 + Math.random() * 0.16; a.gain.value = g; s.connect(a); if (pan && c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = pan; a.connect(p).connect(big || o.now ? this.hit : this.fx); } else a.connect(big || o.now ? this.hit : this.fx); this.voices++; s.onended = () => { this.voices--; }; s.start(t + Math.min(2.4, late));
   }

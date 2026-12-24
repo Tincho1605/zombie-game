@@ -29,7 +29,7 @@ export class RapidaUI {
 export const ModoRapido = {
   playRapida() {
     const s = this.save.rap ||= { nivel: 1, ayuda: 0, mejor: 0, ganadas: 0 }, g = this.open({ modo: 'rapida', diff: 'normal', perks: {} }), st = this.stage; this.rui ||= new RapidaUI(this); document.body.className = 'ingame rapida'; this.rui.el.hidden = false; this.rui._n = null; for (const b of Object.values(this.rui.b)) b.classList.remove('nuevo');
-    rapida(g, { nivel: s.nivel, ayuda: s.ayuda }); this.radio.bind(g); this.wireRapida(g); this.fired = true; this.fallback = 1e9; this.cine = []; this.state = 'play'; this.lw = 0; this.primero = false; st.minZoom = 18; st.maxZoom = 54; st.cerco = [HQ.x - 72, HQ.z - 72, HQ.x + 46, HQ.z + 46]; st.zoom = 54; st.zoomGoal = 38; st.look(HQ.x - 13, HQ.z - 13, true); this.view(true);
+    rapida(g, { nivel: s.nivel, ayuda: s.ayuda }); this.radio.bind(g); this.wireRapida(g); this.fired = true; this.fallback = 1e9; this.cine = []; this.state = 'play'; this.lw = 0; this.primero = false; st.minZoom = 4; st.maxZoom = 90; st.cerco = [HQ.x - 72, HQ.z - 72, HQ.x + 46, HQ.z + 46]; st.zoom = 54; st.zoomGoal = 38; st.look(HQ.x - 13, HQ.z - 13, true); this.view(true);
     this.ctl.enabled = true; this.ctl.artyMove = false; this.tut = s.guia ? null : new Guia(this, 'rapida'); if (s.nivel > 1) this.hud.banner(`NIVEL ${s.nivel}`, '', '', 2400); this.audio.music('calm'); return g;
   },
   wireRapida(g) {

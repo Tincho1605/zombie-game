@@ -35,3 +35,4 @@ export const MOOD = {
   selva: { sun: [1, 0.96, 0.80, 3.3], sky: [0.66, 0.84, 0.78, 2.1], snow: 0, rain: 0.8, mist: 0.10 }, valle: { sun: [1, 0.94, 0.82, 3.9], sky: [0.72, 0.82, 0.94, 2.2], snow: 0, rain: 0, mist: 0 },
   ciudad: { sun: [1, 0.93, 0.84, 3.5], sky: [0.70, 0.77, 0.90, 2.3], snow: 0, rain: 0, mist: 0.05 }, bajo: { sun: [1, 0.85, 0.6, 0.02], sky: [0.95, 0.82, 0.68, 0.95], snow: 0, rain: 0, mist: 0.02 },
 };
+for (const k in MOOD) MOOD[k].cielo = k;
