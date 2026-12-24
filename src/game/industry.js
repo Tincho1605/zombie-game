@@ -52,11 +52,11 @@ export const Industry = {
   get idle() { return Math.max(0, this.people - this.crewed - this.sci); },
   has2(c) { return Object.entries(c).every(([k, v]) => this.mats[k] >= v); },
   pay(c) { for (const k in c) this.mats[k] -= c[k]; },
-  setSci(n) { this.sci = Math.max(0, Math.min(10, this.sci + this.idle, n)); this.sfx('tick'); },
+  setSci(n) { this.sci = Math.max(0, Math.min(10, this.sci + this.idle, n)); },
   mineCost(d) { return Math.round(MINE_COST * (d.bio === 'valle' ? 0.6 : 1)); },
   canMine(d) { return d.state !== 'free' ? 'Ya hay mineros en camino o trabajando' : !this.explored(d.x, d.z) ? 'Explora antes esa zona' : d.rare && !this.tech.profunda ? 'Investiga antes la Perforación profunda' : this.idle < (this.cero ? 1 : CREW) ? (this.cero ? 'No queda nadie libre: trae más gente' : `Faltan manos: hacen falta ${CREW} supervivientes libres`) : this.supply < this.mineCost(d) ? 'Faltan suministros' : null; },
   sendMiners(d) {
-    const no = this.canMine(d); if (no) return this.emit('deny', no), false; this.supply -= this.mineCost(d); this.crew(d); d.state = 'go'; d.p = 0; this.sfx('order'); this.emit('miners', d); return true;
+    const no = this.canMine(d); if (no) return this.emit('deny', no), false; this.supply -= this.mineCost(d); this.crew(d); d.state = 'go'; d.p = 0; this.emit('miners', d); return true;
   },
   crew(d) { const n = Math.min(CREW, Math.max(1, this.idle)), s = this.squad('miner', BASE.shelter.x - 4 + rnd() * 8, BASE.shelter.z + 8, 0); while (s.members.length > n) s.members.pop(); this.stats.built--; s.dep = d; d.crew = s; this.sendTo(s, d.x + 5.5, d.z + 5.5); return s; },
   sendTo(s, x, z) { s.path = this.nav.path(s.x, s.z, x, z, s.veh); s.state = 'move'; },
@@ -116,22 +116,22 @@ export const Industry = {
   labSpeed() { return this.map.lab.broken || this.phase === 'intro' ? 0 : (0.3 + this.sci * 0.2) * (this.has('central') ? 1.25 : 1); },
   stepLab(dt) {
     const v = this.labSpeed(); if (!v) return; if (!this.job) this.job = this.nextJob(); const J = this.job;
-    if (J && (J.t += dt * v) >= J.max) { this.job = null; if (J.k in KITS) { this.kits[J.k]++; this.total.kits++; this.emit('kit', J.k); } else this.raise(J.i); this.sfx('ready', BASE.lab.x, BASE.lab.z); }
-    const S = this.study; if (S && (S.p += dt * this.sci * 0.3) >= S.pts) { this.study = null; this.tech[S.id] = 1; if (S.id === 'guardas') for (const d of this.deps) if (d.state === 'on') { d.b.maxHp *= 2; d.b.hp *= 2; this.guard(d); } this.sfx('level'); this.emit('tech', TECHS.find((t) => t.id === S.id)); }
+    if (J && (J.t += dt * v) >= J.max) { this.job = null; if (J.k in KITS) { this.kits[J.k]++; this.total.kits++; this.emit('kit', J.k); } else this.raise(J.i); }
+    const S = this.study; if (S && (S.p += dt * this.sci * 0.3) >= S.pts) { this.study = null; this.tech[S.id] = 1; if (S.id === 'guardas') for (const d of this.deps) if (d.state === 'on') { d.b.maxHp *= 2; d.b.hp *= 2; this.guard(d); } this.emit('tech', TECHS.find((t) => t.id === S.id)); }
     if ((J || S) && rnd() < dt * 3 && this.ve(BASE.lab.x, BASE.lab.z, 1.2)) this.fx.puff(BASE.lab.x + 1.2, 7, BASE.lab.z - 1.8, { r: 0.4, g: 0.95, b: 1, al: 0.8, s0: 0.5, s1: 1.8, life: 0.25 });
   },
   nextJob() {
     const p = this.want[0]; if (p !== undefined && this.has2(PIECES[p].cost)) { this.want.shift(); this.pay(PIECES[p].cost); return { k: 'pieza', i: p, t: 0, max: 55 }; }
     const o = ['mk3', 'plate', 'mk2', 'vest'].filter((k) => this.make[k] && this.kits[k] < 3 && (!KITS[k].tech || this.tech[KITS[k].tech]) && this.has2(KITS[k].cost) && (p === undefined || !Object.keys(KITS[k].cost).some((m) => m in PIECES[p].cost))).sort((a, b) => this.kits[a] - this.kits[b])[0]; if (!o) return null; this.pay(KITS[o].cost); return { k: o, t: 0, max: KITS[o].time };
   },
-  research(id) { const t = TECHS.find((q) => q.id === id); if (this.tech[id]) return false; if (this.study) return this.emit('deny', 'El laboratorio ya está investigando'), false; if (t.need && !this.tech[t.need]) return this.emit('deny', `Investiga antes: ${TECHS.find((q) => q.id === t.need).name}`), false; if (!this.sci) return this.emit('deny', 'Asigna científicos al laboratorio'), false; if (!this.has2(t.cost)) return this.emit('deny', 'Faltan materiales'), false; this.pay(t.cost); this.study = { id, p: 0, pts: t.pts }; this.sfx('card'); return true; },
+  research(id) { const t = TECHS.find((q) => q.id === id); if (this.tech[id]) return false; if (this.study) return this.emit('deny', 'El laboratorio ya está investigando'), false; if (t.need && !this.tech[t.need]) return this.emit('deny', `Investiga antes: ${TECHS.find((q) => q.id === t.need).name}`), false; if (!this.sci) return this.emit('deny', 'Asigna científicos al laboratorio'), false; if (!this.has2(t.cost)) return this.emit('deny', 'Faltan materiales'), false; this.pay(t.cost); this.study = { id, p: 0, pts: t.pts }; return true; },
   /** Reparte equipo a la tropa que pasa por la base, una avanzada o recién salida del cuartel. */
   equip(s) {
-    if (!(hyp(s.x - HQ.x, s.z - HQ.z) < 48 || this.sectors.some((q) => q.fwd && q.own && hyp(s.x - q.x, s.z - q.z) < 26))) return; const K = this.kits, G = s.gear ||= { w: 0, v: 0 }, give = (k, f, v) => { K[k]--; G[f] = v; this.emit('float', s.x, s.z, KITS[k].name.toUpperCase(), '#8ff0ff'); this.emit('equip', s, k); this.sfx('rank', s.x, s.z, { v: 0.6 }); };
+    if (!(hyp(s.x - HQ.x, s.z - HQ.z) < 48 || this.sectors.some((q) => q.fwd && q.own && hyp(s.x - q.x, s.z - q.z) < 26))) return; const K = this.kits, G = s.gear ||= { w: 0, v: 0 }, give = (k, f, v) => { K[k]--; G[f] = v; this.emit('float', s.x, s.z, KITS[k].name.toUpperCase(), '#8ff0ff'); this.emit('equip', s, k); };
     if (s.veh) { if (!G.v && K.plate > 0) give('plate', 'v', 1); return; } if (GUNS.includes(s.type)) { if (G.w < 2 && K.mk3 > 0) give('mk3', 'w', 2); else if (!G.w && K.mk2 > 0) give('mk2', 'w', 1); } if (!G.v && K.vest > 0) give('vest', 'v', 1);
   },
   // ---------- supervivientes ----------
-  rescue(h) { h.found = true; for (let i = 0; i < 2; i++) { const n = i ? h.n >> 1 : h.n - (h.n >> 1), s = this.squad(i ? 'civ2' : 'civ', h.x + i * 2 - 1, h.z); while (s.members.length > n) s.members.pop(); s.home = true; this.stats.built--; this.sendTo(s, BASE.shelter.x - 4 + i * 6, BASE.shelter.z + 8); } this.addXp(10); this.sfx('capture', h.x, h.z); this.emit('rescue', h); },
+  rescue(h) { h.found = true; for (let i = 0; i < 2; i++) { const n = i ? h.n >> 1 : h.n - (h.n >> 1), s = this.squad(i ? 'civ2' : 'civ', h.x + i * 2 - 1, h.z); while (s.members.length > n) s.members.pop(); s.home = true; this.stats.built--; this.sendTo(s, BASE.shelter.x - 4 + i * 6, BASE.shelter.z + 8); } this.addXp(10); this.emit('rescue', h); },
   stepCivil(s, dt) {
     s.hurt = Math.max(0, s.hurt - dt); s.targets = []; const lag = s.members.reduce((a, m) => Math.max(a, hyp(m.x - s.x, m.z - s.z)), 0), mv = this.stepMove(s, dt, s.d.speed * (lag > 6 ? 0.4 : 1)); if (s.want !== undefined) s.yaw = turn(s.yaw, s.want, dt * 6); const W = s.work;
     for (const m of s.members) {
@@ -159,7 +159,7 @@ export const Industry = {
   gearDmg(s) { return [1, 1.4, 2.1][s.gear?.w || 0]; },
   gearHurt(s) { return (s.gear?.v ? (s.veh ? 0.6 : 0.62) : 1) * (s.bio === 'selva' && !s.veh ? 0.75 : 1); },
   /** Base avanzada tuya más cercana a un punto, o el cuartel general. */
-  setRally(x, z) { const L = [{ x: HQ.x, z: HQ.z, name: 'la base' }, ...this.sectors.filter((s) => s.fwd && s.own)], b = L.reduce((p, q) => (hyp(p.x - x, p.z - z) < hyp(q.x - x, q.z - z) ? p : q)); this.rally = b.fwd ? b : null; this.sfx('order'); this.emit('toast', `Los reclutas saldrán en ${b.name}`, 'good'); return this.rally; },
+  setRally(x, z) { const L = [{ x: HQ.x, z: HQ.z, name: 'la base' }, ...this.sectors.filter((s) => s.fwd && s.own)], b = L.reduce((p, q) => (hyp(p.x - x, p.z - z) < hyp(q.x - x, q.z - z) ? p : q)); this.rally = b.fwd ? b : null; this.emit('toast', `Los reclutas saldrán en ${b.name}`, 'good'); return this.rally; },
   // ---------- muralla ----------
   wallPlan(a, b) { const h = Math.abs(b.x - a.x) >= Math.abs(b.z - a.z), n = Math.min(24, Math.max(1, Math.round((h ? Math.abs(b.x - a.x) : Math.abs(b.z - a.z)) / 4))), sg = Math.sign(h ? b.x - a.x : b.z - a.z) || 1, x0 = Math.round(a.x / 2) * 2, z0 = Math.round(a.z / 2) * 2; return Array.from({ length: n }, (_, i) => { const x = h ? x0 + sg * (i * 4 + 2) : x0, z = h ? z0 : z0 + sg * (i * 4 + 2); return { x, z, ry: h ? 0 : Math.PI / 2, ok: this.canPlace(x, z) && !this.nav.isBlocked(x + (h ? 1.5 : 0), z + (h ? 0 : 1.5)) }; }); },
   buildWall(a, b) { const L = this.wallPlan(a, b).filter((q) => q.ok); if (!L.length) return this.emit('deny', 'Solo cerca de tu base, una mina o un sector tuyo'), false; const n = Math.min(L.length, this.mats.acero); if (!n) return this.emit('deny', 'Cada tramo de muralla cuesta 1 de acero'), false; if (this.map.walls.length + n > 1990) return false; for (const q of L.slice(0, n)) { this.mats.acero--; this.map.wall(q.x, q.z, q.ry, true); this.fx.dust(q.x, q.z, 3, 1); } this.sfx('build', a.x, a.z); this.emit('walls', n); return true; },
@@ -172,7 +172,7 @@ export const Industry = {
     if (s === 2) return { i: 3, title: 'Construye el cohete Aurora', lines: PIECES.map((p, i) => [p.name, ['Pendiente', 'Encargada', 'Montada'][this.pieces[i]], this.pieces[i] > 1]) }; return { i: 4, title: 'Lanza el Aurora', lines: [['El cohete está listo', 'Pulsa N', false]] };
   },
   canPiece(i) { const p = PIECES[i]; return !this.tiene('plataforma') ? 'Construye antes la plataforma Aurora' : this.pieces[i] ? 'Ya está encargada' : !this.samples[p.bio] ? `Falta la muestra del nido madre: ${BIOMES[p.bio].name}` : !this.has2(p.cost) ? 'Faltan materiales' : null; },
-  orderPiece(i) { const no = this.canPiece(i); if (no) return this.emit('deny', no), false; this.pieces[i] = 1; this.want.push(i); this.sfx('card'); return true; },
+  orderPiece(i) { const no = this.canPiece(i); if (no) return this.emit('deny', no), false; this.pieces[i] = 1; this.want.push(i); return true; },
   raise(i, quiet) { this.pieces[i] = 2; const m = mesh('aurora_' + (i + 1)); m.position.set(BASE.pad.x, 0, BASE.pad.z); this.scene.add(m); this.rocketM[i] = m; if (quiet) return; this.fx.dust(BASE.pad.x, BASE.pad.z, 16, 4); this.sfx('build', BASE.pad.x, BASE.pad.z); this.emit('piece', i, this.pieces.filter((p) => p > 1).length); },
   launch() { if (this.phase === 'tide' || this.fly) return false; if (this.pieces.some((p) => p < 2)) return this.emit('deny', 'Faltan piezas del cohete'), false; const b = this.map.pad; b.ind = true; b.broken = false; b.hp = b.maxHp = 13000; if (!this.sites.includes(b)) this.sites.push(b); this.startTide(); return true; },
   stepAurora(dt) {

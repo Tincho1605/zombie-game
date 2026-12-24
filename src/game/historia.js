@@ -38,7 +38,7 @@ export const Historia = {
   /** Arranca el primer objetivo cuando acaba la entrada. */
   goMission() { this.nextObjective(); },
   nextObjective() {
-    const M = this.mission; if (M.cur) { M.done.push(M.cur.text); this.sfx('capture', undefined, undefined, { v: 0.6 }); for (const l of M.cur.end || []) this.talk(...l); this.addXp?.(0); } M.i++; const o = M.cur = M.objs[M.i] || null; if (!o) return this.endMission(true); o.start?.(this); if (o.at) this.reveal(o.at.x, o.at.z, 34); this.emit('objective', o, M.i, M.objs.length); for (const l of o.say || []) this.talk(...l); for (const f of o.spawn || []) f(this);
+    const M = this.mission; if (M.cur) { M.done.push(M.cur.text); for (const l of M.cur.end || []) this.talk(...l); this.addXp?.(0); } M.i++; const o = M.cur = M.objs[M.i] || null; if (!o) return this.endMission(true); o.start?.(this); if (o.at) this.reveal(o.at.x, o.at.z, 34); this.emit('objective', o, M.i, M.objs.length); for (const l of o.say || []) this.talk(...l); for (const f of o.spawn || []) f(this);
   },
   talk(who, text, wait = 0) { this.after(0.1 + wait, () => { if (!this.over) this.emit('talk', who, text); }); },
   endMission(win, why = '') { const M = this.mission; if (M.over) return; M.over = true; M.win = win; M.why = why; const lost = this.stats.lost - M.k0, S = M.def.stars; M.lost = lost; M.stars = win ? 1 + (lost <= Math.max(1, Math.round(M.n0 * S[0])) ? 1 : 0) + (M.t <= S[1] ? 1 : 0) : 0; if (win) for (const l of M.def.outro || []) this.emit('talk', ...l); this.over = win ? 'win' : 'lose'; this.medals = win ? M.stars * 2 : 0; this.sfx(win ? 'win' : 'lose'); this.after(win ? 5 : 3, () => this.emit('end', win)); },

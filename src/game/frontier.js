@@ -25,7 +25,7 @@ export const Frontier = {
   // ---------- reservas ----------
   stepStock(dt) {
     if (this.phase === 'intro' || this.mission) return; const farm = this.sectors.find((s) => s.id === 'granja')?.own; this.stock = Math.max(0, this.stock - STOCK.drain * (farm ? STOCK.farm : 1) * (this.hechas.some((o) => o.id === 'cisterna' && !o.b.broken) ? 0.72 : 1) * dt); this.convoyCd = Math.max(0, this.convoyCd - dt);
-    if (this.stock <= 0 && !this.short) { this.short = true; this.emit('shortage', true); this.sfx('warn'); } else if (this.stock > 0 && this.short) { this.short = false; this.emit('shortage', false); }
+    if (this.stock <= 0 && !this.short) { this.short = true; this.emit('shortage', true); } else if (this.stock > 0 && this.short) { this.short = false; this.emit('shortage', false); }
     if (!this.convoy && this.stock < STOCK.low && this.convoyCd <= 0 && this.phase === 'war') this.sendConvoy(true);
   },
   callConvoy() { if (this.phase === 'intro') return this.emit('deny', 'Primero, el misil'), false; if (this.convoy) return this.emit('deny', 'Ya hay un convoy en camino'), false; if (this.convoyCd > 0) return this.emit('deny', `El cuartel prepara otro: ${Math.ceil(this.convoyCd)} s`), false; if (this.stock > 85) return this.emit('deny', 'Los almacenes están llenos'), false; this.sendConvoy(false); return true; },
@@ -54,7 +54,7 @@ export const Frontier = {
     if (C.over && !C.cars.some((s) => s.alive)) this.convoy = null;
   },
   convoyLoss(s) { for (let i = 0; i < 2; i++) this.dropCrate(s.x + rnd() * 6 - 3, s.z + rnd() * 6 - 3); this.emit('truckLost', s); },
-  convoyHit(s) { const C = s.convoy; if (!C || C.hit || s.done) return; C.hit = true; this.lastAlert = { x: s.x, z: s.z }; this.emit('convoyHit', C, s); this.sfx('warn'); },
+  convoyHit(s) { const C = s.convoy; if (!C || C.hit || s.done) return; C.hit = true; this.lastAlert = { x: s.x, z: s.z }; this.emit('convoyHit', C, s); },
   // ---------- bandidos ----------
   bandit(type, x, z, band) {
     const d = BANDITS[type], h = 0.95 + rnd() * 0.1, t = 0.8 + rnd() * 0.45; const q = { type, d, x, z, y: 0, yaw: rnd() * TAU, hp: d.hp * this.diff.hp * (1 + this.wave * 0.04), sp: d.speed * (0.92 + rnd() * 0.16), hunt: false, cd: rnd() * 1.5, think: rnd() * 0.4, dx: 0, dz: 0, tgt: null, fl: 0, burn: 0, rage: 0, s: h * 1.42, r: t, g: t, b: t, dead: false, kx: 0, kz: 0, band, i: band.n++, fire: 0, wall: null };
@@ -96,7 +96,7 @@ export const Frontier = {
       if (c.cd <= 0) { c.cd = 24; if (!ours && c.band.men.length < 8 * this.diff.horde ** 0.5) { if (!this.bands.includes(c.band)) this.bands.push(c.band); const p = this.nav.free(c.x, c.z + 6, 8); this.bandit(pick(['gun', 'gun', 'mg', 'rpg', 'gun', 'sap']), p[0], p[1], c.band); } }
     }
   },
-  razeCamp(c) { c.alive = false; c.p = 1; this.supply += 260; this.addXp(45); for (let i = 0; i < 4; i++) this.dropCrate(c.x + rnd() * 16 - 8, c.z + rnd() * 16 - 8); for (const b of this.map.buildings) if (b.type === 'shack' && b.alive && hyp(b.x - c.x, b.z - c.z) < 24) this.after(rnd() * 1.6, () => { this.fx.medium(b.x, b.z, 0.9); this.fx.burn(b.x, b.z, 45, 2, 1); this.sfx('boom', b.x, b.z); this.damageBuilding(b, 1e5); }); this.sfx('capture'); this.emit('camp', c, this.camps.filter((q) => q.alive).length); },
+  razeCamp(c) { c.alive = false; c.p = 1; this.supply += 260; this.addXp(45); for (let i = 0; i < 4; i++) this.dropCrate(c.x + rnd() * 16 - 8, c.z + rnd() * 16 - 8); for (const b of this.map.buildings) if (b.type === 'shack' && b.alive && hyp(b.x - c.x, b.z - c.z) < 24) this.after(rnd() * 1.6, () => { this.fx.medium(b.x, b.z, 0.9); this.fx.burn(b.x, b.z, 45, 2, 1); this.sfx('boom', b.x, b.z); this.damageBuilding(b, 1e5); }); this.emit('camp', c, this.camps.filter((q) => q.alive).length); },
   banditShot(q, T, x, y, z, w) {
     const m = T.s && !T.s.veh ? pick(T.s.members.filter((o) => o.st !== 'down' || rnd() < 0.15)) || T.s.members[0] : null, tx = m ? m.x : T.s ? T.s.x : T.o ? T.o.x : HQ.x + rnd() * 10 - 5, tz = m ? m.z : T.s ? T.s.z : T.o ? T.o.z : HQ.z + rnd() * 8 - 4, hit = rnd() < ((q.d.veh ? 0.62 : q.d.snipe ? 1.05 : 0.72) - hyp(tx - x, tz - z) / 120) * (1 - (m?.cov || 0) * 0.6) * (1 - (q.sup || 0) * 0.55) * (this.smokes.length && this.smoked(x, z, tx, tz) ? 0.2 : 1), a = Math.atan2(tx - x, tz - z), g = T.s?.garrison; q.hunt = true; if (T.s) { T.s.shotT = this.t; T.s.sx = q.x; T.s.sz = q.z; if (m) m.sup = Math.min(1, m.sup + (q.d.sup2 || 0.09)); }
     this.fx.tiro(q.d.veh ? 'dshk' : q.d.snipe ? 'svd' : q.d.snd === 'mg' ? 'pkm' : 'ak', { x: x + Math.sin(a) * 1.1, y, z: z + Math.cos(a) * 1.1 }, { x: tx + (hit ? 0 : rnd() * 3 - 1.5), y: hit ? (m ? m.y : T.s?.alt || 0) + 1.3 : 0.1, z: tz + (hit ? 0 : rnd() * 3 - 1.5) }, { quien: q, da: !hit ? 'suelo' : T.hq || g ? 'muro' : T.s?.veh ? 'metal' : 'carne' }); this.sfx(q.d.veh ? 'dshk' : q.d.snipe ? 'svd' : q.d.snd === 'mg' ? 'pkm' : 'ak', x, z, { v: 0.85 }); this.noise(x, z, 24); if (!hit) return;

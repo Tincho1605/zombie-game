@@ -12,7 +12,7 @@ const PHASE = { reunir: 'Reunión', aprox: 'Aproximación', fuego: 'Base de fueg
 export const Mando = {
   initMando() { this.cmd = { on: false, doc: 'eq', buy: true }; this.forces = []; this.mT = 0; this.fN = 1; },
   /** Pone o quita el modo automático a unas escuadras. */
-  setAuto(L, v = !L.every((s) => s.auto)) { L = L.filter((s) => !s.d.npc && !s.d.fixed); if (!L.length) return; for (const s of L) { s.auto = v; s.manT = 0; if (!v) this.release(s); } this.sfx('order', undefined, undefined, { v: 0.5 }); this.emit('auto', v, L); },
+  setAuto(L, v = !L.every((s) => s.auto)) { L = L.filter((s) => !s.d.npc && !s.d.fixed); if (!L.length) return; for (const s of L) { s.auto = v; s.manT = 0; if (!v) this.release(s); } this.emit('auto', v, L); },
   setCmd(on) { if (this.red) { const D = this.cmd.de ||= []; on ??= !D[this.quien]; D[this.quien] = on; this.cmd.on = D.some(Boolean); if (!on) for (const s of this.squads) if (!s.auto && s.due === this.quien) this.release(s); this.sfx(on ? 'capture' : 'order', undefined, undefined, { v: 0.5 }); return this.emit('cmd', on); } on ??= !this.cmd.on; this.cmd.on = on; if (!on) for (const s of this.squads) if (!s.auto) this.release(s); this.sfx(on ? 'capture' : 'order', undefined, undefined, { v: 0.5 }); this.emit('cmd', on); },
   release(s) { if (!s.force) return; s.force.sq = s.force.sq.filter((q) => q !== s); s.force = null; s.duty = ''; s.pace = 1; },
   /** Una orden tuya aparta a la escuadra del plan durante medio minuto. */

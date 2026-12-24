@@ -76,7 +76,7 @@ export const Rapida = {
   /** Se acabó la horda: dinero, tropa y muros como nuevos, y a elegir carta. */
   gana() {
     const R = this.rap, w = this.wave; if (w >= HORDAS) return this.finish(true); const p = 50 + w * 18; this.supply += p; this.repon(); this.hq.hp = Math.min(this.hq.maxHp, this.hq.hp + this.hq.maxHp * 0.12); for (const m of this.map.walls) if (m.alive && m.firm) m.hp = m.maxHp;
-    R.est = 'espera'; R.t = 15; this.elige(); this.sfx('capture'); this.emit('ronda', w, p, TROPA.filter((t) => t.h === w + 1)); this.after(1.3, () => { if (!this.over) this.pending = 1; });
+    R.est = 'espera'; R.t = 15; this.elige(); this.emit('ronda', w, p, TROPA.filter((t) => t.h === w + 1)); this.after(1.3, () => { if (!this.over) this.pending = 1; });
   },
   /** Que venga ya la siguiente: cada segundo que se adelanta se paga. */
   adelanta() { const R = this.rap; if (R.est !== 'espera' || this.over || this.pending) return 0; const p = Math.max(0, Math.floor(R.t) * 3); this.supply += p; R.t = 0; return p; },
@@ -87,7 +87,7 @@ export const Rapida = {
   lleno(t) { return sobra(this, t) <= 0; },
   recruit(t) {
     if (this.over || !this.abierta(t)) return false; if (this.lleno(t)) return this.emit('deny', 'Completo'), false; const c = this.cost(t); if (this.supply < c) return this.emit('deny', 'Falta dinero'), false;
-    this.supply -= c; this.llega(t); this.sfx('ready'); return true;
+    this.supply -= c; this.llega(t); return true;
   },
   /** Una tropa que aparece en la puerta de la base y va sola a su sitio. */
   llega(t, i = 0) {

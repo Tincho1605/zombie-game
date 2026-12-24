@@ -26,7 +26,7 @@ export const Relato = {
   },
   en(id) { return !this.rel.fin && PASOS[this.rel.paso]?.id === id; },
   avanza(j) {
-    const R = this.rel, ant = PASOS[R.paso]; R.paso++; R.t = 0; this.sfx('capture', undefined, undefined, { v: 0.6 }); const P = PASOS[R.paso], di = (w, t, s = 0) => this.after(0.4 + s, () => this.emit('talk', w, t)); this.emit('paso', P, ant);
+    const R = this.rel, ant = PASOS[R.paso]; R.paso++; R.t = 0; const P = PASOS[R.paso], di = (w, t, s = 0) => this.after(0.4 + s, () => this.emit('talk', w, t)); this.emit('paso', P, ant);
     if (P?.id === 'cuaderno') { di(DOC, '…repito, si alguien me oye: soy la doctora Vera Salas, del Hospital Renacer.'); di(DOC, 'Hay un antígeno. No cura a los que ya han caído, pero sí a quien acaban de morder.', 1); di(DOC, 'Dejé el cuaderno con la fórmula en la planta de urgencias. No dejéis que se pierda.', 2); }
     if (P?.id === 'luz') { di(DOC, 'Página 41: «Sin corriente no hay repetidor, y sin repetidor nadie sabrá que esto existe».'); di(DOC, '«La central arranca con gasolina. Dos bidones. Que Dios os coja corriendo».', 1); }
     if (P?.id === 'emisora') { di('', 'Las farolas parpadean y se encienden una a una. La ciudad entera vuelve a verse.'); }

@@ -4,7 +4,8 @@
   await p.adv(0.3); await p.guerra(); await p.waitForFunction(() => Object.keys(app.audio.b).filter((k) => k.startsWith('v_')).length > 0 && app.audio.c.state === 'running', null, { timeout: 20000 }); await p.waitForFunction(() => Object.keys(app.audio.raw).every((k) => app.audio.b[k]), null, { timeout: 30000 }).catch(() => {}); // con la máquina cargada tardan más
   const r = await ev(async () => { return { hay: Object.keys(app.audio.b).filter((k) => k.startsWith('v_')).length, tiene: Object.keys(app.audio.b), raw: Object.keys(app.audio.raw) }; });
   const faltan = r.raw.filter((k) => !r.tiene.includes(k)); ok(`${r.hay} voces y ${r.tiene.length - r.hay} sonidos cargados` + (faltan.length ? ' · faltan ' + faltan.join(' ') : ''), !faltan.length);
-  await ev(() => { window.dicho = []; const f = app.audio.voice.bind(app.audio); app.audio.voice = (n, k) => { const v = f(n, k); if (v) dicho.push(n); return v; }; window.libre = () => { app.audio.hush(); app.radio.last = {}; dicho.length = 0; }; });
+  // sin conversaciones: aquí se miran los avisos sueltos (las charlas tienen su propia prueba, radio.cjs)
+  await ev(() => { app.audio.rd = {}; window.dicho = []; const f = app.audio.voice.bind(app.audio); app.audio.voice = (n, k) => { const v = f(n, k); if (v) dicho.push(n); return v; }; window.libre = () => { app.audio.hush(); app.radio.last = {}; dicho.length = 0; }; });
   const prueba = async (nombre, espera, f) => { await ev(() => libre()); await ev(f); const d = await ev(() => dicho.slice()); ok(`${nombre} → ${d.join(', ') || 'nada'}`, d.some((n) => n.includes(espera))); };
   await p.adv(4.5);
   await prueba('mover', '_go', () => app.game.order([app.game.squads.find((s) => s.type === 'rifle')], 60, 80)); await prueba('guarnecer', '_gar', () => app.game.order([app.game.squads.find((s) => s.type === 'rifle')], 48, 86)); await prueba('seleccionar', '_sel', () => app.ctl.select([app.game.squads.find((s) => s.type === 'rifle')]));

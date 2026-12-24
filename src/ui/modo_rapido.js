@@ -40,7 +40,7 @@ export const ModoRapido = {
   },
   /** Tres cartas con dibujo: se elige una y sigue la partida. */
   cartasRapida() {
-    const g = this.game, C = g.offer(3); this.state = 'cards'; this.ctl.enabled = false; this.audio.play('level'); const m = this.hud.screen(`<div class="r-cartas">${C.map((c, i) => `<button data-i="${i}" style="--i:${i}"><img src="${foto(DIBUJO[c.id] || c.id)}" alt=""><b>${c.v}</b><span>${c.n}</span></button>`).join('')}</div>`), t0 = performance.now(); m.className = 'dim';
+    const g = this.game, C = g.offer(3); this.state = 'cards'; this.ctl.enabled = false; const m = this.hud.screen(`<div class="r-cartas">${C.map((c, i) => `<button data-i="${i}" style="--i:${i}"><img src="${foto(DIBUJO[c.id] || c.id)}" alt=""><b>${c.v}</b><span>${c.n}</span></button>`).join('')}</div>`), t0 = performance.now(); m.className = 'dim';
     const f = (i) => { if (performance.now() - t0 < 350 || !C[i] || this.state !== 'cards') return; removeEventListener('keydown', k); this.hud.screen(''); g.take(C[i]); g.forma(true); this.state = 'play'; this.ctl.enabled = true; }, k = (e) => { if (/^[1-3]$/.test(e.key)) { e.stopPropagation(); f(+e.key - 1); } }; addEventListener('keydown', k); m.onclick = (e) => { const b = e.target.closest('button'); if (b) f(+b.dataset.i); };
   },
   finRapida(g, win) {

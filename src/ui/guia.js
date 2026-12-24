@@ -58,8 +58,8 @@ export class Guia {
   }
   update(dt) {
     const a = this.app, on = a.ctl.enabled && a.state === 'play' && !a.ctl.follow; this.t += dt; let s = this.aviso;
-    if (s) { s.T += dt; if (s.ok?.() || s.T > s.max) s = this.aviso = null; } else if (on) { s = this.sueltos.find((q) => !this.vistos[q.k] && q.si()); if (s) { this.vistos[s.k] = 1; this.aviso = s; s.T = 0; a.audio.play('tick'); } }
-    if (!s) { s = this.steps[this.i]; if (s && (s.ok() || (s.max && this.t > s.max))) { this.i++; this.t = 0; if (s.t) a.audio.play('tick'); s = this.steps[this.i]; } if (!s && !this.hecho) { this.hecho = true; if (this.cual === 'rapida') { a.save.rap.guia = true; this.done = true; } else a.save.tut = true; a.store(); } }
+    if (s) { s.T += dt; if (s.ok?.() || s.T > s.max) s = this.aviso = null; } else if (on) { s = this.sueltos.find((q) => !this.vistos[q.k] && q.si()); if (s) { this.vistos[s.k] = 1; this.aviso = s; s.T = 0; } }
+    if (!s) { s = this.steps[this.i]; if (s && (s.ok() || (s.max && this.t > s.max))) { this.i++; this.t = 0; s = this.steps[this.i]; } if (!s && !this.hecho) { this.hecho = true; if (this.cual === 'rapida') { a.save.rap.guia = true; this.done = true; } else a.save.tut = true; a.store(); } }
     // terminados los pasos, los avisos sueltos siguen atentos un rato y luego se apaga
     if (this.hecho && !this.aviso) { this.fin = (this.fin || 0) + dt; if (this.fin > 420 || this.sueltos.every((q) => this.vistos[q.k])) this.done = true; } const v = on && s?.t ? s : null; this.at = v?.at?.() || null; a.hud.hint(v, v?.el?.());
   }

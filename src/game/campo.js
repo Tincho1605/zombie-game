@@ -49,8 +49,8 @@ export const Campo = {
     const n = o.L.length, f = o.p * n + 1e-6; let mv = false; while (o.k < n && f >= o.k + 1) { this.monta(o.id, o.L[o.k]); o.k++; mv = true; } const u = o.L[o.k]; if (!u) return; o.x = u.x; o.z = u.z; if (!u.ab) { u.ab = true; this.abre(o.id, u); } this.medio(o.id, u, f - o.k);
     if (mv) for (const s of this.squads) for (const m of s.members) if (m.job?.ref === o) { const p = this.tajo(o, m.i + 3); m.job.x = p.x; m.job.z = p.z; m.job.t = 0; }
   },
-  acabaCampo(o) { this.obras = this.obras.filter((q) => q !== o); while (o.k < o.L.length) this.monta(o.id, o.L[o.k++]); this.sfx('ready', o.x, o.z, { v: 0.5 }); this.addXp(2); this.emit('hecha', o); },
-  quitaCampo(o) { const u = o.L[o.k]; if (u?.ab) { if (o.id === 'zanja') this.tapaZanja(this.zan.get(this.nav.i(u.x, u.z))); else if (u.P) { this.quita(u.P); u.P = null; this.boquete(u, o.id === 'nido' ? 4 : 2, 0); } if (u.me) { this.scene.remove(u.me); this.boquete(u, 4, 0); } } this.sfx('tick'); },
+  acabaCampo(o) { this.obras = this.obras.filter((q) => q !== o); while (o.k < o.L.length) this.monta(o.id, o.L[o.k++]); this.addXp(2); this.emit('hecha', o); },
+  quitaCampo(o) { const u = o.L[o.k]; if (u?.ab) { if (o.id === 'zanja') this.tapaZanja(this.zan.get(this.nav.i(u.x, u.z))); else if (u.P) { this.quita(u.P); u.P = null; this.boquete(u, o.id === 'nido' ? 4 : 2, 0); } if (u.me) { this.scene.remove(u.me); this.boquete(u, 4, 0); } } },
   // ---------- montaje ----------
   boquete(u, w, v) { for (let a = -w / 2 + 1; a < w / 2; a += 2) for (let b = -w / 2 + 1; b < w / 2; b += 2) this.ground.hoyo(this.nav.i(u.x + a, u.z + b), v); },
   /** Quita matas y ramas de donde se va a cavar. */

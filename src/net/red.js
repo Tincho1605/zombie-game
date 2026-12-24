@@ -34,7 +34,7 @@ export class Red {
     else if (o.k === 'falta') this.repite(n, o); else if (o.k === 'va') { q.va = o.T; q.lag = Math.max(0, this.T - o.T); } else if (o.k === 'h' && o.id === this.id) { const h = this.huellas.get(o.T); if (h !== undefined && h !== o.h) { this.fallos++; this.descuadre(o.T, n); } }
   }
   hola(n, o) {
-    const usado = new Set(this.lista.map((q) => q.color)); let c = o.color | 0; if (usado.has(c)) c = COLOR_J.findIndex((_, i) => !usado.has(i)); let pid = String(o.pid || '').slice(0, 24) || 'n' + n; if (this.lista.some((q) => q.pid === pid)) pid += '-' + n; this.jug.set(n, { n, nombre: String(o.nombre || 'Jugador').slice(0, 16), color: Math.max(0, c), pid, ficha: o.ficha }); this.c.dentro.add(n); this.avisa(); this.app.audio?.play('tick');
+    const usado = new Set(this.lista.map((q) => q.color)); let c = o.color | 0; if (usado.has(c)) c = COLOR_J.findIndex((_, i) => !usado.has(i)); let pid = String(o.pid || '').slice(0, 24) || 'n' + n; if (this.lista.some((q) => q.pid === pid)) pid += '-' + n; this.jug.set(n, { n, nombre: String(o.nombre || 'Jugador').slice(0, 16), color: Math.max(0, c), pid, ficha: o.ficha }); this.c.dentro.add(n); this.avisa(); 
     if (this.estado !== 'sala') { this.nota(`${this.de(n).nombre} se une a la partida`); this.porEntrar = true; }
   }
   sale(n) { const q = this.de(n); this.c.dentro.delete(n); this.listos.delete(n); if (!q) return; this.jug.delete(n); if (this.estado !== 'sala') this.pend.push([-1, 'saleJug', [n]]); this.avisa(); if (this.estado !== 'sala') this.nota(`${q.nombre} se ha ido`); }

@@ -14,8 +14,8 @@ export const ModoRed = {
   /** ¿Se está jugando ahora mismo en equipo? */
   get enRed() { return !!this.red && this.red.g === this.game && !!this.game; },
   escribe(v = true) { if (!this.enRed || document.body.classList.contains('incine')) v = false; if (this.chIn.hidden === !v) { if (v) this.chIn.focus(); return; } this.chIn.hidden = !v; if (v) { this.chIn.value = ''; this.ctl.keys.clear(); this.vctl.soltar(); setTimeout(() => this.chIn.focus()); } else this.chIn.blur(); },
-  oyeChat(n, t) { const q = this.red?.de(n), L = $('.log', this.chUI), p = document.createElement('p'); p.innerHTML = q ? `<b style="color:${COLOR_J[q.color]}">${esc(q.nombre)}</b> ${esc(t)}` : `<i>${esc(t)}</i>`; L.append(p); while (L.children.length > 7) L.firstChild.remove(); setTimeout(() => p.classList.add('ido'), 12000); this.audio.play('tick'); if (this.red?.estado === 'sala') { (this.red.log ||= []).push(p.innerHTML); this.red.log = this.red.log.slice(-6); this.pintaSala(); } },
-  oyeMarca(n, x, z) { const q = this.red?.de(n); if (!q || !this.enRed) return; this.overlay.arrow(x, z, 7, q.nombre.toUpperCase(), COLOR_J[q.color]); this.overlay.ping(x, z, 'move'); this.audio.play('select', undefined, undefined, { v: 0.5 }); },
+  oyeChat(n, t) { const q = this.red?.de(n), L = $('.log', this.chUI), p = document.createElement('p'); p.innerHTML = q ? `<b style="color:${COLOR_J[q.color]}">${esc(q.nombre)}</b> ${esc(t)}` : `<i>${esc(t)}</i>`; L.append(p); while (L.children.length > 7) L.firstChild.remove(); setTimeout(() => p.classList.add('ido'), 12000); if (this.red?.estado === 'sala') { (this.red.log ||= []).push(p.innerHTML); this.red.log = this.red.log.slice(-6); this.pintaSala(); } },
+  oyeMarca(n, x, z) { const q = this.red?.de(n); if (!q || !this.enRed) return; this.overlay.arrow(x, z, 7, q.nombre.toUpperCase(), COLOR_J[q.color]); this.overlay.ping(x, z, 'move'); },
   // ---------- entrar y salir ----------
   yoRed() { const s = this.save; s.pid ||= Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, '0')).join(''); this.store(); return { nombre: s.nick || fichaDe(s).nombre || 'Jugador', color: s.colorJ | 0, pid: s.pid }; },
   dirSala() { return new URLSearchParams(location.search).get('sala') || this.save.sala || PUBLICA; },
@@ -67,7 +67,7 @@ ${sv ? `<h4>Partida guardada</h4><div class="diffs corto">${D('seguir', false, '
   finRed(t) { const R = this.red, enSala = this.state === 'menu' || !this.game; this.red = null; if (enSala) return this.menuCoop(R?.atras || (() => this.hud.menu()), t); this.escribe(false); this.toMenu(); const m = this.hud.screen(`<div class="panel small"><h2>Fin del cooperativo</h2><p class="dim">${esc(t)}</p><button class="big" data-a="ok">Volver al menú</button></div>`); m.className = 'dim'; m.onclick = (e) => { if (e.target.closest('button')) this.hud.menu(); }; },
   vuelveSala() { const R = this.red; this.red = null; this.toMenu(); this.red = R; this.pintaSala(); },
   // ---------- mejoras en equipo ----------
-  pintaOferta() { this.ofUI.hidden = false; this.ofUI.innerHTML = `${svg('star')}<b>Mejora disponible</b><kbd>0</kbd>`; this.audio.play('level'); },
+  pintaOferta() { this.ofUI.hidden = false; this.ofUI.innerHTML = `${svg('star')}<b>Mejora disponible</b><kbd>0</kbd>`; },
   abreOferta() { const g = this.game, L = g?.ofertas; if (!L || this.state !== 'play') return; this.state = 'cards'; this.ctl.enabled = false; this.ofCierra = this.hud.level(g, L, (c) => { this.ofCierra = null; g.elige(c.id); this.state = 'play'; this.ctl.enabled = true; }); },
   cierraOferta() { this.ofUI.hidden = true; const f = this.ofCierra; if (f) { this.ofCierra = null; f(); if (this.state === 'cards') { this.state = 'play'; this.ctl.enabled = true; } } },
   // ---------- cada fotograma ----------

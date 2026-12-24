@@ -28,7 +28,7 @@ export const Equipo = {
   ausenta(j) { const f = { ...this.fichaVivo(j), x: j.m.x, z: j.m.z }; if (j.auto) this.bajaAuto(j); if (j.dentro) f.d = [j.dentro.c.b.id, j.dentro.f, j.dentro.x, j.dentro.z]; if (j.abre) this.cierraCont(j); this.ausentes[j.pid || j.nombre] = f; j.vivo = false; j.fuera = true; j.s.alive = false; this.squads = this.squads.filter((q) => q !== j.s); this.jug = this.jug.filter((q) => q !== j); },
   vuelveVivo(n, f) { const j = this.llegaVivo(f, f.x, f.z); this.cargaFicha(j, f); this.toma(j, n); if (f.d) this.ponDentro(j, f.d); this.reveal(j.m.x, j.m.z, 40); this.emit('nace', j); return j; },
   // ---------- órdenes de la pantalla ----------
-  postura(L, v) { for (const s of L) s.stance = v; this.sfx('order', undefined, undefined, { v: 0.4 }); this.emit('stance', v, L); },
+  postura(L, v) { for (const s of L) s.stance = v; this.emit('stance', v, L); },
   aTajo(L, o) { for (const s of L) s.tarea = o; },
   doctrina(k) { if (DOCTRINE[k]) this.cmd.doc = k; },
   turnoKit(k) { if (KITS[k]) this.make[k] = !this.make[k]; },

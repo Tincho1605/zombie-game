@@ -14,7 +14,7 @@ export const Logistica = {
   get cuenta() { return !this.mission || !!this.mission.def.base; },
   gasta(s) { if (!CARGA[s.type] || s.d.npc || !this.cuenta) return; s.mun = Math.max(0, (s.mun ?? 1) - 1 / (CARGA[s.type] * s.d.n)); if (s.mun <= 0 && !s.seca) { s.seca = true; this.falto(s, 'sin munición: racionan el fuego'); } },
   gastaV(s, k = 1) { if (s.d.fixed || s.d.npc || s.d.air || !this.cuenta) return; s.mun = Math.max(0, (s.mun ?? 1) - k / (s.d.rate * 170)); if (s.mun <= 0 && !s.seca) { s.seca = true; this.falto(s, 'sin munición'); } },
-  falto(s, t) { if (this.t - (this.falT || -99) < 12) return; this.falT = this.t; this.emit('toast', `${s.d.name}: ${t}`, 'bad', s); this.sfx('warn', undefined, undefined, { v: 0.35 }); },
+  falto(s, t) { if (this.t - (this.falT || -99) < 12) return; this.falT = this.t; this.emit('toast', `${s.d.name}: ${t}`, 'bad', s); },
   rueda(s, m) { const A = ALCANCE[s.type]; if (!A || s.d.npc || !this.cuenta) return; s.gas = Math.max(0, (s.gas ?? 1) - m / A); if (s.gas <= 0 && !s.seco) { s.seco = true; this.falto(s, 'sin combustible: va a rastras'); } },
   /** Qué ofrece el lugar donde está la escuadra: munición y combustible por segundo. */
   fuente(s) {
@@ -56,5 +56,5 @@ export const Logistica = {
   /** Fuego rasante de ametralladora: la ráfaga sigue a la altura de un hombre y alcanza al que viene detrás. */
   rasa(s, q, a, dmg) { const S = Math.sin(a), C = Math.cos(a); let b = null, w = 9; this.near(q.x + S * 5, q.z + C * 5, 5, (o) => { if (o === q || o.dead) return; const u = (o.x - q.x) * S + (o.z - q.z) * C, v = Math.abs((o.x - q.x) * C - (o.z - q.z) * S); if (u > 0.4 && u < w && v < 0.8) { w = u; b = o; } }); if (b) this.hitZed(b, dmg * 0.5, s); },
   /** Dirección principal de tiro de las escuadras elegidas; apuntando encima de ellas se quita. */
-  sector(L, x, z) { let n = 0, fuera = false; for (const s of L) { if (s.d.arty || s.d.npc || s.d.air || s.type === 'logi') continue; n++; if (hyp(s.x - x, s.z - z) < 4) { s.arc = null; fuera = true; } else s.arc = { a: Math.atan2(x - s.x, z - s.z), w: s.d.ch === 's_mg' ? 0.5 : 0.65 }; } if (!n) return this.emit('deny', 'Elige infantería o vehículos con armas'), false; this.sfx('order', undefined, undefined, { v: 0.5 }); this.emit('toast', fuera ? 'Sector libre: cubren todo alrededor' : 'Sector de tiro asignado', 'good'); return true; },
+  sector(L, x, z) { let n = 0, fuera = false; for (const s of L) { if (s.d.arty || s.d.npc || s.d.air || s.type === 'logi') continue; n++; if (hyp(s.x - x, s.z - z) < 4) { s.arc = null; fuera = true; } else s.arc = { a: Math.atan2(x - s.x, z - s.z), w: s.d.ch === 's_mg' ? 0.5 : 0.65 }; } if (!n) return this.emit('deny', 'Elige infantería o vehículos con armas'), false; this.emit('toast', fuera ? 'Sector libre: cubren todo alrededor' : 'Sector de tiro asignado', 'good'); return true; },
 };

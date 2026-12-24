@@ -86,7 +86,7 @@ export const Guerrilla = {
   netAt(x, z) { return isDeep(z) ? this.nets.find((n) => x > n.x0 - 6 && x < n.x1 + 6) || null : null; },
   /** Lugar de la superficie que corresponde a un punto del subsuelo: sirve al minimapa. */
   surface(p) { const n = this.netAt(p.x, p.z); if (!n) return null; const e = n.ends[0], f = n.ends[1], k = cl((p.x - n.x0) / (n.x1 - n.x0)); return { x: e.x + (f.x - e.x) * k, z: e.z + (f.z - e.z) * k }; },
-  spotHole(e) { if (e.seen) return; e.seen = true; e.obj.visible = true; this.emit('hole', e); this.sfx('warn', e.x, e.z, { v: 0.5 }); },
+  spotHole(e) { if (e.seen) return; e.seen = true; e.obj.visible = true; this.emit('hole', e); },
   holeAt(x, z, r = 3.4) { const d = isDeep(z); for (const n of this.nets) for (const e of n.ends) if (!e.dead && (d ? hyp(e.ux - x, e.uz - 2 - z) < r + 1 || hyp(e.ux - x, e.uz - z) < r : e.seen && hyp(e.x - x, e.z - z) < r)) return { e, up: d }; return null; },
   /** Si la orden cruza entre superficie y subsuelo, pasa por la boca que más conviene. Devuelve las escuadras que aún necesitan una orden normal. */
   orderHole(list, x, z) {
@@ -107,7 +107,7 @@ export const Guerrilla = {
     if ((this.tunT = (this.tunT || 0) - dt) > 0) return; this.tunT = 0.5;
     for (const n of this.nets) {
       for (const e of n.ends) if (!e.dead && !e.seen) { for (const s of this.squads) if (!s.d.npc && !(s.alt > 3) && hyp(s.x - e.x, s.z - e.z) < (s.d.sapper ? 30 : s.d.nvg ? 22 : 12)) { this.spotHole(e); break; } }
-      if (n.buried) continue; const inn = this.squads.filter((s) => this.netAt(s.x, s.z) === n); if (inn.length && !n.group) this.openNet(n); if (!n.open || n.cleared || !inn.length) continue; n.left = this.zeds.filter((q) => !q.dead && this.netAt(q.x, q.z) === n).length; if (n.left <= 1) { for (const q of this.zeds) if (!q.dead && this.netAt(q.x, q.z) === n) q.dead = true; n.cleared = true; n.left = 0; this.supply += 340; this.addXp(60); this.mats.acero += 8; this.mats.circuitos += 6; this.people += 3; for (const e of n.ends) this.spotHole(e); this.sfx('capture'); this.stats.nets = (this.stats.nets || 0) + 1; this.emit('netEnd', n, true); }
+      if (n.buried) continue; const inn = this.squads.filter((s) => this.netAt(s.x, s.z) === n); if (inn.length && !n.group) this.openNet(n); if (!n.open || n.cleared || !inn.length) continue; n.left = this.zeds.filter((q) => !q.dead && this.netAt(q.x, q.z) === n).length; if (n.left <= 1) { for (const q of this.zeds) if (!q.dead && this.netAt(q.x, q.z) === n) q.dead = true; n.cleared = true; n.left = 0; this.supply += 340; this.addXp(60); this.mats.acero += 8; this.mats.circuitos += 6; this.people += 3; for (const e of n.ends) this.spotHole(e); this.stats.nets = (this.stats.nets || 0) + 1; this.emit('netEnd', n, true); }
     }
   },
   /** Boca viva desde la que puede salir un ataque hacia la base. */
