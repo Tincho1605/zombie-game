@@ -222,13 +222,15 @@ Lo que dejas de usar, lo olvida. Destruir un nido le borra parte de la memoria y
 
 ## Estructura
 
-- `tools/blender/`: genera modelos, atlas, personajes animados, cráteres y suelo. Requiere `pip install bpy numpy pillow`.
+- `tools/blender/`: genera modelos, atlas, mallas de los personajes, cráteres y suelo. Requiere `pip install bpy numpy pillow`.
+- `tools/movimiento/`: los movimientos de los personajes, con captura de [mocap.cs.cmu.edu](http://mocap.cs.cmu.edu/) y caídas simuladas. `python tools/movimiento/anima.py` los rehace en minuto y medio. Requiere `numpy scipy mujoco`.
 - `tools/fluidos/`: simulador de humo propio (`humo.py`) y recetas de las explosiones (`efectos.py`). Requiere `numpy scipy numba pillow`. `python efectos.py big sim` calcula, `python efectos.py big draw` dibuja y `python efectos.py pack` monta los atlas y `src/engine/fx_table.js`.
 - `tools/audio/synth.py`: sintetiza los efectos básicos. Requiere `numpy scipy lameenc`.
 - `tools/audio/importar.py`: recorta y trata las voces, efectos y música generados con ElevenLabs. Requiere `numpy scipy` y `ffmpeg`.
 - `assets/`: resultado de lo anterior, listo para el juego.
 - `src/engine/`: render, multitudes, efectos, suelo y sonido. `relief.js` añade relieve y brillo a los materiales; `synth.js` calcula al arrancar los sonidos de rotores, cañones y tierra.
 - `src/game/`: mapa, navegación, datos y simulación. `frontier.js` contiene exploración, reservas, convoyes y bandidos; `industry.js`, mineros, laboratorio, supervivientes, clima y cohete; `biomes.js`, los biomas; `derribo.js`, los edificios por piezas; `rastro.js`, las huellas; `desembarco.js` y `obras.js`, la llegada y la base; `campo.js`, trincheras y obstáculos; `logistica.js`, munición, combustible y fuego cruzado; `plaga.js`, lo que aprende la horda; `savegame.js`, el guardado; `night.js`, el día y la noche, las luces y los puestos de la muralla; `misil.js`, el misil balístico; `arsenal.js`, helicópteros, misiles, cañones, minas y aviones de apoyo; `gore.js`, heridas, desmembramiento y madrigueras; `ciudad.js`, la ciudad y las autopistas; `tactics.js`, el comportamiento de cada soldado; `mando.js`, el modo automático; `guerrilla.js` y `tunel.js`, los bandidos y el subsuelo; `historia.js`, el motor de misiones, y `misiones.js`, las campañas y el guion del prólogo.
+- `src/engine/mueve.js`: cómo se dibuja cada cuerpo en marcha: paso, fundidos, inclinaciones e impactos.
 - `src/net/`: el cooperativo. `red.js`, los turnos y la sala; `canal.js`, la conexión; `orden.js`, las órdenes de cada jugador; `huella.js`, la comprobación de que todos simulan lo mismo.
 - `servidor/sala.cjs`: la sala de encuentro. Solo reúne a los jugadores y pasa mensajes; no guarda nada.
 - `desktop/`: la aplicación de escritorio. `.github/workflows/instaladores.yml` la compila para Windows, Mac y Linux.
@@ -328,6 +330,12 @@ node tests/vida.cjs casa
 ```bash
 node tests/erosion.cjs
 ```
+
+```bash
+node tests/mueve.cjs
+```
+
+`mueve.cjs` mide que los pies apoyados no resbalen, que las caídas acaben en el suelo y cuánto cuesta dibujar mil infectados: `infectados`, `caidas`, `tropa`, `coste` o todo si no se le dice nada.
 
 ```bash
 node tests/igual.cjs tropa

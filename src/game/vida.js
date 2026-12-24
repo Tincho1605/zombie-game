@@ -77,7 +77,7 @@ export const Vida = {
   },
   lastima(j, t) { if (j.her.length > 7) return; const h = { t, ven: 0, lim: 0, cu: 0, suc: rnd() < 0.45 ? 1 : 0 }; j.her.push(h); this.emit('lesion', j, HERIDAS[t].n); return h; },
   zarpa(q, j, k) {
-    if (!j.vivo) return; const m = j.m; if (j.auto) { this.golpeaAuto(j.auto, k); return; } const arm = COSAS[j.ropa.cuerpo?.id]?.arm || 0; if (q.d.heavy) { this.sfx('slam', q.x, q.z); if (this.yo === j) this.stage.shake += 0.2; this.hiere(j, k * 0.62, 'golpe'); if (j.vivo && !j.dentro) { const a = Math.atan2(m.x - q.x, m.z - q.z); for (let i = 0; i < 5; i++) this.andaVivo(j, Math.sin(a) * 0.55, Math.cos(a) * 0.55); } return; }
+    if (!j.vivo) return; const m = j.m; if (j.auto) { this.golpeaAuto(j.auto, k); return; } m.an.golpe(m.x - q.x, m.z - q.z, q.d.heavy ? 5 : 2.6); const arm = COSAS[j.ropa.cuerpo?.id]?.arm || 0; if (q.d.heavy) { this.sfx('slam', q.x, q.z); if (this.yo === j) this.stage.shake += 0.2; this.hiere(j, k * 0.62, 'golpe'); if (j.vivo && !j.dentro) { const a = Math.atan2(m.x - q.x, m.z - q.z); for (let i = 0; i < 5; i++) this.andaVivo(j, Math.sin(a) * 0.55, Math.cos(a) * 0.55); } return; }
     if (rnd() < 0.5) this.sfx('bite', q.x, q.z, { v: 0.6 }); j.roza = 0.5; this.hiere(j, k * 0.42, 'zarpa'); if (!j.vivo || rnd() > 0.42 * (1 - arm)) return; const r = rnd(), t = r < 0.6 ? 'rasguno' : r < 1 - 0.13 * SUERTE[this.diffId] ? 'corte' : 'mordisco'; this.lastima(j, t); if (t === 'mordisco' && !j.mord) { j.mord = 0.01; this.emit('mordido', j); }
   },
   muereVivo(j, por) {
