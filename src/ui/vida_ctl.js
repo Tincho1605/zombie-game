@@ -4,7 +4,8 @@ const S = Math.SQRT1_2, SQ = Math.sin(42 * Math.PI / 180), TAU = Math.PI * 2, OR
 export class VidaCtl {
   constructor(app) {
     this.app = app; this.on = false; this.keys = new Set(); this.cur = { x: innerWidth / 2, y: innerHeight / 2 }; this.b = [0, 0, 0]; this.si = false; const el = document.querySelector('#ov'), soltar = () => { this.keys.clear(); this.b = [0, 0, 0]; };
-    el.addEventListener('pointerdown', (e) => { if (!this.on) return; this.b[e.button] = 1; if (this.app.vui.abierto && e.button === 0 && this.app.game.yo?.abre) this.app.vui.panel(false); }); addEventListener('pointerup', (e) => { this.b[e.button] = 0; }); addEventListener('pointermove', (e) => { this.cur.x = e.clientX; this.cur.y = e.clientY; }); addEventListener('blur', soltar);
+    // «mousedown» y no «pointerdown»: con un botón ya apretado (apuntar), el segundo (disparar) no da «pointerdown»
+    el.addEventListener('mousedown', (e) => { if (!this.on) return; this.b[e.button] = 1; if (this.app.vui.abierto && e.button === 0 && this.app.game.yo?.abre) this.app.vui.panel(false); }); addEventListener('mouseup', (e) => { this.b[e.button] = 0; }); addEventListener('pointermove', (e) => { this.cur.x = e.clientX; this.cur.y = e.clientY; }); addEventListener('blur', soltar);
     el.addEventListener('wheel', (e) => { if (!this.on) return; const st = this.app.stage; st.zoomGoal = Math.max(st.minZoom, Math.min(st.maxZoom, st.zoomGoal * Math.exp(Math.sign(e.deltaY) * 0.12))); }, { passive: true });
     addEventListener('keydown', (e) => { if (!this.on || /INPUT|TEXTAREA/.test(e.target.tagName)) return; const k = e.key.toLowerCase(); if (/^( |tab|arrow.*)$/.test(k)) e.preventDefault(); this.keys.add(k); if (!e.repeat && !e.ctrlKey && !e.metaKey) this.key(k, e); }); addEventListener('keyup', (e) => this.keys.delete(e.key.toLowerCase())); this.soltar = soltar;
   }

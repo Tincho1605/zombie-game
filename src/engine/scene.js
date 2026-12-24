@@ -96,7 +96,7 @@ export class Stage {
   get reach() { return Math.hypot(this.zoom * this.aspect, this.zoom / Math.sin(PITCH)) + 24; }
   look(x, z, instant) { const B = z > 1354 ? this.deep?.(x, z) || this.bounds : z < 1310 ? null : this.bounds; if (!B !== !this.bounds) instant = true; this.bounds = B; this.goal.set(x, 0, z); if (instant) this.target.copy(this.goal); }
   /** Límites de la cámara: la superficie o, si `bounds` lo dice, una galería subterránea. */
-  clamp() { const B = this.bounds || [-1490, -1490, 1490, 1290], g = this.goal; g.x = Math.max(B[0], Math.min(B[2], g.x)); g.z = Math.max(B[1], Math.min(B[3], g.z)); }
+  clamp() { const B = this.bounds || this.cerco || [-1490, -1490, 1490, 1290], g = this.goal; g.x = Math.max(B[0], Math.min(B[2], g.x)); g.z = Math.max(B[1], Math.min(B[3], g.z)); }
   update(dt) {
     this.clamp();
     this.zoomGoal = Math.max(this.minZoom, Math.min(this.maxZoom, this.zoomGoal));

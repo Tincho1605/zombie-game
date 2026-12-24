@@ -209,9 +209,27 @@ python tools/movimiento/anima.py
 
 `tools/blender/characters.py` solo hace la malla; después hay que ejecutar `anima.py` con ese personaje. En el juego lo dibuja `src/engine/mueve.js`.
 
-## Tres modos
+## Partida rápida
 
-Historia, Supervivencia y Horda comparten mundo, motor e infectados, pero no reglas ni partida guardada. Horda es de ejército y base; Supervivencia es de una persona, con necesidades, ruido e interiores; Historia lleva guion. Separarlos en el menú evita que quien quiere una cosa tenga que aprender las otras.
+Para quien quiere disparar sin aprender nada antes. Usa el mismo mundo, los mismos modelos y las mismas explosiones que Horda, y le quita todo lo demás: ni obras, ni minas, ni laboratorio, ni convoyes, ni munición, ni niebla, ni noche. Las reglas están en `src/game/rapida.js` y se ponen encima de la partida solo en este modo; los otros no pasan por ahí.
+
+- **Una moneda**: dinero. Entra solo, por infectado abatido y al acabar cada horda.
+- **Seis tropas y tres ataques** en botones grandes con dibujo. El Humvee se abre en la horda 3, el tanque en la 5 y el helicóptero en la 7.
+- **La tropa se coloca sola** en arco, de cara al lado por el que llega la horda, que se anuncia con galones rojos y una calavera. Quien quiera moverla lo hace con dos clics, y su orden vale hasta la horda siguiente.
+- **Los ataques propios no hieren a los tuyos** ni tiran sus muros.
+- **Una de tres cartas** entre horda y horda: dibujo, número y dos o tres palabras.
+- **Diez hordas en unos diez minutos**: de 41 a 517 infectados en el nivel 1. Las cuatro primeras son un paseo, desde la quinta llegan por dos lados y desde la novena por tres. Se puede adelantar la siguiente y cobrar por ello.
+- **Dificultad que se ajusta sola**: cada victoria abre un nivel con más infectados y más duros; cada derrota afloja un 10 % el intento siguiente, hasta un 30 %.
+
+## Tutorial de imágenes
+
+Seis escenas de cinco segundos, grabadas del propio juego con ratón y clics de verdad: elegir, mover, capturar, pedir refuerzos, lanzar el misil y aguantar la horda. Debajo, el botón del ratón encendido y como mucho cuatro palabras. Supervivencia tiene cuatro: moverse, disparar, registrar y tapiar.
+
+Dentro de la partida, cada paso de la guía (`src/ui/guia.js`) es un dibujo, dos a cuatro palabras y una flecha sobre el sitio o el botón exacto. Se cumple jugando, no pulsando «siguiente».
+
+## Cuatro modos
+
+Partida rápida, Historia, Supervivencia y Horda comparten mundo, motor e infectados, pero no reglas ni partida guardada. Partida rápida es de diez minutos y sin lectura; Horda es de ejército y base; Supervivencia es de una persona, con necesidades, ruido e interiores; Historia lleva guion. Separarlos en el menú evita que quien quiere una cosa tenga que aprender las otras.
 
 ## Erosión
 

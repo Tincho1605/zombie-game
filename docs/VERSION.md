@@ -1,10 +1,19 @@
-Versión de escritorio de Horda Cero, con tres modos separados y cooperativo.
+Versión de escritorio de Horda Cero, con cuatro modos y cooperativo.
 
 ## Qué descargar
 
 - **Windows**: `HordaCero-Windows.exe`. Como el juego aún no está firmado, Windows puede mostrar «Windows protegió su PC». Pulsa **Más información** y después **Ejecutar de todas formas**.
 - **Linux**: `HordaCero-Linux.AppImage`. Dale permiso de ejecución y ábrelo.
 - **Mac**: `HordaCero-Mac.dmg`. Puede tardar un poco más en aparecer aquí. Como no está firmado, la primera vez el Mac lo bloquea: intenta abrirlo, ve a **Ajustes del Sistema > Privacidad y seguridad** y pulsa **Abrir igualmente**. En versiones antiguas de macOS basta con clic derecho y **Abrir**.
+
+## Novedades de la 3.2
+
+- **Partida rápida**, un modo nuevo para jugar sin leer: base montada, seis tropas, tres ataques y diez hordas en unos diez minutos. Solo ratón. Entre horda y horda eliges una de tres cartas, y cada victoria abre un nivel más difícil.
+- **Tutorial de imágenes**: seis escenas del juego en bucle, el gesto del ratón y dos o tres palabras. Sale la primera vez, se salta cuando quieras y se repasa desde **Cómo se juega**. Supervivencia tiene el suyo.
+- **Guía dentro de la partida** sin párrafos: un dibujo, pocas palabras y una flecha en el sitio exacto.
+- **Arreglado en Supervivencia**: con el botón derecho apretado para apuntar, el izquierdo no disparaba.
+
+Las partidas guardadas de la 3.0 y la 3.1 siguen valiendo. En cooperativo, todos necesitan la 3.2.
 
 ## Novedades de la 3.1
 

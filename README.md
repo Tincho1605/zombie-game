@@ -1,6 +1,6 @@
 # Horda Cero
 
-Juego de zombis para ordenador con cámara isométrica y tres modos: una historia de doce misiones, una supervivencia en la que llevas a una sola persona y una guerra contra hordas que aprenden de ti. Dos de ellos se juegan también en cooperativo, de 2 a 8 jugadores. Un mundo abierto de 3 × 2,9 km con cinco biomas (nieve, selva, desierto, valle y ciudad) que envejece y se derrumba con el tiempo. Todos los modelos, animaciones y explosiones están hechos con Blender.
+Juego de zombis para ordenador con cámara isométrica y cuatro modos: una partida rápida de diez minutos, una historia de doce misiones, una supervivencia en la que llevas a una sola persona y una guerra contra hordas que aprenden de ti. Los dos últimos se juegan también en cooperativo, de 2 a 8 jugadores. Un mundo abierto de 3 × 2,9 km con cinco biomas (nieve, selva, desierto, valle y ciudad) que envejece y se derrumba con el tiempo. Todos los modelos, animaciones y explosiones están hechos con Blender.
 
 ## Descargar
 
@@ -20,11 +20,14 @@ npm start
 
 ## Modos de juego
 
+- **Partida rápida**: para jugar sin leer. La base ya está montada, solo hay dinero, seis tropas y tres ataques, y todo se hace con el ratón. Diez hordas; entre una y otra eliges una de tres cartas. Cada victoria abre un nivel más difícil. En solitario.
 - **Historia**: un prólogo narrado cuenta cómo empezó la plaga y cinco campañas llevan de la caída de la ciudad al lanzamiento del Aurora: *Zona Cero*, *Ciudad muerta*, *Bajo tierra*, *Hielo negro* y *Aurora*. Cada misión da hasta tres estrellas (objetivos, bajas y tiempo) y medallas para las mejoras permanentes. En solitario.
 - **Supervivencia**: una persona, una casa y una historia propia por capítulos. En solitario o en cooperativo.
 - **Horda**: todo un ejército, tu base y el proyecto Aurora. En solitario o en cooperativo.
 
-Cada modo guarda su partida por separado, y las de cooperativo aparte de las tuyas.
+Cada modo guarda su partida por separado, y las de cooperativo aparte de las tuyas. De Partida rápida solo se guarda el nivel.
+
+La primera vez sale un tutorial de imágenes: seis escenas del propio juego en bucle, con el gesto del ratón y dos o tres palabras. Supervivencia tiene cuatro más al estrenarla. Se salta cuando quieras y se repasa desde **Cómo se juega**, en el menú. Dentro de la partida, una flecha señala dónde pulsar.
 
 ## Supervivencia
 
@@ -225,6 +228,8 @@ Lo que dejas de usar, lo olvida. Destruir un nido le borra parte de la memoria y
 - `tools/blender/`: genera modelos, atlas, mallas de los personajes, cráteres y suelo. Requiere `pip install bpy numpy pillow`.
 - `tools/movimiento/`: los movimientos de los personajes, con captura de [mocap.cs.cmu.edu](http://mocap.cs.cmu.edu/) y caídas simuladas. `python tools/movimiento/anima.py` los rehace en minuto y medio. Requiere `numpy scipy mujoco`.
 - `tools/fluidos/`: simulador de humo propio (`humo.py`) y recetas de las explosiones (`efectos.py`). Requiere `numpy scipy numba pillow`. `python efectos.py big sim` calcula, `python efectos.py big draw` dibuja y `python efectos.py pack` monta los atlas y `src/engine/fx_table.js`.
+- `tools/tutorial/`: graba las escenas del tutorial jugándolas de verdad. `node tools/tutorial/graba.cjs elige carpeta` deja `elige.mp4`; después se pasa a `assets/tuto/` con `ffmpeg`. Las escenas están en `escenas.cjs`.
+- `tools/fotos_rapida.cjs`: hace los dibujos de los botones y cartas de Partida rápida con los modelos del juego.
 - `tools/audio/synth.py`: sintetiza los efectos básicos. Requiere `numpy scipy lameenc`.
 - `tools/audio/importar.py`: recorta y trata las voces, efectos y música generados con ElevenLabs. Requiere `numpy scipy` y `ffmpeg`.
 - `assets/`: resultado de lo anterior, listo para el juego.
@@ -315,6 +320,14 @@ node tests/huellas.cjs
 
 ```bash
 node tests/interfaz.cjs
+```
+
+```bash
+node tests/rapida.cjs
+```
+
+```bash
+node tests/tutorial.cjs
 ```
 
 ```bash
