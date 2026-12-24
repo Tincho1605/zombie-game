@@ -10,7 +10,7 @@ Versión de escritorio de Horda Cero, con cuatro modos y cooperativo.
 
 **Las armas suenan y se ven de verdad.**
 
-- **Sonido**: los disparos son grabaciones de armas reales, con varias tomas por arma. Cada una suena a lo suyo: fusil, ametralladora, tirador, 25 mm, tanque, las armas de los bandidos y las cinco de fuego de Supervivencia.
+- **Sonido**: los disparos son grabaciones de armas reales, con varias tomas por arma. Cada una suena a lo suyo: fusil, ametralladora, tirador, las armas de los bandidos y las cinco de fuego de Supervivencia. De la ametralladora pesada, los cañones y los rotativos no hay grabaciones libres: están hechos por capas con esos mismos disparos, más graves y lentos.
 - **Distancia**: de cerca oyes el estampido seco; de lejos, el trueno apagado, que además tarda en llegar. El campo abierto devuelve el eco tarde y las calles lo devuelven enseguida.
 - **Fogonazos** calculados con un simulador de gases. Cambian con el arma: estrella corta en el fusil con apagallamas, lengua en la ametralladora, tres lóbulos en el cañón con freno de boca y bola de fuego con polvo en el tanque. Salen de la punta exacta del cañón.
 - **Balas**: vuelan a su velocidad y una de cada pocas es trazadora, naranja la vuestra y verde la de los bandidos. Al llegar levantan tierra, nieve, cemento o chispas según dónde peguen, y en chapa a veces rebotan. Caen casquillos.
