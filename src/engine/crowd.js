@@ -1,6 +1,6 @@
-// Multitudes: cada tipo de personaje se dibuja en una llamada; el esqueleto animado en Blender se lee de una textura en la GPU.
+// Multitudes: cada tipo de personaje se dibuja en una llamada; el esqueleto se lee de una textura en la GPU.
 import { rnd } from '../game/azar.js'; import * as THREE from 'three';
-import { A } from './assets.js'; import { relief } from './relief.js';
+import { A } from './assets.js'; import { Cuerpo } from './mueve.js'; import { relief } from './relief.js';
 
 export const BONE = { root: 0, spine: 1, chest: 2, head: 3, uaL: 4, faL: 5, uaR: 6, faR: 7, thL: 8, shL: 9, ftL: 10, thR: 11, shR: 12, ftR: 13, gun: 14, jaw: 15 };
 const bits = (...b) => b.reduce((a, k) => a | 1 << BONE[k], 0);
@@ -12,25 +12,30 @@ export const CUTS = {
 };
 
 
-/* iEx: x máscara de huesos cortados; y 0 cuerpo, >0 trozo suelto (hueso raíz + 1); z giro del trozo; w semilla propia de cada individuo */
-const VS_HEAD = `attribute vec4 iPos,iAnim,iTint,iEx; attribute vec4 vcol; attribute vec3 aSkin; uniform sampler2D tB; uniform vec3 uJ[16];
+/* iAnim: fotogramas del movimiento actual y escala; iBl: los del movimiento que se apaga y cuánto queda de él
+   iDy: giro del tronco respecto a las piernas, inclinación lateral y frontal, altura de la cintura; iPv: cintura (x, z) y golpe (x, z)
+   iEx: x máscara de huesos cortados; y 0 cuerpo, >0 trozo suelto (hueso raíz + 1); z giro del trozo; w semilla propia de cada individuo */
+const VS_HEAD = `attribute vec4 iPos,iAnim,iTint,iEx,iBl,iDy,iPv; attribute vec4 vcol; attribute vec3 aSkin; uniform sampler2D tB; uniform vec3 uJ[16];
   varying vec4 vC; varying float vFl,vGo,vSd; varying vec3 vR;
   vec3 rotY(vec3 p, float a){ float c=cos(a),s=sin(a); return vec3(p.x*c+p.z*s,p.y,-p.x*s+p.z*c); }
   vec3 rotA(vec3 p, vec3 k, float a){ float c=cos(a),s=sin(a); return p*c+cross(k,p)*s+k*dot(k,p)*(1.-c); }
   int par(int b){ return b==0?-1:b==1?0:b==2?1:b==3?2:b==4?2:b==5?4:b==6?2:b==7?6:b==8?0:b==9?8:b==10?9:b==11?0:b==12?11:b==13?12:b==14?2:3; }
   vec4 K0,K1,K2;
-  void bone(int b, float w){ int f0=int(iAnim.x), f1=int(iAnim.y), c=b*3; float a=w*(1.-iAnim.z), q=w*iAnim.z;
-    if(a>.002){ K0+=texelFetch(tB,ivec2(c,f0),0)*a; K1+=texelFetch(tB,ivec2(c+1,f0),0)*a; K2+=texelFetch(tB,ivec2(c+2,f0),0)*a; }
-    if(q>.002){ K0+=texelFetch(tB,ivec2(c,f1),0)*q; K1+=texelFetch(tB,ivec2(c+1,f1),0)*q; K2+=texelFetch(tB,ivec2(c+2,f1),0)*q; } }
+  void suma(int c, float f, float a){ if(a>.002){ int r=int(f); K0+=texelFetch(tB,ivec2(c,r),0)*a; K1+=texelFetch(tB,ivec2(c+1,r),0)*a; K2+=texelFetch(tB,ivec2(c+2,r),0)*a; } }
+  void bone(int b, float w){ int c=b*3; float u=w*(1.-iBl.w), v=w*iBl.w; suma(c,iAnim.x,u*(1.-iAnim.z)); suma(c,iAnim.y,u*iAnim.z); if(v>.002){ suma(c,iBl.x,v*(1.-iBl.z)); suma(c,iBl.y,v*iBl.z); } }
+  float alto(int b){ return b==1?.5:(b==0||(b>7&&b<14))?0.:1.; }
+  float kT;
+  vec3 dina(vec3 p){ if(abs(iDy.x)>.004){ vec3 o=vec3(iPv.x,0.,iPv.y); p=o+rotY(p-o,-iDy.x*kT); } float h=max(0.,p.y-iDy.w); p.xz+=iPv.zw*h*(1.+.7*h); p.y-=dot(iPv.zw,iPv.zw)*h*.6; float y=max(0.,p.y); p.x+=iDy.y*y; p.z+=iDy.z*y; return p; }
   vec3 joint(int b){ K0=K1=K2=vec4(0.); bone(b,1.); vec4 j=vec4(uJ[b],1.); return vec3(dot(K0,j),dot(K1,j),dot(K2,j)); }
   bool cut(int b){ return ((int(iEx.x)>>b)&1)==1; }
-  vec3 pose(){ int a=int(aSkin.x); vGo=0.; vec3 p, o=vec3(0.); bool gib=iEx.y>.5; int top=int(iEx.y)-1;
+  vec3 pose(){ int a=int(aSkin.x); vGo=0.; kT=mix(alto(int(aSkin.y)),alto(a),aSkin.z); vec3 p, o=vec3(0.); bool gib=iEx.y>.5; int top=int(iEx.y)-1;
     if(gib) o=joint(top);
-    if(iEx.x>.5 && cut(a)!=gib){ int b=a; vGo=1.; if(gib) p=o; else { for(int i=0;i<5;i++){ int q=par(b); if(q<0||!cut(q)) break; b=q; } p=joint(b==0?1:b); } K0=vec4(1.,0.,0.,0.);K1=vec4(0.,1.,0.,0.);K2=vec4(0.,0.,1.,0.); }
+    if(iEx.x>.5 && cut(a)!=gib){ int b=a; vGo=1.; if(gib) p=o; else { for(int i=0;i<5;i++){ int q=par(b); if(q<0||!cut(q)) break; b=q; } p=joint(b==0?1:b); kT=alto(b); } K0=vec4(1.,0.,0.,0.);K1=vec4(0.,1.,0.,0.);K2=vec4(0.,0.,1.,0.); }
     else { K0=K1=K2=vec4(0.); bone(a,aSkin.z); if(aSkin.z<.997) bone(int(aSkin.y),1.-aSkin.z); vec4 v=vec4(position,1.); p=vec3(dot(K0,v),dot(K1,v),dot(K2,v)); }
+    if(!gib) p=dina(p);
     if(gib) p=rotA(p-o,normalize(vec3(sin(iEx.w*40.),.35,cos(iEx.w*40.))),iEx.z);
     return p*iAnim.w; }
-  vec3 poseN(){ vec3 n=vec3(dot(K0.xyz,normal),dot(K1.xyz,normal),dot(K2.xyz,normal)); if(iEx.y>.5) n=rotA(n,normalize(vec3(sin(iEx.w*40.),.35,cos(iEx.w*40.))),iEx.z); return normalize(n); }\n`;
+  vec3 poseN(){ vec3 n=vec3(dot(K0.xyz,normal),dot(K1.xyz,normal),dot(K2.xyz,normal)); if(iEx.y<.5&&abs(iDy.x)>.004) n=rotY(n,-iDy.x*kT); if(iEx.y>.5) n=rotA(n,normalize(vec3(sin(iEx.w*40.),.35,cos(iEx.w*40.))),iEx.z); return normalize(n); }\n`;
 const FS_HEAD = `varying vec4 vC; varying float vFl,vGo,vSd; varying vec3 vR;
   float h3(vec3 p){ p=fract(p*.3183099+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
   float wet = 0.;
@@ -50,7 +55,7 @@ export class CrowdType {
     const g = this.g = new THREE.InstancedBufferGeometry(); g.setIndex(new THREE.BufferAttribute(c.idx, 1));
     g.setAttribute('position', new THREE.BufferAttribute(c.pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(c.nor, 3, true)); g.setAttribute('aSkin', new THREE.BufferAttribute(c.skin, 3)); g.setAttribute('vcol', new THREE.BufferAttribute(c.col, 4, true));
     const at = (k) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); return a; };
-    this.p = at('iPos'); this.a = at('iAnim'); this.t = at('iTint'); this.e = at('iEx'); g.instanceCount = 0; const uJ = { value: c.J.map((j) => new THREE.Vector3(...j)) };
+    this.p = at('iPos'); this.a = at('iAnim'); this.t = at('iTint'); this.e = at('iEx'); this.b = at('iBl'); this.d = at('iDy'); this.v = at('iPv'); g.instanceCount = 0; const uJ = { value: c.J.map((j) => new THREE.Vector3(...j)) };
     const patch = (s, depth) => {
       s.uniforms.tB = { value: c.bones }; s.uniforms.uJ = uJ;
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + VS_HEAD).replace('#include <begin_vertex>', `${depth ? 'vec3 pz = pose();' : ''} vC = vcol; vR = position; vSd = iEx.w; vFl = iTint.w; vC.rgb = pow(vC.rgb, vec3(2.2)); vC.rgb *= mix(vec3(1.), iTint.rgb, .25+.75*step(.2,vC.a)); vec3 transformed = rotY(pz, iPos.w)+iPos.xyz;`);
@@ -67,12 +72,14 @@ export class CrowdType {
   lod(far) { this.g.setDrawRange(0, far && this.c.zombie ? this.c.soft * 3 : Infinity); }
   begin() { this.n = 0; }
   push(x, y, z, yaw, an, scale, r, g, b, flash, mask = 0, seed = 0, gib = 0, spin = 0) {
-    if (this.n >= this.max) return; const i = this.n++ * 4, P = this.p.array, Q = this.a.array, T = this.t.array, E = this.e.array;
-    P[i] = x; P[i + 1] = y; P[i + 2] = z; P[i + 3] = yaw; Q[i] = an.fa; Q[i + 1] = an.fb; Q[i + 2] = an.mix; Q[i + 3] = scale; T[i] = r; T[i + 1] = g; T[i + 2] = b; T[i + 3] = flash; E[i] = mask; E[i + 1] = gib; E[i + 2] = spin; E[i + 3] = seed;
+    if (this.n >= this.max) return; const i = this.n++ * 4, P = this.p.array, Q = this.a.array, T = this.t.array, E = this.e.array, B = this.b.array, D = this.d.array, V = this.v.array;
+    P[i] = x; P[i + 1] = y; P[i + 2] = z; P[i + 3] = yaw; T[i] = r; T[i + 1] = g; T[i + 2] = b; T[i + 3] = flash; E[i] = mask; E[i + 1] = gib; E[i + 2] = spin; E[i + 3] = seed; Q[i + 3] = scale;
+    if (an.play) { const m = an.vis ||= new Cuerpo(this.c, an.sem); m.ve(an, x, z, yaw, scale); P[i + 3] = yaw + m.tw; Q[i] = m.fa; Q[i + 1] = m.fb; Q[i + 2] = m.mix; B[i] = m.fc; B[i + 1] = m.fd; B[i + 2] = m.mix2; B[i + 3] = m.peso; D[i] = m.tw; D[i + 1] = m.li; D[i + 2] = m.lf; D[i + 3] = m.py; V[i] = m.px; V[i + 1] = m.pz; V[i + 2] = m.gx; V[i + 3] = m.gz; }
+    else { Q[i] = an.fa; Q[i + 1] = an.fb; Q[i + 2] = an.mix; B[i + 3] = D[i] = D[i + 1] = D[i + 2] = V[i + 2] = V[i + 3] = 0; }
   }
   end() {
     this.g.instanceCount = this.n; this.m.visible = this.n > 0; if (!this.n) return;
-    for (const a of [this.p, this.a, this.t, this.e]) { a.clearUpdateRanges(); a.addUpdateRange(0, this.n * 4); a.needsUpdate = true; }
+    for (const a of [this.p, this.a, this.t, this.e, this.b, this.d, this.v]) { a.clearUpdateRanges(); a.addUpdateRange(0, this.n * 4); a.needsUpdate = true; }
   }
 }
 /** Posición de una articulación en el mundo: de ahí salen los trozos y los chorros de sangre. */
@@ -80,17 +87,19 @@ export function jointAt(type, an, b, x, y, z, yaw, s) {
   const c = A.char[type], f = Math.round(an.mix) ? an.fb : an.fa, M = c.mat, o = (f * 16 + b) * 12, J = c.J[b], r = (k) => (M[o + k * 4] * J[0] + M[o + k * 4 + 1] * J[1] + M[o + k * 4 + 2] * J[2]) / 32767 + M[o + k * 4 + 3] / 4096;
   const px = r(0) * s, py = r(1) * s, pz = r(2) * s, C = Math.cos(yaw), S = Math.sin(yaw); return [x + px * C + pz * S, y + py, z - px * S + pz * C];
 }
-/** Estado de animación con fundido corto entre clips. */
+/** Estado de animación de la simulación: qué hace el cuerpo y por dónde va. Lo que se ve lo decide «mueve.js» a partir de esto. */
 export class Anim {
-  constructor(type, clip) { const t = A.char[type]; this.c = t.clips; this.alt = {}; for (const k in t.alt) this.alt[k] = t.alt[k][rnd() * t.alt[k].length | 0]; this.fa = this.fb = this.mix = 0; this.clip = null; this.blend = 1; this.speed = 1; this.t = 0; this.play(clip, true); this.t = rnd() * this.cur.dur; }
-  play(name, force) { if (this.clip === name && !force) return; this.from = this.mix > 0.5 ? this.fb : this.fa; this.blend = this.clip ? 0 : 1; this.clip = name; this.cur = this.c[this.alt[name] || name] || this.c.idle; this.t = 0; }
+  constructor(type, clip) { const t = A.char[type]; this.c = t.clips; this.alt = t.alt; this.k = t; this.sem = rnd(); this.fa = this.fb = this.mix = 0; this.clip = null; this.speed = 1; this.t = 0; this.var = 0; this.vis = null; this.play(clip, true); this.t = rnd() * this.cur.dur; }
+  /** Empieza un movimiento. Los de un solo golpe eligen versión cada vez; los que se repiten, siempre la del individuo. */
+  play(name, force, v) { if (this.clip === name && !force) return; this.clip = name; this.speed = 1; const L = this.alt[name] || this.alt.idle, n = L.length; this.var = v ?? (n < 2 ? 0 : (this.c[L[0]].loop ? this.sem : rnd()) * n | 0); this.cur = this.c[L[this.var % n]]; this.t = 0; }
+  /** Como `play`, pero la recarga dura lo que tarda el arma y se hace de rodillas o de pie según `v`. */
+  carga(name, t, v) { if (name !== 'reload') return this.play(name); if (this.clip !== name) { this.play(name, false, v); this.speed = Math.max(0.4, Math.min(1.6, this.cur.dur / Math.max(0.5, t))); } }
+  /** Sigue el movimiento de otro cuerpo con distinto equipo, sin que se note el cambio. */
+  hereda(o) { this.sem = o.sem; this.fijo = o.fijo; if (o.vis) { this.vis = o.vis; o.vis.cambia(this.k); } }
   get done() { return this.t >= this.cur.dur; }
-  /** Ritmo del paso para que los pies no patinen a la velocidad `v`. */
+  /** Sacudida que se ve al recibir un golpe (dirección en el mundo) o al disparar. */
+  golpe(x, z, k) { const l = Math.hypot(x, z) || 1; this.ix = (this.ix || 0) + x / l * k; this.iz = (this.iz || 0) + z / l * k; }
+  /** Ritmo del paso a la velocidad `v`. */
   pace(v, s) { const c = this.cur; return c.dist ? Math.max(0.35, Math.min(2.4, v * c.dur / (c.dist * s))) : 1; }
-  step(dt) {
-    const c = this.cur; this.t += dt * this.speed; let f;
-    if (c.loop) { if (this.t > c.dur) this.t %= c.dur; f = this.t / c.dur * c.n; } else f = Math.min(c.n - 1, this.t / c.dur * (c.n - 1));
-    const i = Math.floor(f) % c.n, j = c.loop ? (i + 1) % c.n : Math.min(c.n - 1, i + 1);
-    if (this.blend < 1) { this.blend += dt * 7; this.fa = this.from; this.fb = c.start + i; this.mix = Math.min(1, this.blend); } else { this.fa = c.start + i; this.fb = c.start + j; this.mix = f - Math.floor(f); }
-  }
+  step(dt) { const c = this.cur; this.t += dt * this.speed; let f; if (c.loop) { if (this.t > c.dur) this.t %= c.dur; f = this.t / c.dur * c.n; } else f = Math.min(c.n - 1, this.t / c.dur * (c.n - 1)); const i = Math.floor(f) % c.n; this.fa = c.start + i; this.fb = c.start + (c.loop ? (i + 1) % c.n : Math.min(c.n - 1, i + 1)); this.mix = f - Math.floor(f); }
 }

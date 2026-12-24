@@ -70,10 +70,10 @@ export const Guerrilla = {
       // cóctel incendiario contra quien no se mueve de su parapeto
       if (T.s && !T.s.alt && q.type === 'gun' && T.D > 7 && T.D < 17 && !run && this.t > (b.molT || 0) && !T.s.garrison && b.kind !== 'back') { b.molT = this.t + 8 + rnd() * 7; q.throw = 0.95; q.yaw = a; const X = x + rnd() * 3 - 1.5, Z = z + rnd() * 3 - 1.5; this.after(0.5, () => { if (q.dead) return; this.missile({ x: q.x, y: 2.3, z: q.z, tx: X, tz: Z, T: 0.5 + T.D / 24, top: 3 + T.D * 0.2, P: 'S', k: 0.45, smoke: 0.1, r: 0.1, dmg: 0, boom: 0.3, ff: 0, land: () => { this.molo.push({ x: X, z: Z, t: 7 }); this.fx.burn(X, Z, 7, 2.2, 1); this.sfx('flame', X, Z); } }); }); return; }
       if (q.cd <= 0 && !(q.load > 0) && b.kind !== 'back' && (!run || (run === 1 && !d.rocket && !d.snipe && !d.still)) && !(q.sup > 0.85 && rnd() < 0.7)) {
-        q.cd = (1 / d.rate) * (0.7 + rnd() * 0.6) * (run ? 1.7 : 1) * (1 + (q.sup || 0) * 0.8); q.fire = 0.6; if (d.rocket) { this.banditRocket(q, x, z, T.s?.alt > 3 ? T.s : null); q.exposed = true; q.ct = 0; } else { this.banditShot(q, T, q.x, q.y + 1.7, q.z, d.snipe ? 0.2 : 0.12); if (CLIP[q.type]) { q.mag = (q.mag ?? CLIP[q.type]) - 1; if (q.mag <= 0) q.load = LOAD[q.type]; } if (d.snipe && rnd() < 0.5) { q.exposed = true; q.ct = 0; } }
+        q.cd = (1 / d.rate) * (0.7 + rnd() * 0.6) * (run ? 1.7 : 1) * (1 + (q.sup || 0) * 0.8); q.fire = 0.6; q.an.rec = d.rocket || d.snipe ? 3.4 : 1.6; if (d.rocket) { this.banditRocket(q, x, z, T.s?.alt > 3 ? T.s : null); q.exposed = true; q.ct = 0; } else { this.banditShot(q, T, q.x, q.y + 1.7, q.z, d.snipe ? 0.2 : 0.12); if (CLIP[q.type]) { q.mag = (q.mag ?? CLIP[q.type]) - 1; if (q.mag <= 0) q.load = LOAD[q.type]; } if (d.snipe && rnd() < 0.5) { q.exposed = true; q.ct = 0; } }
       }
     }
-    const C = q.an.c, A = run === 3 ? 'crawl' : run === 2 ? 'walk' : run ? 'run' : q.load > 0 ? 'reload' : act ? (q.cov > 0.4 && !q.tower ? (q.fire > 0 ? 'kneel' : 'low') : q.fire > 0 ? (q.i % 2 && !q.tower ? 'kneel' : 'fire') : 'idle') : 'idle'; q.an.play(C[A] ? A : 'idle'); q.an.step(dt);
+    const C = q.an.c, A = run === 3 ? 'crawl' : run === 2 ? 'march' : run ? 'run' : q.load > 0 ? 'reload' : act ? (q.cov > 0.4 && !q.tower ? (q.fire > 0 ? 'kneel' : 'low') : q.fire > 0 ? (q.i % 2 && !q.tower ? 'kneel' : 'fire') : 'idle') : 'idle'; q.an.carga(C[A] ? A : 'idle', q.load, q.cov > 0.4 ? 0 : 1); q.an.step(dt);
   },
   /** Camioneta teledirigida cargada de explosivos: va a por la base o el blindado más cercano. */
   stepBomb(q, dt) {

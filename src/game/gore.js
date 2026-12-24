@@ -18,22 +18,34 @@ export const Gore = {
     const f = dmg / q.max, d = q.d; q.lf = f; if (d.bandit || q.hp <= 0) return;
     if (d.heavy) { if (f > 0.09 && !(q.mask & CUTS.foreL.m && q.mask & CUTS.foreR.m) && rnd() < 0.22 + f) this.sever(q, pick(ARMS), kx, kz, 6); return; }
     if (f > 0.26 && rnd() < 0.34 + f * 0.3) { const c = rnd() < 0.42 ? pick(LEGS) : pick(ARMS); if (this.sever(q, c, kx * 0.6, kz * 0.6, 3.5)) { this.sfx('squelch', q.x, q.z, { v: 0.6 }); this.ground.blood(q.x, q.z, 0.8); if (LEGS.includes(c)) this.cripple(q); return; } }
-    if (f > 0.1 && !(q.busy > 0) && !q.crawl && rnd() < 0.24) { q.busy = 0.26 + rnd() * 0.14; q.an.play(rnd() < 0.5 ? 'hit_a' : 'hit_b', true); }
+    if (f > 0.1 && !(q.busy > 0) && !q.crawl && rnd() < 0.24) { q.an.play('hit', true); q.an.speed = 1.15; q.busy = 0.34 + rnd() * 0.16; }
   },
   /** Sin una pierna sigue adelante a rastras: más lento y con menos fuerza, pero cuesta más verlo venir. */
   cripple(q) { if (q.crawl || !q.an.c.crawl) return; q.crawl = true; q.sp = 0.85 + rnd() * 0.5; q.busy = 0.35; q.an.play('crawl', true); },
   /** Lo tira al suelo una onda expansiva; luego se levanta. */
-  topple(q, t = 0.9) { if (q.crawl || q.d.heavy || q.d.bandit || q.down || !q.an.c.getup) return; q.down = 1; q.busy = t + rnd() * 0.8; q.an.play('die_b', true); q.an.speed = 1.5; },
+  topple(q, t = 0.9) { if (q.crawl || q.d.heavy || q.d.bandit || q.down || !q.an.c.getup) return; q.down = 1; q.an.play('fall', true); q.an.speed = 1.1; q.busy = Math.max(q.an.cur.dur / 1.1, t + rnd() * 0.8); },
+  /** Se incorpora desde la postura exacta en que quedó tirado: el personaje pasa a estar donde ha caído el cuerpo. */
+  levanta(q) {
+    q.down = 0; q.an.play('getup', true, q.an.var); q.an.corta = true; q.busy = q.an.cur.dur; const j = q.an.cur.salto; if (!j) return; const S = Math.sin(q.yaw) * q.s, C = Math.cos(q.yaw) * q.s, dx = j[0] * C + j[1] * S, dz = j[1] * C - j[0] * S; q.yaw += j[2];
+    const D = q.dentro; if (D) { const R = D.c.R, P = D.c.P; D.x += dx * R.cos - dz * R.sin; D.z += dx * R.sin + dz * R.cos; this.choca(P.pisos[D.f], D, 0.34, P); this.enMundo(q, D); } else if (!this.nav.isBlocked(q.x + dx, q.z + dz)) { q.x += dx; q.z += dz; }
+  },
+  /** Muere quien ya estaba en el suelo: se queda tendido donde está. */
+  tendido(q) { const a = q.an; a.play('die_b', true); a.t = a.cur.dur * 0.97; const f = a.cur.fin; if (!f) return; const S = Math.sin(q.yaw) * q.s, C = Math.cos(q.yaw) * q.s; q.x -= f[0] * C + f[1] * S; q.z -= f[1] * C - f[0] * S; },
+  /** Hacia dónde cae: el disparo que llega de frente lo tumba de espaldas, el de atrás lo echa de bruces y el de lado le hace girar. */
+  caida(q, vx, vz, corre) {
+    const l = hyp(vx, vz), fr = l > 0.05 ? (Math.sin(q.yaw) * vx + Math.cos(q.yaw) * vz) / l : -1, al = rnd(); if (corre && al < 0.55) return ['die_b'];
+    if (fr > 0.35) return al < 0.8 ? ['die_b'] : ['die_c']; if (fr < -0.35) return al < 0.62 ? ['die_a'] : al < 0.88 ? ['die_c'] : ['die_b']; return al < 0.7 ? ['die_a', Math.cos(q.yaw) * vx - Math.sin(q.yaw) * vz > 0 ? 1 : 2] : ['die_c'];
+  },
   /** Cómo muere: según lo que lo ha matado pierde la cabeza, algún miembro o queda partido en dos. */
   slay(q, s) {
-    const d = q.d, vx = q.vx || q.kx || 0, vz = q.vz || q.kz || 0, W = q.hitBy || s?.d, fr = Math.sin(q.yaw) * vx + Math.cos(q.yaw) * vz; let clip = fr > 0.4 || (d.clip === 'run' && rnd() < 0.7) ? 'die_b' : rnd() < 0.24 ? 'die_c' : 'die_a';
-    if (d.bandit) { q.an.play('die_a', true); return; } if (q.burn > 0 && !this.blast) { q.char = 1; clip = 'die_c'; }
+    const d = q.d, vx = q.vx || q.kx || 0, vz = q.vz || q.kz || 0, W = q.hitBy || s?.d, run = q.an.clip === 'run' || (d.clip === 'run' && q.an.clip === 'walk'); let [clip, v] = this.caida(q, vx, vz, run);
+    if (d.bandit) { if (this.blast || q.crushed) clip = 'die_d'; q.an.play(q.an.alt[clip] ? clip : 'die_a', true, clip === 'die_a' ? v : undefined); q.an.speed = 0.95 + rnd() * 0.15; return; } if (q.burn > 0 && !this.blast) { q.char = 1; clip = 'die_c'; }
     if (this.blast) { const k = q.deep || 0.4, n = Math.round(k * 3.2 + rnd() * 1.6); if (!d.heavy && rnd() < k * 0.36) this.sever(q, 'half', vx * 0.7, vz * 0.7, (q.vy || 4) * 0.8); for (let i = 0; i < n; i++) this.sever(q, pick(ALL), vx * 1.1, vz * 1.1, (q.vy || 5) * 1.15); clip = 'die_d'; }
     else if (q.crushed) { if (rnd() < 0.4) this.sever(q, 'half', vx * 0.6, vz * 0.6, 3); else this.sever(q, pick(LEGS), vx, vz, 5); if (rnd() < 0.4) this.sever(q, pick(ALL), vx, vz, 6); clip = 'die_d'; }
-    else if (W?.elite) { this.sever(q, 'head', vx * 1.4, vz * 1.4, 5); if (d.heavy) this.sever(q, pick(ARMS), vx, vz, 5); }
+    else if (W?.elite) { clip = 'die_a'; v = 3; this.sever(q, 'head', vx * 1.4, vz * 1.4, 5); if (d.heavy) this.sever(q, pick(ARMS), vx, vz, 5); }
     else if (W?.heavyCal || W?.splash) { if (rnd() < 0.16) this.sever(q, 'half', vx, vz, 3); else if (rnd() < 0.7) this.sever(q, pick(ALL), vx * 2, vz * 2, 5); if (rnd() < 0.3) this.sever(q, pick(ALL), vx * 2, vz * 2, 5); }
     else if (!q.char && rnd() < 0.2) this.sever(q, pick(['head', 'foreL', 'foreR', 'armL', 'armR']), vx, vz, 4);
-    if (q.crawl || q.rising) { q.an.play('die_b', true); q.an.t = q.an.cur.dur * 0.97; } else { q.an.play(q.an.c[clip] ? clip : 'die_a', true); q.an.speed = 1.15 + rnd() * 0.35; }
+    if (q.crawl || q.rising || q.down) this.tendido(q); else { q.an.play(q.an.alt[clip] ? clip : 'die_a', true, clip === 'die_a' ? v : undefined); q.an.speed = 0.95 + rnd() * 0.2; }
   },
   stepGibs(dt) {
     this.gibs = this.gibs.filter((g) => {
@@ -49,7 +61,7 @@ export const Gore = {
   stepMounds(dt) { let last = -1; for (let i = 0; i < MOUNDS; i++) { const m = this.mounds[i]; if (!m) continue; last = i; const was = m.t; m.t += dt; if (m.t < 0.5) this.moundPool.set(i, m.x, -0.25 * (1 - m.t * 2), m.z, m.ry, m.s * (0.4 + m.t * 1.2)); else if (was < 0.5) this.moundPool.set(i, m.x, 0, m.z, m.ry, m.s); else if (m.t > 70) { this.moundPool.set(i, m.x, -(m.t - 70) * 0.14, m.z, m.ry, m.s); if (m.t > 74) { this.moundPool.hide(i); this.mounds[i] = null; } } } this.moundPool.trim(last); },
   /** Un zombi se abre paso hasta la superficie justo aquí. */
   emerge(type, x, z, o = {}) {
-    const q = this.zed(type, x, z); if (!q) return null; const see = this.ve(x, z, 1.1); q.an.play(q.an.c.rise ? 'rise' : 'idle', true); q.an.blend = 1; q.an.speed = 0.9 + rnd() * 0.4; q.an.step(0); q.busy = q.an.cur.dur / q.an.speed; q.rising = 1; if (o.siege) q.siege = true;
+    const q = this.zed(type, x, z); if (!q) return null; const see = this.ve(x, z, 1.1); q.an.play(q.an.c.rise ? 'rise' : 'idle', true); q.an.speed = 0.9 + rnd() * 0.4; q.an.step(0); q.busy = q.an.cur.dur / q.an.speed; q.rising = 1; if (o.siege) q.siege = true;
     if (see) { this.mound(x, z, (q.d.heavy ? 2.4 : 1.15) * (0.85 + rnd() * 0.3)); this.fx.dirt(x, z, q.d.heavy ? 2.2 : 1); this.sfx('dig', x, z); } return q;
   },
   /** Madriguera: la tierra tiembla unos segundos y luego salen `n` zombis. */

@@ -1,7 +1,8 @@
-"""Personajes: malla remallada en Blender + esqueleto propio + animaciones horneadas por vértice."""
+"""Personajes: malla remallada en Blender + esqueleto propio. Los movimientos se añaden después con tools/movimiento/anima.py.
+Uso: python tools/blender/characters.py w z_man,s_rifle && python tools/movimiento/anima.py z_man s_rifle"""
 from lib import *
 import numpy as np
-from mathutils import Quaternion, Euler, kdtree
+from mathutils import kdtree
 sin, cos, pi = math.sin, math.cos, math.pi
 
 # ---------- esqueleto en reposo (mira hacia -Y) ----------
@@ -15,32 +16,6 @@ def skeleton(H=1.0, arm=1.0, wide=1.0, leg=1.0):
     J['gun'] = (0, 0, sh); J['jaw'] = (0, 0, J['head'][2]+.08)
     return {k: Vector(v)*H for k, v in J.items()}
 PAR = {'root': None, 'spine': 'root', 'chest': 'spine', 'head': 'chest', 'uaL': 'chest', 'faL': 'uaL', 'uaR': 'chest', 'faR': 'uaR', 'thL': 'root', 'shL': 'thL', 'ftL': 'shL', 'thR': 'root', 'shR': 'thR', 'ftR': 'shR', 'gun': 'chest', 'jaw': 'head'}
-
-def fk(J, pose):
-    M = {}
-    for b in BONES:
-        p = pose.get(b, (0, 0, 0)); R = p.to_matrix().to_4x4() if isinstance(p, Quaternion) else Euler(p, 'XYZ').to_matrix().to_4x4()
-        h = J[b]; L = Matrix.Translation(h) @ R @ Matrix.Translation(-h)
-        if b == 'root': L = Matrix.Translation(pose.get('pos', (0, 0, 0))) @ L
-        if b == 'gun': L = Matrix.Translation(pose.get('gunpos', (0, 0, 0))) @ L
-        M[b] = (M[PAR[b]] @ L) if PAR[b] else L
-        if b == 'gun':
-            for k in ('L', 'R'):
-                if 'hand'+k in pose: ik(J, M, k, M['gun'] @ (J['gun']+Vector(pose['hand'+k])), pose.get('pole'+k, Vector((1 if k == 'L' else -1, .3, -1))))
-    return M
-
-def ik(J, M, k, T, pole):
-    """Brazo de dos huesos: lleva la mano hasta T."""
-    C = M['chest']; S = C @ J['ua'+k]; e0, h0 = J['fa'+k], J['ha'+k]; l1, l2 = (e0-J['ua'+k]).length, (h0-e0).length
-    d = T-S; L = min(d.length, (l1+l2)*.999); d.normalize(); a = (l1*l1-l2*l2+L*L)/(2*L); h = math.sqrt(max(0, l1*l1-a*a))
-    p = C.to_3x3() @ Vector(pole); p = (p-d*p.dot(d)).normalized(); E = S+d*a+p*h; H = S+d*L
-    q1 = (e0-J['ua'+k]).rotation_difference(E-S); M['ua'+k] = Matrix.Translation(S) @ q1.to_matrix().to_4x4() @ Matrix.Translation(-J['ua'+k])
-    q2 = (h0-e0).rotation_difference(H-E); M['fa'+k] = Matrix.Translation(E) @ q2.to_matrix().to_4x4() @ Matrix.Translation(-e0)
-
-def feet_plant(J, M, pose):
-    """Ajusta la altura para que el pie más bajo toque el suelo."""
-    z = min((M['ft'+k] @ (J['ft'+k]+Vector((0, dy, -.085))))[2] for k in ('L', 'R') for dy in (-.12, .05)); T = Matrix.Translation((0, 0, -z))
-    return {b: T @ m for b, m in M.items()}
 
 # ---------- modelado ----------
 class Body:
@@ -112,142 +87,6 @@ def finish_mesh(B, name, target, voxel=.026):
             return cache[key]
         for i, p in enumerate(me.polygons): q = [vid(v, i) for v in p.vertices]; [F.append((q[0], q[a], q[a+1])) for a in range(1, len(q)-1)]
     return np.array(V), np.array(Nn), np.array(F), np.array(C), np.array(W)
-
-# ---------- animaciones ----------
-def ease(t): return t*t*(3-2*t)
-def lerp(a, b, t): return a+(b-a)*t
-def mixpose(a, b, t):
-    o = {}
-    for k in set(a) | set(b):
-        x, y = a.get(k, (0, 0, 0)), b.get(k, (0, 0, 0)); o[k] = Vector(x).lerp(Vector(y), t)
-    return o
-def keys(ks, t):
-    """Interpola una lista [(tiempo, pose)]."""
-    for (t0, a), (t1, b) in zip(ks, ks[1:]):
-        if t <= t1: return mixpose(a, b, ease(max(0, (t-t0)/(t1-t0))))
-    return ks[-1][1]
-
-def z_base(hunch=.35, twist=.12, armL=(-.7, 0, .1), armR=(-.35, 0, -.05)): return dict(spine=(hunch*.5, 0, twist), chest=(hunch*.6, 0, -twist*.4), head=(-hunch*.5, .22, .1), uaL=armL, faL=(-.7, 0, 0), uaR=armR, faR=(-.4, 0, 0), jaw=(.3, 0, 0))
-def leg(o, k, p, st, knee, duty=.6, lean=0, back=.85, out=0, bend=.10):
-    """Pierna con apoyo a velocidad constante (el pie no patina) y vuelo con flexión de rodilla."""
-    p %= 1
-    if p < duty: u = p/duty; th = -st+st*(1+back)*u; sh = bend+.16*sin(pi*u); ft = -(th+sh+lean)*.92+.75*max(0, (u-.72)/.28)**2
-    else: u = (p-duty)/(1-duty); th = lerp(st*back, -st, ease(u))-.10*sin(pi*u)*knee; sh = bend+knee*sin(pi*min(1, u*1.12))**1.15; ft = lerp(.55, -.12, ease(u))
-    s_ = 1 if k == 'L' else -1; o['th'+k] = (th, 0, s_*out); o['sh'+k] = (sh, 0, 0); o['ft'+k] = (ft, 0, s_*out*1.5)
-def gait(t, stride, knee, lift=.0, limp=0, duty=.6, lean=0, bend=.10, out=.05):
-    o = {}; leg(o, 'L', t, stride, knee, duty, lean, bend=bend+lift, out=out); leg(o, 'R', t+.5-.06*limp, stride*(1-limp*.45), knee*(1-limp*.75), min(.8, duty+limp*.12), lean, bend=bend+lift*(1-limp), out=out+.35*limp); return o
-def z_idle(t, k):
-    a = t*2*pi; p = z_base(k); p.update(spine=(k*.5+.05*sin(a), .07*sin(a), .12+.08*sin(a)), chest=(k*.6, .05*sin(a+.6), -.05), head=(-k*.35+.10*sin(a*2), .30+.18*sin(a), .20*sin(a+.5)), thL=(-.12, 0, .04), shL=(.2, 0, 0), thR=(.08, 0, -.08), shR=(.18, 0, 0), ftR=(-.1, 0, -.3), uaL=(-.35+.06*sin(a), 0, .1), uaR=(-.15-.08*sin(a), 0, -.1), root=(0, .03*sin(a), 0)); return p
-def z_walk(t, k):
-    """Arrastre clásico: un brazo tendido, el otro colgando, la cadera cae sobre el pie de apoyo."""
-    a = t*2*pi; p = z_base(k); p.update(gait(t, .52, .62, limp=.25, lean=.05)); p.update(root=(.05, .09*sin(a-.4), .13*sin(a)), pos=(.035*sin(a-.4), 0, 0), spine=(k*.55+.06*sin(2*a), .10*sin(a+.5), -.18*sin(a)+.1), chest=(k*.5+.04*sin(2*a+.8), .06*sin(a+.9), .10*sin(a)), uaL=(-1.10+.14*sin(a+.3), 0, .12), faL=(-.45+.18*sin(a+1), 0, 0), uaR=(-.25-.30*sin(a), 0, -.10), faR=(-.35-.12*sin(a+.8), 0, 0), head=(-k*.45+.09*sin(2*a+.9), .26+.14*sin(a+1.0), .12+.08*sin(a)), jaw=(.3+.15*sin(a), 0, 0)); return p
-def z_limp(t, k):
-    """Pierna rota: la arrastra rígida con el pie girado y el tronco se vence hacia el lado sano."""
-    a = t*2*pi; p = z_base(k); o = {}; leg(o, 'L', t, .52, .8, .52, .08, bend=.22); leg(o, 'R', t+.42, .24, .04, .72, .08, bend=.02, out=.55); p.update(o)
-    dip = max(0, sin(a+.4)); p.update(root=(.08, -.10-.12*dip, .20*sin(a)), pos=(.05*dip, 0, 0), spine=(k*.7+.10*dip, .22+.10*sin(a), .05), chest=(k*.4, .12, .16*sin(a+.5)), uaL=(-.95+.25*sin(a), 0, .28), faL=(-1.25, 0, 0), uaR=(.10+.10*sin(a+1), 0, -.06), faR=(-.12, 0, 0), head=(-k*.3+.12*dip, .48+.08*sin(a+.7), -.12), jaw=(.45, 0, 0)); return p
-def z_reach(t, k):
-    """Tambaleo con los dos brazos por delante y las rodillas dobladas."""
-    a = t*2*pi; p = z_base(k); p.update(gait(t, .47, .5, limp=.1, lean=.12, bend=.30, out=.14)); p.update(root=(.10, .13*sin(a-.3), .10*sin(a)), pos=(.06*sin(a-.3), 0, 0), spine=(k*.7+.05*sin(2*a), -.10*sin(a+.2), .12*sin(a+1)), chest=(k*.5, .10*sin(a+.9), 0), uaL=(-1.45+.12*sin(a), 0, -.05+.10*sin(a+.4)), faL=(-.25+.20*sin(a+1.6), 0, 0), uaR=(-1.32-.14*sin(a+.5), 0, .05), faR=(-.40+.15*sin(a), 0, 0), head=(-k*.6-.05+.08*sin(2*a), -.24+.16*sin(a+.8), 0), jaw=(.5+.2*sin(a), 0, 0)); return p
-def z_run(t, k):
-    a = t*2*pi; p = z_base(k); p.update(gait(t, .88, 1.55, .10, duty=.36, lean=.24)); p.update(root=(.24, .06*sin(a), .2*sin(a)), pos=(0, 0, .035*abs(sin(a))), spine=(k*.6+.12, 0, -.3*sin(a)), chest=(.15, .05*sin(a), -.2*sin(a)), uaL=(-.55+1.0*sin(a), 0, .25), faL=(-1.1-.25*sin(a), 0, 0), uaR=(-.55-1.0*sin(a), 0, -.25), faR=(-1.1+.25*sin(a), 0, 0), head=(-.55+.06*sin(2*a), .1*sin(a), 0), jaw=(.6, 0, 0)); return p
-def z_sprint(t, k):
-    """Carrera desbocada: tronco volcado y brazos lanzados hacia la presa."""
-    a = t*2*pi; p = z_base(k); p.update(gait(t, .98, 1.3, .16, limp=.12, duty=.36, lean=.36)); p.update(root=(.36, .10*sin(a), .16*sin(a)), spine=(k*.7+.18, .10*sin(a+.5), -.18*sin(a)), chest=(.12, 0, -.12*sin(a)), uaL=(-1.75+.35*sin(a), 0, .10), faL=(-.35+.3*sin(a+1), 0, 0), uaR=(-1.55-.45*sin(a), 0, -.12), faR=(-.5-.3*sin(a), 0, 0), head=(-.75+.08*sin(2*a), .22*sin(a+.6), 0), jaw=(.9, 0, 0)); return p
-STAND = dict(thL=(-.45, 0, 0), shL=(.5, 0, 0), thR=(.3, 0, 0), shR=(.35, 0, 0), ftL=(-.05, 0, 0), ftR=(-.35, 0, 0))
-def z_attack(t, k):
-    p0 = dict(z_base(k), **STAND)
-    up = dict(p0, spine=(-.12, 0, .3), chest=(-.1, 0, .2), uaL=(-2.5, 0, .3), faL=(-.7, 0, 0), uaR=(-2.2, 0, -.3), faR=(-.8, 0, 0), head=(-.35, 0, 0)); dn = dict(p0, root=(.12, 0, 0), spine=(k*.6+.35, 0, -.3), chest=(.35, 0, -.2), uaL=(-.8, 0, -.2), faL=(-.3, 0, 0), uaR=(-.7, 0, .2), faR=(-.3, 0, 0), head=(.1, 0, 0), jaw=(.6, 0, 0))
-    return keys([(0, up), (.34, dn), (.55, dn), (1, up)], t)
-def z_bite(t, k):
-    """Agarra con las dos manos y tira de la presa hacia la boca."""
-    p0 = dict(z_base(k), **STAND); a = t*2*pi; grab = dict(p0, root=(.18, 0, 0), spine=(k*.5+.22, 0, .1), chest=(.18, 0, 0), uaL=(-1.45, 0, -.18), faL=(-.35, 0, 0), uaR=(-1.40, 0, .18), faR=(-.35, 0, 0), head=(-.25, .1, 0), jaw=(1.0, 0, 0))
-    pull = dict(grab, root=(.10, 0, 0), spine=(k*.4+.30, .10, -.15), uaL=(-1.0, 0, -.25), faL=(-1.25, 0, 0), uaR=(-.95, 0, .25), faR=(-1.3, 0, 0), head=(.30, .35, .25), jaw=(.15, 0, 0)); tear = dict(pull, spine=(k*.2, -.12, .25), head=(-.45, -.25, -.35), jaw=(.5, 0, 0)); return keys([(0, p0), (.22, grab), (.42, pull), (.55, dict(pull, head=(.38, .25, .15))), (.75, tear), (1, p0)], t)
-def flinch(s):
-    def f(t, k):
-        p0 = dict(z_base(k), **STAND); h = dict(p0, root=(-.16, s*.12, s*.25), spine=(-.22, s*.18, s*.45), chest=(-.12, 0, s*.35), head=(.30, -s*.35, -s*.4), uaL=(-.5-.5*(s < 0), 0, .55), faL=(-.9, 0, 0), uaR=(-.5-.5*(s > 0), 0, -.55), faR=(-.9, 0, 0), thR=(.45, 0, -.1), shR=(.55, 0, 0)); return keys([(0, p0), (.28, h), (.45, dict(h, root=(-.10, s*.06, s*.15)))] + [(1, p0)], t)
-    return f
-def die_back(t, k, up=0):
-    s = z_base(k); m = dict(root=(-.75, 0, .1), pos=(0, .35, -.28), spine=(-.35, 0, .2), chest=(-.25, 0, 0), head=(.4, 0, .2), uaL=(-1.5, 0, .7), faL=(-.4, 0, 0), uaR=(-1.2, 0, -.7), faR=(-.6, 0, 0), thL=(-.7, 0, .1), shL=(1.0, 0, 0), thR=(-.3, 0, -.1), shR=(.9, 0, 0))
-    e = dict(root=(-1.52, .05, .15), pos=(0, .75, -.80), spine=(.06, 0, .1), chest=(.04, 0, 0), head=(.05, .1, .5), uaL=(-.5, 0, 1.25), faL=(-.4, 0, .4), uaR=(.1, 0, -1.0), faR=(-1.0, 0, 0), thL=(-.25, 0, .22), shL=(.55, 0, 0), thR=(.05, 0, -.2), shR=(.12, 0, 0), ftL=(.6, 0, 0), ftR=(.6, 0, 0))
-    return keys([(0, s), (.35, m), (.72, e), (.82, dict(e, spine=(-.06, 0, .1), pos=(0, .75, -.77))), (1, e)], t)
-FLOOR = dict(root=(1.5, 0, .1), pos=(0, -.62, -.83), spine=(.04, 0, -.1), chest=(-.08, 0, 0), head=(-.2, 0, .8), uaL=(-2.6, 0, .4), faL=(-.6, 0, 0), uaR=(.1, 0, -.4), faR=(-.5, 0, 0), thL=(.05, 0, .25), shL=(.5, 0, 0), thR=(0, 0, -.12), shR=(.1, 0, 0), ftL=(.6, 0, 0), ftR=(.7, 0, 0))
-KNEEL = dict(root=(.45, .1, 0), pos=(0, -.12, -.42), spine=(.4, 0, 0), chest=(.3, 0, 0), head=(.4, 0, 0), uaL=(-.5, 0, .3), faL=(-.8, 0, 0), uaR=(-.3, 0, -.3), faR=(-.6, 0, 0), thL=(-.5, 0, .1), shL=(1.75, 0, 0), thR=(-.3, 0, -.1), shR=(1.6, 0, 0), ftL=(.6, 0, 0), ftR=(.6, 0, 0))
-def die_front(t, k): return keys([(0, z_base(k)), (.4, KNEEL), (.8, FLOOR), (1, FLOOR)], t)
-def die_knees(t, k):
-    """Se le doblan las piernas, aguanta un instante de rodillas y cae de lado."""
-    kn = dict(KNEEL, root=(-.05, 0, .1), pos=(0, .02, -.44), spine=(.25, 0, .1), chest=(.2, 0, 0), head=(.55, .2, 0), uaL=(-.1, 0, .12), faL=(-.2, 0, 0), uaR=(-.05, 0, -.12), faR=(-.2, 0, 0), thL=(-.15, 0, .1), thR=(-.05, 0, -.1)); e = dict(kn, root=(.25, 1.45, .3), pos=(.42, -.1, -.78), spine=(.35, 0, .1), chest=(.2, 0, .1), head=(.3, .3, .2), uaL=(-.9, 0, .1), faL=(-.6, 0, 0), uaR=(-.4, 0, -.5), faR=(-.7, 0, 0), thL=(-.75, 0, .05), shL=(1.2, 0, 0), thR=(-.35, 0, 0), shR=(.9, 0, 0)); return keys([(0, z_base(k)), (.30, kn), (.52, dict(kn, spine=(.35, .1, .1), head=(.7, .3, 0))), (.86, e), (1, e)], t)
-def die_blast(t, k):
-    """Sale despedido, gira en el aire y rueda al caer."""
-    a = dict(root=(-.9, .3, .6), pos=(0, .4, .25), spine=(-.5, 0, .3), chest=(-.4, 0, .2), head=(.5, .3, .3), uaL=(-2.4, 0, .9), faL=(-.3, 0, 0), uaR=(-1.9, 0, -1.1), faR=(-.5, 0, 0), thL=(-1.0, 0, .4), shL=(.7, 0, 0), thR=(.4, 0, -.4), shR=(1.1, 0, 0)); e = dict(FLOOR, root=(1.5, .1, 2.4), pos=(.2, .55, -.83), uaL=(-1.4, 0, 1.2), faL=(-.9, 0, 0), uaR=(-2.2, 0, -.6), thL=(-.3, 0, .5), shL=(1.1, 0, 0), head=(-.1, .2, -.9)); return keys([(0, z_base(k)), (.22, a), (.55, dict(a, root=(-2.2, .4, 1.6), pos=(.1, .6, -.2))), (.8, e), (1, e)], t)
-def z_getup(t, k):
-    """Desde el suelo boca abajo: apoya las manos, encoge una pierna y se incorpora."""
-    push = dict(root=(1.05, 0, 0), pos=(0, -.30, -.52), spine=(-.35, 0, 0), chest=(-.2, 0, 0), head=(-.7, .15, 0), uaL=(-1.15, 0, .3), faL=(-.35, 0, 0), uaR=(-1.15, 0, -.3), faR=(-.35, 0, 0), thL=(-.7, 0, .1), shL=(1.5, 0, 0), thR=(-.2, 0, -.1), shR=(1.1, 0, 0), ftL=(.5, 0, 0), ftR=(.6, 0, 0), jaw=(.4, 0, 0)); half = dict(KNEEL, root=(.55, 0, 0), pos=(0, -.10, -.36), thL=(-1.65, 0, .1), shL=(1.45, 0, 0), ftL=(-.2, 0, 0), thR=(-.5, 0, -.1), shR=(1.5, 0, 0), head=(-.4, .2, 0), uaL=(-.9, 0, .1), faL=(-.3, 0, 0), jaw=(.3, 0, 0)); return keys([(0, FLOOR), (.16, dict(FLOOR, head=(-.7, 0, .2))), (.45, push), (.72, half), (1, z_base(k))], t)
-def z_rise(t, k):
-    """Sale de la tierra: primero las manos, luego la cabeza y los codos, y por último las piernas."""
-    a = t*2*pi; up = dict(z_base(k), spine=(0, 0, 0), chest=(-.1, 0, 0), head=(-.35, 0, 0), uaL=(-3.0, 0, .12), faL=(-.1, 0, 0), uaR=(-2.85, 0, -.12), faR=(-.25, 0, 0), thL=(.05, 0, 0), thR=(.05, 0, 0), shL=(.1, 0, 0), shR=(.1, 0, 0), ftL=(.7, 0, 0), ftR=(.7, 0, 0)); q = lambda z, **o: dict(up, pos=(0, 0, z), **o)
-    claw = .16*sin(a*5); el = dict(uaL=(-1.75, 0, .55), faL=(-.75, 0, 0), uaR=(-1.65, 0, -.55), faR=(-.85, 0, 0))
-    return keys([(0, q(-2.12)), (.10, q(-1.72, uaL=(-2.9+claw, 0, .15), faL=(-.5, 0, 0))), (.24, q(-1.58, uaL=(-2.4+claw, 0, .2), faL=(-.9, 0, 0), uaR=(-2.95, 0, -.1), faR=(-.4+claw, 0, 0))), (.40, q(-1.12, head=(-.7, .2, .1), chest=(.1, 0, 0), jaw=(.9, 0, 0), **el)), (.50, q(-1.08, head=(-.6, -.2, -.1), chest=(.15, .1, 0), jaw=(.5, 0, 0), **el)),
-                 (.68, dict(z_base(k), pos=(0, -.05, -.62), root=(.35, 0, 0), spine=(.45, 0, .15), chest=(.2, 0, 0), head=(-.5, .2, 0), uaL=(-1.0, 0, .35), faL=(-.2, 0, 0), uaR=(-.9, 0, -.35), faR=(-.25, 0, 0), thL=(-1.35, 0, .1), shL=(1.5, 0, 0), thR=(.1, 0, 0), shR=(.3, 0, 0), jaw=(.6, 0, 0))), (.84, dict(z_base(k), pos=(0, -.05, -.24), root=(.25, 0, 0), spine=(.45, 0, 0), thL=(-1.0, 0, .05), shL=(1.0, 0, 0), thR=(.15, 0, 0), shR=(.4, 0, 0))), (1, dict(z_base(k), **STAND))], t)
-def z_crawl(t, k):
-    """Sin piernas útiles: avanza a tirones con los brazos."""
-    a = t*2*pi; o = dict(root=(1.40, .05*sin(a), .16*sin(a)), pos=(0, -.1, -.80), spine=(-.22, 0, .14*sin(a)), chest=(-.30, 0, .10*sin(a)), head=(-.95+.06*sin(2*a), .15*sin(a), .1*sin(a)), thL=(.05, 0, .14), shL=(.12, 0, 0), thR=(.0, 0, -.2), shR=(.3, 0, 0), ftL=(.7, 0, .2), ftR=(.8, 0, -.3), jaw=(.5+.2*sin(a), 0, 0))
-    for K, ph, s in (('L', 0, 1), ('R', .5, -1)):
-        u = (t+ph) % 1; r = lerp(-2.75, -1.05, u/.6) if u < .6 else lerp(-1.05, -2.75, ease((u-.6)/.4)); o['ua'+K] = (r, 0, s*(.35+.25*(u > .6)*sin(pi*(u-.6)/.4))); o['fa'+K] = (-.25-(.75*sin(pi*u/.6) if u < .6 else .2), 0, 0)
-    return o
-def z_crawlbite(t, k):
-    p = z_crawl(.1, k); up = dict(p, spine=(-.45, 0, .1), chest=(-.45, 0, 0), head=(-1.1, 0, 0), uaL=(-2.9, 0, .3), faL=(-.2, 0, 0), uaR=(-2.2, 0, -.5), faR=(-.6, 0, 0), jaw=(1.0, 0, 0)); dn = dict(p, spine=(-.15, 0, -.1), chest=(-.1, 0, 0), head=(-.6, .2, 0), uaL=(-2.0, 0, .1), faL=(-.5, 0, 0), jaw=(.1, 0, 0)); return keys([(0, up), (.35, dn), (.6, dn), (1, up)], t)
-def z_scream(t, k):
-    a = t*2*pi; p = z_base(k); p.update(spine=(-.35+.04*sin(a*6), 0, 0), chest=(-.3, 0, 0), head=(-.6+.05*sin(a*7), 0, 0), uaL=(.4, 0, .9), faL=(-.6, 0, 0), uaR=(.4, 0, -.9), faR=(-.6, 0, 0), jaw=(1.1, 0, 0), thL=(-.2, 0, .15), shL=(.3, 0, 0), thR=(.1, 0, -.15), shR=(.2, 0, 0)); return p
-def z_throw(t, k):
-    """El bruto arranca un cascote del suelo y lo lanza por encima de la cabeza."""
-    p0 = dict(z_base(k), **STAND); dn = dict(p0, root=(.35, 0, 0), spine=(.55, 0, 0), chest=(.4, 0, 0), uaL=(-1.0, 0, -.1), faL=(-.2, 0, 0), uaR=(-1.0, 0, .1), faR=(-.2, 0, 0), thL=(-.9, 0, .1), shL=(1.2, 0, 0), thR=(-.6, 0, -.1), shR=(1.1, 0, 0)); up = dict(p0, spine=(-.35, 0, 0), chest=(-.3, 0, 0), uaL=(-2.9, 0, -.05), faL=(-.5, 0, 0), uaR=(-2.9, 0, .05), faR=(-.5, 0, 0), head=(-.3, 0, 0)); go = dict(p0, root=(.15, 0, 0), spine=(.5, 0, 0), chest=(.3, 0, 0), uaL=(-1.2, 0, 0), faL=(-.1, 0, 0), uaR=(-1.2, 0, 0), faR=(-.1, 0, 0)); return keys([(0, p0), (.28, dn), (.36, dn), (.62, up), (.74, go), (1, p0)], t)
-
-# soldado: el arma manda, las manos van por IK a la empuñadura
-GRIP = dict(handR=(-.02, .0, -.05), handL=(.0, -.36, .01))
-def s_hold(gunpos, gun, **k): return dict(GRIP, gunpos=gunpos, gun=gun, **k)
-def s_idle(t, _):
-    a = t*2*pi; return s_hold((-.08, -.26, -.24+.006*sin(a)), (.45, 0, .55), spine=(.03+.015*sin(a), 0, -.08), head=(.02, 0, .18*sin(a)), thL=(-.1, 0, .06), shL=(.12, 0, 0), thR=(.08, 0, -.08), shR=(.1, 0, 0))
-def s_run(t, _):
-    a = t*2*pi; p = s_hold((-.05, -.27, -.22+.02*sin(2*a)), (.35, 0, .75), root=(.14, .03*sin(a), .12*sin(a)), spine=(.16, 0, -.2*sin(a)), chest=(.05, 0, -.08*sin(a)), head=(-.22, 0, .12*sin(a))); p.update(gait(t, .74, 1.35, .08, duty=.40, lean=.14)); return p
-def rec(t): return max(0, 1-t*3.2)
-def s_fire(t, _): r = rec(t); return s_hold((-.09, -.22+.035*r, -.01+.008*r), (-.02*r, 0, 0), root=(0, 0, .35), spine=(.12-.02*r, 0, -.1), chest=(.06, 0, -.25), head=(.06, .16, .02), thL=(-.38, 0, 0), shL=(.42, 0, 0), thR=(.28, 0, -.1), shR=(.22, 0, 0), ftR=(-.3, 0, -.4))
-def s_kneel(t, _): r = rec(t); return s_hold((-.09, -.24+.03*r, -.01), (-.015*r, 0, 0), root=(0, 0, .3), pos=(0, .05, -.42), spine=(.1, 0, -.1), chest=(.05, 0, -.2), head=(.05, .16, 0), thL=(-1.45, 0, .05), shL=(1.5, 0, 0), thR=(-.12, 0, -.15), shR=(1.75, 0, 0), ftR=(.5, 0, 0))
-def s_prone(t, _): r = rec(t); return dict(GRIP, gunpos=(-.05, -.02+.03*r, .20), gun=(-1.38, 0, 0), root=(1.42, 0, 0), pos=(0, -.1, -.78), spine=(-.12, 0, 0), chest=(-.12, 0, 0), head=(-1.05, 0, 0), thL=(.05, 0, .25), shL=(.05, 0, 0), thR=(.02, 0, -.3), shR=(.1, 0, 0), ftL=(.9, 0, .4), ftR=(.9, 0, -.4), poleL=Vector((1, -.2, .4)), poleR=Vector((-1, -.2, .4)))
-def s_die(t, _):
-    p = die_back(t, .1); p.update(gunpos=(-.1-.4*ease(t), -.2-.1*t, -.2-.2*t), gun=(.4, 0, .6+1.2*t)); return p
-def s_heal(t, _): a = t*2*pi; return s_hold((-.0, -.32, -.38+.03*sin(a*2)), (1.0, 0, .2*sin(a)), pos=(0, .05, -.44), spine=(.3, 0, 0), chest=(.15, 0, 0), head=(.2, 0, .1*sin(a)), thL=(-1.4, 0, .1), shL=(1.5, 0, 0), thR=(-.1, 0, -.15), shR=(1.75, 0, 0), ftR=(.5, 0, 0))
-
-# posturas de combate: agacharse tras la cobertura, avanzar encarado, cuerpo a tierra, arrastrar a un herido, granada y recarga
-def s_low(t, _):
-    a = t*2*pi; return s_hold((-.04, -.20, -.30+.008*sin(a)), (1.05, 0, .35), root=(0, 0, .25), pos=(0, .06, -.50), spine=(.42+.02*sin(a), 0, -.05), chest=(.28, 0, -.1), head=(-.30, .05, .25*sin(a)), thL=(-1.62, 0, .12), shL=(1.72, 0, 0), thR=(-.30, 0, -.22), shR=(2.0, 0, 0), ftR=(.55, 0, 0))
-def s_glide(t, _):
-    a = t*2*pi; p = s_hold((-.09, -.24+.006*sin(2*a), -.03+.008*sin(2*a)), (.03, 0, 0), root=(.05, 0, .28), pos=(0, 0, -.14), spine=(.24, 0, -.12-.05*sin(a)), chest=(.10, 0, -.2), head=(-.05, .14, 0)); g = gait(t, .52, 1.05, .05, duty=.55, lean=.05, bend=.42); p.update(g); return p
-def s_crawl(t, _):
-    a = t*2*pi; s = sin(a); return dict(GRIP, gunpos=(-.05, -.10+.05*s, .13), gun=(-1.20, 0, .25), root=(1.42, .10*s, .10*s), pos=(0, -.05, -.80), spine=(-.18, .06*s, .10*s), chest=(-.15, 0, -.12*s), head=(-.95, 0, .1*s), thL=(-.55-.45*s, 0, .62), shL=(1.05+.5*s, 0, 0), thR=(-.55+.45*s, 0, -.62), shR=(1.05-.5*s, 0, 0), ftL=(.7, 0, .4), ftR=(.7, 0, -.4), poleL=Vector((1, -.2, .4)), poleR=Vector((-1, -.2, .4)))
-def s_drag(t, _):
-    a = t*2*pi; p = dict(gunpos=(.10, .12, -.22), gun=(1.2, 0, 1.2), root=(.10, 0, .05*sin(a)), pos=(0, 0, -.26), spine=(.55+.05*sin(2*a), 0, 0), chest=(.30, 0, 0), head=(-.45, 0, .25*sin(a)), uaL=(-.75, 0, -.08), faL=(-.18, 0, 0), uaR=(-.75, 0, .08), faR=(-.18, 0, 0)); g = gait(1-t, .36, .9, .05, duty=.6, lean=-.1, bend=.55); p.update(g); return p
-def s_hurt(t, _):
-    a = t*2*pi; s = sin(a); return dict(root=(-1.45+.03*s, .05*s, 0), pos=(0, .15, -.85), gunpos=(-.30, -.05, -.35), gun=(.3, 0, 1.5), spine=(.14+.05*s, 0, .06), chest=(.12+.04*s, 0, 0), head=(.30+.10*s, 0, .25*s), uaL=(-.55-.06*s, 0, -.28), faL=(-1.55, 0, 0), uaR=(-.45+.05*s, 0, .30), faR=(-1.65, 0, 0), thL=(-.75-.12*s, 0, .16), shL=(1.35+.1*s, 0, 0), thR=(-.10, 0, -.16), shR=(.25-.08*s, 0, 0))
-def s_throw(t, _):
-    st = dict(thL=(-.35, 0, .05), shL=(.35, 0, 0), thR=(.30, 0, -.1), shR=(.25, 0, 0)); G = dict(gunpos=(.02, -.18, -.26), gun=(.6, 0, .9)); a = dict(G, root=(0, 0, .2), spine=(.05, 0, 0), chest=(0, 0, 0), head=(0, .0, 0), uaL=(-.5, 0, -.2), faL=(-1.0, 0, 0), uaR=(-.6, 0, .1), faR=(-1.5, 0, 0), **st); b = dict(a, root=(0, 0, -.45), spine=(-.18, 0, -.25), chest=(-.12, 0, -.35), uaR=(.55, 0, -.9), faR=(-1.35, 0, 0), uaL=(-1.45, 0, -.1), faL=(-.25, 0, 0)); c = dict(a, root=(0, 0, .55), spine=(.35, 0, .2), chest=(.25, 0, .3), uaR=(-2.2, 0, .1), faR=(-.25, 0, 0), uaL=(-.2, 0, -.3)); return keys([(0, a), (.38, b), (.56, c), (.72, dict(c, uaR=(-1.0, 0, .2))), (1, a)], t)
-def s_reload(t, _):
-    k = sin(min(1, max(0, (t-.12)/.5))*pi); j = sin(min(1, max(0, (t-.62)/.25))*pi); p = s_kneel(.9, 0); p.update(gunpos=(-.05, -.22, -.14), gun=(.25-.12*k, .35, .30), handL=(.02+.04*k, -.13+.10*k+.12*j, -.15-.24*k+.18*j), head=(.32-.1*j, .1, -.1), spine=(.16, 0, -.05)); return p
-CB = [('low', s_low, 8, 2.6, 1), ('walk', s_glide, 14, .82, 1), ('crawl', s_crawl, 14, 1.25, 1), ('drag', s_drag, 12, .95, 1), ('hurt', s_hurt, 10, 2.2, 1), ('throw', s_throw, 13, 1.0, 0), ('reload', s_reload, 12, 1.9, 0)]
-
-# trabajadores: pico al hombro o al suelo, y manos ocupadas en el banco
-def s_walk(t, _):
-    a = t*2*pi; p = s_hold((-.07, -.26, -.23+.01*sin(2*a)), (.4, 0, .6), spine=(.06, 0, -.1*sin(a)), head=(-.05, 0, .08*sin(a))); p.update(gait(t, .42, .75)); return p
-def s_mine(t, _):
-    k = (1-cos(min(1, t/.55)*pi))/2 if t < .55 else 1-ease((t-.55)/.45); k = 1-k   # 1 arriba, 0 golpe
-    return dict(gunpos=(-.05, -.30-.05*k, -.34+.52*k), gun=(.85-1.75*k, 0, .15), handR=(-.02, .12, -.03), handL=(0, -.22, 0), spine=(.55-.62*k, 0, .1), chest=(.25-.3*k, 0, 0), head=(-.25+.2*k, 0, 0), thL=(-.5, 0, .08), shL=(.55, 0, 0), thR=(.22, 0, -.1), shR=(.3, 0, 0), ftR=(-.3, 0, 0))
-def s_work(t, _):
-    a = t*2*pi; return s_hold((-.0+.03*sin(a), -.36, -.20+.02*sin(a*2)), (.25, 0, 1.3+.12*sin(a)), spine=(.12, 0, .05*sin(a)), head=(.3, 0, .15*sin(a)), thL=(-.08, 0, .06), shL=(.1, 0, 0), thR=(.06, 0, -.07), shR=(.08, 0, 0))
-WC = [('idle', s_idle, 12, 3, 1), ('walk', s_walk, 16, 1.0, 1), ('run', s_run, 16, .66, 1), ('mine', s_mine, 16, 1.25, 1), ('work', s_work, 12, 2.6, 1), ('die_a', s_die, 14, .95, 0)]
-
-ZC = [('idle', z_idle, 12, 2.6, 1), ('walk', z_walk, 18, 1.2, 1), ('walk_b', z_limp, 18, 1.35, 1), ('walk_c', z_reach, 18, 1.15, 1), ('run', z_run, 14, .62, 1), ('run_b', z_sprint, 14, .6, 1), ('attack', z_attack, 12, .9, 1), ('bite', z_bite, 14, 1.15, 1), ('hit_a', flinch(1), 7, .34, 0), ('hit_b', flinch(-1), 7, .34, 0),
-      ('die_a', die_back, 13, .95, 0), ('die_b', die_front, 13, 1.05, 0), ('die_c', die_knees, 15, 1.35, 0), ('die_d', die_blast, 13, .9, 0), ('getup', z_getup, 18, 1.7, 0), ('rise', z_rise, 30, 2.5, 0), ('crawl', z_crawl, 16, 1.25, 1), ('crawl_bite', z_crawlbite, 10, .8, 1)]
-SC = [('idle', s_idle, 10, 3, 1), ('run', s_run, 16, .66, 1), ('fire', s_fire, 5, .2, 1), ('kneel', s_kneel, 5, .2, 1), ('prone', s_prone, 5, .2, 1), ('die_a', s_die, 14, .95, 0)]
-FREE = ('die_a', 'die_b', 'die_c', 'die_d', 'prone', 'getup', 'rise', 'crawl', 'crawl_bite', 'hurt', 'sleep')   # clips que no plantan los pies
 
 # ---------- modelos ----------
 SK = ['#8f9474', '#8a8468', '#7a8268', '#9a9080']; BL = '#4e0f0c'
@@ -439,69 +278,6 @@ def civil(kind):
     return J, B, 0
 
 # ---------- superviviente del modo Supervivencia: una sola persona, con lo que lleve en la mano ----------
-def arms(a, k, bend=-.5, base=0): return dict(uaL=(base-k*sin(a), 0, -.06), faL=(bend-k*.35*(1-sin(a)), 0, 0), uaR=(base+k*sin(a), 0, .06), faR=(bend-k*.35*(1+sin(a)), 0, 0))
-ALTO = dict(thL=(-.1, 0, .06), shL=(.12, 0, 0), thR=(.08, 0, -.08), shR=(.1, 0, 0)); ABAJO = dict(gunpos=(-.24, -.06, -.46), gun=(1.25, 0, 0))
-PASO = dict(thL=(-.42, 0, .05), shL=(.45, 0, 0), thR=(.30, 0, -.1), shR=(.26, 0, 0), ftR=(-.3, 0, -.3))
-def lleva(kind):
-    """Cómo se sostiene cada cosa al andar: largo con las dos manos, corto en la derecha, nada."""
-    if kind == 'mano': return {}
-    if kind == 'pist': return dict(handR=(-.02, .0, -.05), gunpos=(-.20, -.22, -.40), gun=(.95, 0, .1))
-    if kind == 'palo': return dict(handR=(0, .20, 0), gunpos=(-.25, -.14, -.38), gun=(-.95, 0, .25))
-    return None
-def v_idle(kind):
-    def f(t, _):
-        a = t*2*pi; L = lleva(kind)
-        if L is None: return s_idle(t, 0)
-        return dict(arms(0, 0, -.22), **L, spine=(.03+.015*sin(a), 0, -.03), head=(.02, 0, .20*sin(a)), **ALTO)
-    return f
-def v_move(kind, stride, knee, lift, duty, lean, sw):
-    def f(t, _):
-        a = t*2*pi; L = lleva(kind); run = sw > .5
-        if L is None: return s_run(t, 0) if run else s_walk(t, 0)
-        p = dict(arms(a, sw, -1.15 if run else -.25), root=(lean, .02*sin(a), .10*sin(a)*(1.3 if run else .6)), spine=(lean, 0, -.16*sin(a)), chest=(.04, 0, -.05*sin(a)), head=(-lean*1.3, 0, .1*sin(a)))
-        if L: L = dict(L); g = L['gunpos']; L['gunpos'] = (g[0], g[1]-.09*sw*sin(a)-(.05 if run else 0), g[2]+(.10 if run else 0)); p.update(L)
-        p.update(gait(t, stride, knee, lift, duty=duty, lean=lean)); return p
-    return f
-def v_sneak(kind, quieto=False):
-    """Agachado: rodillas dobladas y tronco bajo; quieto respira, andando desliza el pie."""
-    def f(t, _):
-        a = t*2*pi; L = lleva(kind); L = dict(GRIP, gunpos=(-.05, -.24, -.24), gun=(.55, 0, .5)) if L is None else L; m = 0 if quieto else 1
-        p = dict(arms(a, .22*m, -1.0, -.35), root=(.10, 0, .12*sin(a)*m), pos=(0, 0, -.26), spine=(.38+.02*sin(a), 0, -.08*sin(a)*m), chest=(.20, 0, 0), head=(-.42, 0, (.1 if m else .3)*sin(a))); p.update(L)
-        if 'gunpos' in L and kind != 'fusil': p['gunpos'] = (L['gunpos'][0], -.26, -.30)
-        p.update(gait(t, .40, .85, .04, duty=.62, lean=.1, bend=.78) if m else dict(thL=(-1.05, 0, .10), shL=(1.35, 0, 0), thR=(-.35, 0, -.14), shR=(1.35, 0, 0), ftR=(-.5, 0, 0))); return p
-    return f
-def v_golpe(t, _):
-    """Golpe a dos manos: carga atrás sobre el hombro, barre en diagonal y se recoge."""
-    H2 = dict(handR=(0, .20, 0), handL=(0, .06, 0)); a = dict(H2, gunpos=(-.16, -.26, -.10), gun=(-.9, 0, .2), root=(0, 0, .1), spine=(.05, 0, 0), chest=(0, 0, 0), head=(0, 0, 0), **PASO)
-    b = dict(a, gunpos=(-.24, -.06, .10), gun=(-1.75, .25, .5), root=(0, 0, -.35), spine=(-.10, 0, -.30), chest=(-.08, 0, -.40), head=(.05, 0, .7)); c = dict(a, gunpos=(.02, -.44, -.12), gun=(.10, .2, -.35), root=(.05, 0, .35), spine=(.30, 0, .22), chest=(.18, 0, .35), head=(-.15, 0, -.3)); d = dict(a, gunpos=(.16, -.34, -.34), gun=(.75, .2, -1.1), root=(.08, 0, .5), spine=(.36, 0, .30), chest=(.2, 0, .45), head=(-.2, 0, -.5))
-    return keys([(0, a), (.34, b), (.52, c), (.66, d), (1, a)], t)
-def v_tajo(t, _):
-    """Cuchillada corta de arriba abajo, con la otra mano por delante."""
-    a = dict(handR=(-.02, .0, -.05), gunpos=(-.22, -.24, -.18), gun=(.2, 0, .1), uaL=(-.9, 0, -.1), faL=(-1.1, 0, 0), root=(0, 0, .15), spine=(.10, 0, 0), chest=(0, 0, 0), head=(0, 0, 0), **PASO)
-    b = dict(a, gunpos=(-.24, -.10, .16), gun=(-.6, 0, .2), chest=(-.05, 0, -.35), spine=(0, 0, -.2)); c = dict(a, gunpos=(-.04, -.46, -.10), gun=(.55, 0, -.2), chest=(.2, 0, .3), spine=(.32, 0, .15), root=(.05, 0, .3)); return keys([(0, a), (.32, b), (.52, c), (.64, c), (1, a)], t)
-def v_empuja(t, _):
-    a = dict(uaL=(-.7, 0, -.1), faL=(-1.6, 0, 0), uaR=(-.7, 0, .1), faR=(-1.6, 0, 0), spine=(-.05, 0, 0), chest=(0, 0, 0), head=(0, 0, 0), **PASO); b = dict(a, uaL=(-1.45, 0, .05), faL=(-.12, 0, 0), uaR=(-1.45, 0, -.05), faR=(-.12, 0, 0), spine=(.30, 0, 0), chest=(.12, 0, 0), head=(-.3, 0, 0)); return keys([(0, a), (.3, b), (.55, b), (1, a)], t)
-PIS = dict(handR=(-.02, .0, -.05), handL=(.03, .01, -.075))
-def v_fire(kind):
-    if kind != 'pist': return s_fire
-    def f(t, _): r = rec(t); return dict(PIS, gunpos=(-.05, -.44+.03*r, .02+.02*r), gun=(-.16*r, 0, 0), root=(0, 0, .15), spine=(.12-.02*r, 0, -.05), chest=(.05, 0, -.08), head=(.04, .06, 0), **PASO)
-    return f
-def v_aimwalk(kind):
-    if kind != 'pist': return s_glide
-    def f(t, _):
-        a = t*2*pi; p = dict(PIS, gunpos=(-.05, -.44, .01+.006*sin(2*a)), gun=(0, 0, 0), root=(.05, 0, .12), pos=(0, 0, -.12), spine=(.20, 0, -.05*sin(a)), chest=(.08, 0, -.08), head=(-.05, .06, 0)); p.update(gait(t, .48, 1.0, .05, duty=.56, lean=.05, bend=.38)); return p
-    return f
-def v_recarga(kind):
-    if kind != 'pist': return s_reload
-    def f(t, _): k = sin(min(1, max(0, (t-.1)/.6))*pi); return dict(handR=(-.02, .0, -.05), handL=(.02+.05*k, .02, -.09-.22*k), gunpos=(-.05, -.32, -.10), gun=(-.35, .3, .1), spine=(.12, 0, 0), head=(.3, 0, 0), **PASO)
-    return f
-def v_busca(t, _):
-    """Rebuscar agachado: las dos manos delante, moviéndose cada una a su aire."""
-    a = t*2*pi; return dict(pos=(0, .05, -.44), spine=(.42, 0, .08*sin(a)), chest=(.2, 0, 0), head=(.12, 0, .22*sin(a)), uaL=(-.95+.2*sin(a*2), 0, -.05), faL=(-.75+.2*sin(a*2+1), 0, 0), uaR=(-.95+.2*sin(a*2+2.4), 0, .05), faR=(-.75+.2*sin(a*2+3), 0, 0), thL=(-1.4, 0, .1), shL=(1.5, 0, 0), thR=(-.1, 0, -.15), shR=(1.75, 0, 0), ftR=(.5, 0, 0))
-def v_duerme(t, _):
-    a = t*2*pi; s = sin(a); return dict(root=(-1.50, 0, 0), pos=(0, .15, -.86), spine=(.04+.02*s, 0, 0), chest=(.03+.02*s, 0, 0), head=(.10, 0, .25), uaL=(-.25, 0, -.35), faL=(-1.3, 0, 0), uaR=(-.05, 0, .22), faR=(-.2, 0, 0), thL=(-.25, 0, .1), shL=(.5, 0, 0), thR=(-.05, 0, -.1), shR=(.1, 0, 0), gunpos=(-.55, .1, -.3), gun=(0, 0, 0))
-def v_muere(t, _): p = die_back(t, .1); p.update(gunpos=(-.2-.4*ease(t), -.2-.1*t, -.3-.2*t), gun=(.4, 0, .6+1.2*t)); return p
-def VC(kind): return [('idle', v_idle(kind), 12, 3, 1), ('walk', v_move(kind, .44, .75, 0, .6, .05, .42), 16, 1.0, 1), ('run', v_move(kind, .74, 1.35, .08, .40, .14, .9), 16, .62, 1), ('sneak', v_sneak(kind), 16, 1.25, 1), ('low', v_sneak(kind, True), 8, 2.8, 1), ('attack', {'mano': v_empuja, 'palo': v_golpe, 'pist': v_tajo, 'fusil': v_empuja}[kind], 16, .62, 0), ('push', v_empuja, 10, .5, 0), ('fire', v_fire(kind), 5, .2, 1), ('aimwalk', v_aimwalk(kind), 14, .9, 1), ('reload', v_recarga(kind), 12, 1.9, 0), ('work', v_busca, 14, 1.5, 1), ('sleep', v_duerme, 6, 4, 1), ('hurt', s_hurt, 10, 2.2, 1), ('die_a', v_muere, 14, .95, 0)]
 def vivo(body, kind):
     """Ropa de calle gastada, capucha o coleta, mochila con manta; el color de la ropa lo pone el juego para distinguir a cada jugador."""
     w = body == 'w'; J = skeleton(.965 if w else 1.0, 1, .92 if w else 1.0); B = Body(J, 61+w); h = J['head']; u = J['uaL'].z; g = J['gun']; G = lambda x, y, z: g+Vector((x, y, z)); bk = '#262421'; wd = '#8a6238'; me = '#7d8084'; P = (pi/2, 0, 0)
@@ -518,60 +294,31 @@ def vivo(body, kind):
     elif kind == 'fusil': B.box('gun', G(0, -.06, .0), (.045, .26, .075), me, bevel=.006); B.box('gun', G(0, .22, -.030), (.040, .30, .095), wd, (.10, 0, 0), .012); B.box('gun', G(0, .04, -.075), (.032, .05, .10), wd, (-.4, 0, 0)); B.cyl('gun', G(0, -.46, .020), .015, .56, bk, P, 8); B.cyl('gun', G(0, -.40, -.018), .013, .40, bk, P, 8); B.box('gun', G(0, -.36, -.018), (.050, .17, .050), wd, bevel=.012); [B.cyl('gun', G(.028, -.12+.035*i, .03), .010, .030, '#a5322a', P, 6) for i in range(4)]
     return J, B, 0
 
-HL = [('heal', s_heal, 12, 1.6, 1)]
-MODELS = {**{f'{b}_{k}': ((lambda b=b, k=k: vivo(b, k)), 1700, VC(k)) for b in ('v', 'w') for k in ('mano', 'palo', 'pist', 'fusil')}, **{'c_'+k: ((lambda k=k: civil(k)), 1300, WC) for k in ('miner', 'sci', 'civ', 'civ2')}, 'b_gun': (lambda: bandit('gun'), 1500, SC+HL+CB), 'b_rpg': (lambda: bandit('rpg'), 1500, SC+HL+CB), **{'b_'+k: ((lambda k=k: guer(k)), 1600, SC+HL+CB) for k in ('mg', 'snip', 'sap')},
-          'z_man': (z_man, 1150, ZC), 'z_woman': (z_woman, 1100, ZC), 'z_runner': (z_runner, 1100, ZC), 'z_bloat': (z_bloat, 1300, ZC), 'z_brute': (z_brute, 1500, ZC+[('throw', z_throw, 16, 1.5, 0)]), 'z_scream': (z_scr, 1250, ZC+[('scream', z_scream, 12, 1.2, 1)]),
-          **{'s_'+k: ((lambda k=k: soldier(k)), 2300, SC+HL+CB) for k in ('rifle', 'mg', 'sniper', 'flame', 'medic', 'gren', 'at', 'op', 'sap')}}
+MODELS = {**{f'{b}_{k}': ((lambda b=b, k=k: vivo(b, k)), 1700) for b in ('v', 'w') for k in ('mano', 'palo', 'pist', 'fusil')}, **{'c_'+k: ((lambda k=k: civil(k)), 1300) for k in ('miner', 'sci', 'civ', 'civ2')}, **{'b_'+k: ((lambda k=k: bandit(k)), 1500) for k in ('gun', 'rpg')}, **{'b_'+k: ((lambda k=k: guer(k)), 1600) for k in ('mg', 'snip', 'sap')},
+          'z_man': (z_man, 1150), 'z_woman': (z_woman, 1100), 'z_runner': (z_runner, 1100), 'z_bloat': (z_bloat, 1300), 'z_brute': (z_brute, 1500), 'z_scream': (z_scr, 1250), **{'s_'+k: ((lambda k=k: soldier(k)), 2300) for k in ('rifle', 'mg', 'sniper', 'flame', 'medic', 'gren', 'at', 'op', 'sap')}}
 
-SWZ = Matrix(((1, 0, 0, 0), (0, 0, 1, 0), (0, -1, 0, 0), (0, 0, 0, 1)))
 def build(name):
-    fn, target, clips = MODELS[name]; J, B, hunch = fn(); V, Nn, F, C, W = finish_mesh(B, name, target, .036 if name == 'z_brute' else .024)
-    top = np.argsort(-W, axis=1)[:, :2]; w2 = np.take_along_axis(W, top, 1); w2 /= w2.sum(1, keepdims=True); W = np.zeros_like(W); np.put_along_axis(W, top, w2, 1)
-    V4 = np.c_[V, np.ones(len(V))]; frames, nrm, meta, mats = [], [], [], []; off = 0; H = J['head'].z/1.53
-    for cname, f, n, dur, loop in clips:
-        feet = []
-        for i in range(n):
-            t = i/n if loop else i/(n-1); pose = f(t, hunch)
-            if 'pos' in pose: pose = dict(pose, pos=Vector(pose['pos'])*H)
-            M = fk(J, pose)
-            if cname not in FREE: M = feet_plant(J, M, pose)
-            A = np.array([np.array(M[b]) for b in BONES]); T = np.einsum('vb,bij->vij', W, A); P = np.einsum('vij,vj->vi', T, V4)[:, :3]
-            if cname in FREE:
-                lo = P[:, 2].min(); k = 1 if cname in ('prone', 'crawl', 'crawl_bite', 'getup', 'hurt', 'sleep') else 0 if cname == 'rise' and t < .6 else ease((t-.6)/.4) if cname == 'rise' else ease(min(1, t/.7)); sh = lo if (lo < 0 and cname != 'rise') or k == 1 else lo*k; A[:, 2, 3] -= sh; P[:, 2] -= sh
-            T = np.einsum('vb,bij->vij', W, A); N_ = np.einsum('vij,vj->vi', T[:, :3, :3], Nn)
-            feet.append([(A[BONES.index('ft'+s)] @ np.array([*(J['ft'+s]+Vector((0, -.03, -.085))), 1]))[:3] for s in 'LR']); mats.append(A); frames.append(P); nrm.append(N_/np.maximum(1e-6, np.linalg.norm(N_, axis=1, keepdims=True)))
-        d = 0
-        if loop and (cname[:3] in ('wal', 'run', 'sne') or cname == 'aimwalk'):   # metros por ciclo: lo que retrocede el pie apoyado
-            fl = min(q[2] for f_ in feet for q in f_)
-            for q in (0, 1): v = sorted(feet[(i+1) % n][q][1]-feet[i][q][1] for i in range(n) if feet[i][q][2] < fl+.05*H and feet[(i+1) % n][q][2] < fl+.05*H); d = max(d, v[int(len(v)*.6)]*n if v else 0)
-        elif cname == 'crawl': d = .95*H
-        meta.append(dict(name=cname, start=off, n=n, dur=dur, loop=loop, **({'dist': round(float(d), 3)} if d else {}))); off += n
-    build.skin = (V, Nn, top, w2, np.array(mats), [J[b] for b in BONES]); return V, F, C, np.array(frames), np.array(nrm), meta
+    """Malla en reposo con dos huesos por vértice."""
+    fn, target = MODELS[name]; J, B, _ = fn(); V, Nn, F, C, W = finish_mesh(B, name, target, .036 if name == 'z_brute' else .024)
+    top = np.argsort(-W, axis=1)[:, :2]; w2 = np.take_along_axis(W, top, 1); w2 /= w2.sum(1, keepdims=True); return V, Nn, F, C, top, w2, [J[b] for b in BONES]
 
 def write(name):
-    """Malla en reposo con dos huesos por vértice y una matriz por hueso y fotograma."""
-    V, F, C, P, Nn, meta = build(name); V0, N0, bi, bw, M, J = build.skin; swz = lambda a: np.stack([a[..., 0], a[..., 2], -a[..., 1]], -1); S = np.array(SWZ); i16 = lambda a, k: np.clip(np.round(a*k), -32768, 32767).astype('<i2')
-    R = np.einsum('ij,fbjk,kl->fbil', S, M, S.T)[:, :, :3, :]; mt = R.copy(); mt[..., :3] *= 32767; mt[..., 3] *= 4096; mt = np.clip(np.round(mt), -32768, 32767).astype('<i2')
-    srgb = lambda c: np.where(c < .0031308, c*12.92, 1.055*np.maximum(c, 1e-6)**(1/2.4)-.055); col = np.c_[np.clip(srgb(C[:, :3])*255, 0, 255), C[:, 3]*100].astype('u1'); idx = F.astype('<u2')
-    head_ = json.dumps(dict(v=2, verts=len(V), tris=len(F), frames=len(M), soft=finish_mesh.soft, clips=meta, height=round(float(V0[:, 2].max()), 3), J=[[round(float(x), 4) for x in (j[0], j[2], -j[1])] for j in J])).encode(); head_ += b' '*((4-(len(head_)+4) % 4) % 4)
-    with open(os.path.join(OUT, name+'.bin'), 'wb') as f: f.write(len(head_).to_bytes(4, 'little')+head_+mt.tobytes()+i16(swz(V0), 8192).tobytes()+idx.tobytes()+np.clip(np.round(swz(N0)*127), -127, 127).astype('i1').tobytes()+col.tobytes()+bi.astype('u1').tobytes()+np.round(bw[:, 0]*255).astype('u1').tobytes())
-    print(f'[char] {name}: {len(V)} vértices, {len(F)} tris, {len(M)} fotogramas, {os.path.getsize(os.path.join(OUT, name+".bin"))//1024} KB', {m["name"]: m["dist"] for m in meta if 'dist' in m}, flush=True); return F, C, P, Nn, meta
+    """Guarda la malla sin movimiento. Los movimientos los pone después tools/movimiento/anima.py."""
+    V, Nn, F, C, bi, bw, J = build(name); swz = lambda a: np.stack([a[..., 0], a[..., 2], -a[..., 1]], -1); srgb = lambda c: np.where(c < .0031308, c*12.92, 1.055*np.maximum(c, 1e-6)**(1/2.4)-.055); col = np.c_[np.clip(srgb(C[:, :3])*255, 0, 255), C[:, 3]*100].astype('u1')
+    h = json.dumps(dict(v=4, verts=len(V), tris=len(F), frames=0, soft=finish_mesh.soft, clips=[], height=round(float(V[:, 2].max()), 3), J=[[round(float(x), 4) for x in (j[0], j[2], -j[1])] for j in J])).encode(); h += b' '*((4-(len(h)+4) % 4) % 4)
+    with open(os.path.join(OUT, name+'.bin'), 'wb') as f: f.write(len(h).to_bytes(4, 'little')+h+np.clip(np.round(swz(V)*8192), -32768, 32767).astype('<i2').tobytes()+F.astype('<u2').tobytes()+np.clip(np.round(swz(Nn)*127), -127, 127).astype('i1').tobytes()+col.tobytes()+bi.astype('u1').tobytes()+np.round(bw[:, 0]*255).astype('u1').tobytes())
+    print(f'[char] {name}: {len(V)} vértices, {len(F)} tris', flush=True); return F, C, V
 
 def sheet(names, path):
-    """Lámina de control: varios fotogramas de cada clip."""
-    s = bpy.context.scene; objs = []; y = 0
+    """Lámina de control: cada personaje en reposo."""
+    s = bpy.context.scene
     m = bpy.data.materials.new('vc'); m.use_nodes = True; nt = m.node_tree; a = nt.nodes.new('ShaderNodeVertexColor'); a.layer_name = 'Col'; nt.links.new(a.outputs[0], nt.nodes['Principled BSDF'].inputs['Base Color']); nt.nodes['Principled BSDF'].inputs['Roughness'].default_value = .9
     res = [(n, write(n)) for n in names]
     for o in list(bpy.data.objects): bpy.data.objects.remove(o)
-    for n, (F, C, P, Nn, meta) in res:
-        x = 0
-        for c in meta:
-            if os.environ.get('CLIPS') and c['name'] not in os.environ['CLIPS'].split(','): continue
-            for fr in ([0, .25, .5, .75] if c['name'][:3] in ('wal', 'run', 'sne', 'aim', 'pus', 'att', 'bit', 'cra', 'dra', 'thr', 'rel') else [.1, .24, .4, .55, .7, .85, .99] if c['name'] in ('rise', 'getup') else [0, .3, .5, .99] if c['name'].startswith('die') else [.3]):
-                me = bpy.data.meshes.new('f'); me.from_pydata(P[c['start']+min(c['n']-1, int(fr*c['n']))].tolist(), [], F.tolist()); ca = me.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT'); ca.data.foreach_set('color', np.c_[C[:, :3], np.ones(len(C))].astype('f').ravel()); me.shade_smooth(); me.materials.append(m)
-                o = bpy.data.objects.new('f', me); o.location = (x-y*.0, y, 0); s.collection.objects.link(o); x += 1.9
-                if x > 17: x = 0; y += 2.5
-        y += 2.9
+    for i, (n, (F, C, P)) in enumerate(res):
+        me = bpy.data.meshes.new('f'); me.from_pydata(P.tolist(), [], F.tolist()); ca = me.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT'); ca.data.foreach_set('color', np.c_[C[:, :3], np.ones(len(C))].astype('f').ravel()); me.shade_smooth(); me.materials.append(m)
+        o = bpy.data.objects.new('f', me); o.location = (i % 8*1.9, i//8*2.9, 0); s.collection.objects.link(o)
+    y = (len(res)+7)//8*2.9
     w = max(o.location.x for o in s.collection.objects)
     bpy.ops.mesh.primitive_plane_add(size=400); g = bpy.context.object; g.data.materials.append(bpy.data.materials.new('g')); g.data.materials[0].use_nodes = True; g.data.materials[0].node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (.5, .33, .17, 1)
     l = bpy.data.lights.new('s', 'SUN'); l.energy = 4; l.angle = .02; lo = bpy.data.objects.new('s', l); lo.rotation_euler = (.75, .5, 0); s.collection.objects.link(lo); s.world.use_nodes = True

@@ -31,18 +31,31 @@ const bytes = (b64) => new Response(new Blob([raw(b64)]).stream().pipeThrough(ne
 const bin = async (name) => bytes(await (await get(name + '.json')).json());
 let chars; const cast = () => (chars ||= get('chars.json').then((r) => r.json()));
 
+const PADRE = [-1, 0, 1, 2, 2, 4, 2, 6, 0, 8, 9, 0, 11, 12, 2, 3];
+/** Los movimientos viajan como el giro de cada hueso más la posición de la cadera y del arma, cada canal como diferencia con el fotograma anterior; aquí se arman las matrices que lee la tarjeta gráfica. */
+function huesos(Z, F, J, H) {
+  const D = new Int16Array(F * 70), Y = F * 70; for (let k = 0; k < 70; k++) for (let f = 0, a = 0; f < F; f++) { const u = k * F + f, z = Z[u] << 8 | Z[Y + u]; a += (z >>> 1) ^ -(z & 1); D[f * 70 + k] = a; }
+  const mat = new Int16Array(F * 192), tb = new Uint16Array(F * 192), X = new Float64Array(48), R = new Float64Array(144);
+  for (let f = 0, o = 0; f < F; f++, o += 70) for (let b = 0; b < 16; b++) {
+    const i = o + b * 4, n = 1 / Math.hypot(D[i], D[i + 1], D[i + 2], D[i + 3]), x = D[i] * n, y = D[i + 1] * n, z = D[i + 2] * n, w = D[i + 3] * n, r = b * 9, p = PADRE[b], j = J[b], u = (f * 16 + b) * 12;
+    R[r] = 1 - 2 * (y * y + z * z); R[r + 1] = 2 * (x * y - z * w); R[r + 2] = 2 * (x * z + y * w); R[r + 3] = 2 * (x * y + z * w); R[r + 4] = 1 - 2 * (x * x + z * z); R[r + 5] = 2 * (y * z - x * w); R[r + 6] = 2 * (x * z - y * w); R[r + 7] = 2 * (y * z + x * w); R[r + 8] = 1 - 2 * (x * x + y * y);
+    for (let k = 0; k < 3; k++) {
+      const q = p * 9 + k * 3, c = r + k * 3; X[b * 3 + k] = b === 0 ? D[o + 64 + k] / 512 : b === 14 ? D[o + 67 + k] / 512 : X[p * 3 + k] + R[q] * (j[0] - J[p][0]) + R[q + 1] * (j[1] - J[p][1]) + R[q + 2] * (j[2] - J[p][2]);
+      const t = X[b * 3 + k] - R[c] * j[0] - R[c + 1] * j[1] - R[c + 2] * j[2], v = u + k * 4; for (let e = 0; e < 3; e++) { mat[v + e] = Math.round(R[c + e] * 32767); tb[v + e] = H(R[c + e]); } mat[v + 3] = Math.max(-32768, Math.min(32767, Math.round(t * 4096))); tb[v + 3] = H(t);
+    }
+  } return { mat, tb };
+}
 /** Personaje: malla en reposo, dos huesos por vértice y una textura con la matriz de cada hueso en cada fotograma. */
 async function loadChar(name) {
   const buf = await bytes((await cast())[name]), dv = new DataView(buf), hl = dv.getUint32(0, true), m = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hl)));
   const V = m.verts, F = m.frames, B = 16, H = THREE.DataUtils.toHalfFloat; let o = 4 + hl; const take = (T, n) => { const a = new T(buf.slice(o, o + n * T.BYTES_PER_ELEMENT)); o += n * T.BYTES_PER_ELEMENT; return a; };
-  const mat = take(Int16Array, F * B * 12), p = take(Int16Array, V * 3), idx = take(Uint16Array, m.tris * 3), nor = take(Int8Array, V * 3), col = take(Uint8Array, V * 4), bi = take(Uint8Array, V * 2), bw = take(Uint8Array, V);
-  const tb = new Uint16Array(F * B * 12); for (let i = 0; i < tb.length; i++) tb[i] = H(mat[i] / (i % 4 === 3 ? 4096 : 32767));
+  const { mat, tb } = huesos(take(Uint8Array, F * 140), F, m.J, H), p = take(Int16Array, V * 3), idx = take(Uint16Array, m.tris * 3), nor = take(Int8Array, V * 3), col = take(Uint8Array, V * 4), bi = take(Uint8Array, V * 2), bw = take(Uint8Array, V);
   const bones = new THREE.DataTexture(tb, B * 3, F, THREE.RGBAFormat, THREE.HalfFloatType); bones.minFilter = bones.magFilter = THREE.NearestFilter; bones.generateMipmaps = false; bones.needsUpdate = true;
   const pos = new Float32Array(V * 3), skin = new Float32Array(V * 3); for (let i = 0; i < V * 3; i++) pos[i] = p[i] / 8192; for (let i = 0; i < V; i++) { skin[i * 3] = bi[i * 2]; skin[i * 3 + 1] = bi[i * 2 + 1]; skin[i * 3 + 2] = bw[i] / 255; }
   const clips = {}; for (const c of m.clips) clips[c.name] = c;
-  // variantes: el juego pide «walk» y cada individuo usa siempre la suya
-  const alt = {}; for (const k of ['walk', 'run', 'attack']) alt[k] = [k, k + '_b', k + '_c', ...(k === 'attack' ? ['bite'] : [])].filter((n) => clips[n]);
-  return { V, F, idx, pos, nor, col, skin, bones, clips, alt, J: m.J, soft: m.soft, height: m.height, mat, zombie: name[0] === 'z' };
+  // versiones: el juego pide «walk» y hay «walk», «walk~2», «walk~3»…
+  const alt = {}; for (const c of m.clips) (alt[c.name.split('~')[0]] ||= []).push(c.name);
+  return { V, F, idx, pos, nor, col, skin, bones, clips, alt, J: m.J, soft: m.soft, height: m.height, mat, zombie: name[0] === 'z', bando: name[0] };
 }
 
 export async function loadAll(onProgress, low = false) {

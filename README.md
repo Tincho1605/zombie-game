@@ -101,7 +101,7 @@ El Dark Eagle levanta el contenedor, un golpe de gas expulsa el misil, la tapa y
 
 ## Tácticas
 
-Cada soldado tiene nombre, vida, arma y munición propias, y actúa según su especialidad:
+Los soldados caminan, trotan o corren según la prisa que lleven, con el fusil sujeto siempre con las dos manos. El arma da retroceso, el cuerpo lo absorbe y se agachan, recargan y se desploman con movimientos distintos en cada uno. Cada soldado tiene nombre, vida, arma y munición propias, y actúa según su especialidad:
 
 | Quién | Qué hace por su cuenta |
 |---|---|
@@ -146,7 +146,8 @@ Los bandidos se cubren, flanquean y se retiran; colocan explosivos caseros en la
 
 ## Los infectados
 
-- Andan, cojean o corren según el individuo; tropiezan con los impactos, se levantan si los tira una explosión y muerden cuando llegan.
+- Se mueven como cuerpos con peso: cada uno tiene su manera de andar, cojear o correr, y el paso va a la velocidad a la que avanza de verdad. Los pies no resbalan y se inclinan al girar y al frenar.
+- El impacto los dobla por donde entra. Caen hacia donde los empuja el disparo o la explosión y se levantan desde la postura en la que quedaron.
 - Pierden brazos, piernas y cabeza según el arma. Sin una pierna siguen adelante a rastras.
 - Desde la segunda horda una parte llega **bajo tierra**: el suelo tiembla unos segundos y salen dentro de tus líneas. La artillería puede sepultarlos antes.
 - Los brutos arrancan escombros y los lanzan contra vehículos, torretas y edificios ocupados.

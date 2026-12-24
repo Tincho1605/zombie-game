@@ -167,7 +167,7 @@ El mando automático acudía entero a cada alarma y perdía los sectores; ahora 
 - El suelo se pinta por zonas de 128 m alrededor de la cámara; las lejanas usan una textura general. El decorado solo se envía a la GPU cerca de la vista.
 - El campo de flujo se calcula repartido entre fotogramas y los enemigos fuera de cámara se simulan a saltos.
 - Los materiales de Blender se hornean (color, suciedad y oclusión) en un atlas por grupo; la luz del sol y las sombras son en tiempo real.
-- Los personajes se exportan con esqueleto en textura: cientos de zombis en una llamada de dibujo por tipo.
+- Los personajes se exportan con esqueleto en textura: cientos de zombis en una llamada de dibujo por tipo. El movimiento se explica en [su propia sección](#movimiento).
 - Oclusión ambiental a media resolución calculada con la profundidad, relieve del suelo a partir de su textura, brillo en metal, cristal, nieve y sangre, sombras de nubes y un filtro de nitidez con límite. El humo rebaja el canal alfa para que la oclusión no se vea a través de él. En calidad baja se desactiva la oclusión.
 - Las explosiones salen de una simulación de fluidos propia (`tools/fluidos`): empuje del aire caliente, remolinos y chorros de tierra balísticos. Cada fotograma guarda cuánta luz de cielo y de sol recibe el humo, su temperatura y su movimiento, no un color fijo. El juego lo ilumina con el sol de ese momento y ese bioma, así que el mismo hongo sirve de día, de noche, en la nieve y en la arena.
 - Entre dos fotogramas la imagen se deforma siguiendo la velocidad del humo. Con 48 fotogramas se cubren 15 segundos sin saltos.
@@ -175,6 +175,39 @@ El mando automático acudía entero a cada alarma y perdía los sectores; ahora 
 - La onda de choque es una media esfera en pantalla que desvía lo que hay detrás y condensa vapor en el borde.
 - Las estelas de misiles y cohetes son cintas continuas, no nubes sueltas.
 - La horda se mueve con un campo de flujo compartido; las escuadras, con A*.
+
+## Movimiento
+
+Antes, andar era una suma de ondas: todos los infectados compartían el mismo vaivén y los pies patinaban. Ahora el movimiento sale de personas reales y de física.
+
+- **Captura de movimiento**: los ciclos de andar, trotar, correr, girarse y levantarse parten de tomas de la base de datos de la Universidad Carnegie Mellon, llevadas al esqueleto del juego. A los infectados se les cambia el estilo: brazos caídos o tendidos, un hombro hundido, una pierna que se arrastra.
+- **Caídas con física**: cada muerte y cada derribo es un cuerpo articulado que cae en una simulación, empujado por delante, por detrás, de lado o por una explosión. El juego elige la que corresponde a la dirección del impacto.
+- **Gestos propios**: apuntar, disparar, recargar, lanzar, curar o arrastrar a un herido se describen con posturas clave unidas por muelles, y las manos van siempre al arma.
+- **Pies en el suelo**: el paso avanza con los metros que recorre el personaje, no con el reloj, y la marcha se elige por la velocidad real. Si alguien frena, primero pasa del trote al paso.
+- **Peso**: al girar y al acelerar el cuerpo se inclina, el tronco gira antes que las piernas, un impacto dobla el torso por donde entra y el retroceso sube por el brazo. Se calcula en la tarjeta gráfica: mil infectados cuestan algo más de un milisegundo de procesador.
+- **Variedad**: hay varias versiones de cada movimiento y cada individuo tiene la suya, con su ritmo.
+- **Cooperativo**: la simulación solo sabe qué hace cada uno y cuánto falta para que acabe. Todo lo anterior es dibujo, así que no puede descuadrar una partida.
+
+Los movimientos se rehacen sin Blender:
+
+```bash
+pip install numpy scipy mujoco
+```
+
+```bash
+python tools/movimiento/anima.py
+```
+
+| Archivo de `tools/movimiento` | Qué hace |
+|---|---|
+| `huesos.py` | Esqueleto, cinemática y formato de `assets/*.bin` |
+| `extrae.py`, `cmu.npz` | Tramos elegidos de la captura, ya recortados |
+| `captura.py`, `estilo.py` | Llevarlos al esqueleto, cerrar el ciclo, fijar los pies y darles carácter |
+| `caidas.py` | Caídas y muertes con física |
+| `clips.py`, `tropa.py` | Lista de movimientos de infectados, tropa, trabajadores y supervivientes |
+| `anima.py` | Los calcula y los guarda en cada personaje |
+
+`tools/blender/characters.py` solo hace la malla; después hay que ejecutar `anima.py` con ese personaje. En el juego lo dibuja `src/engine/mueve.js`.
 
 ## Tres modos
 
@@ -196,6 +229,7 @@ Cada edificio tiene su edad, que sale de la del mundo, del bioma y de un poco de
 
 ## Fuentes consultadas
 
+- Movimiento: los datos de este proyecto proceden de [mocap.cs.cmu.edu](http://mocap.cs.cmu.edu/). La base de datos se creó con fondos de la NSF (EIA-0196217). Según [dm_control](https://github.com/google-deepmind/dm_control), de donde sale la versión usada aquí, se puede copiar, modificar y redistribuir sin pedir permiso ([condiciones originales](http://mocap.cs.cmu.edu/faqs.php)). Las caídas se simulan con [MuJoCo](https://mujoco.org/).
 - Posiciones y trincheras: [Rethinking Survivability](https://home.army.mil/wood/contact/publications/engr_mag/Rethinking-Survivability), FM 5-103 capítulos [3](https://www.globalsecurity.org/military/library/policy/army/fm/5-103/CH3.HTM) y [5](https://www.globalsecurity.org/military/library/policy/army/fm/5-103/CH5.HTM), [AFH 10-222 v14](https://www.wbdg.org/FFC/AF/AFH/afh10_222_v14.pdf), [TC 3-21.75](https://irp.fas.org/doddir/army/tc3-21-75.pdf), [curso EN0065](https://www.globalsecurity.org/military/library/policy/army/accp/en0065/le2.htm), [posición de combate defensiva](https://en.wikipedia.org/wiki/Defensive_fighting_position) y [manual de trincheras de 1917](https://gutenberg.org/files/61330/old/61330-h/61330-h.htm).
 - Ametralladoras: [curso IN0201](https://www.globalsecurity.org/military/library/policy/army/accp/in0201/ch2e.htm), [dirección principal de fuego](https://engineeringtraining.tpub.com/14235/Machine-Gun-Principal-Direction-Of-Fire-61.html), [empleo de ametralladoras, USMC](https://www.trngcmd.marines.mil/Portals/207/Docs/TBS/B3N4478%20Machine%20Gun%20Employment.pdf) y [fuego final de protección](https://en.wikipedia.org/wiki/Final_protective_fire).
 - Alambradas: FM 90-7 [apéndice sobre obstáculos](https://www.globalsecurity.org/military/library/policy/army/fm/90-7/f907_10.htm) y [capítulo 9](https://www.globalsecurity.org/military/library/policy/army/fm/90-7/f907_9.htm), [construcción de concertina](https://armystudyguide.com/content/SMCT_CTT_Tasks/Skill_Levels_2_4/0521953066-sl3-direct-con.shtml), [valla normalizada](https://engineeringtraining.tpub.com/14234/Standard-Concertina-Fence-191.html), [consideraciones básicas](https://engineeringtraining.tpub.com/14234/Basic-Considerations-198.html) y [cargas de clase IV](https://www.army.mil/article/283084/the_defensive_lynchpin_unveiling_vital_role_of_class_iv_combat_configured_loads_in_large_scale_combat_operations).
