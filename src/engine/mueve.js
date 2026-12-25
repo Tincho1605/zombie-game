@@ -68,12 +68,12 @@ export class Cuerpo {
     if (g !== 'idle' || !c.loop) { this.ti = 0; return; } if ((this.ti += dt) < this.tn || this.w) return; this.ti = 0; this.tn = 8 + Math.random() * 16; const L = this.k.alt.idle, o = this.k.clips[L[Math.random() * L.length | 0]];
     if (o && o !== c) { this.pon(o, g, 0); this.T = 0.9; }
   }
-  /** Hacia dónde va la cabeza: lo que tenga entre manos («an.ojo»), y si no hay nada, ojeadas alrededor. Va con un muelle: firme en las personas, flojo en los infectados. */
+  /** Hacia dónde va la cabeza: lo que tenga entre manos («an.ojo»), y si no hay nada, ojeadas alrededor. Va con un muelle: firme en las personas, flojo en los infectados. Las bestias apenas tienen cuello: giran poco la cabeza y miran a su presa desde arriba. */
   mira(an, x, y, z, yaw, mask) {
-    const dt = MOV.dt, zo = this.k.zombie; if (this.ko) { this.ko *= Math.exp(-dt * 15); if (this.ko < 0.01) this.ko = 0; }
+    const dt = MOV.dt, zo = this.k.zombie, bes = this.k.bicho ? 0.36 : 1; if (this.ko) { this.ko *= Math.exp(-dt * 15); if (this.ko < 0.01) this.ko = 0; }
     let ty = 0, tp = 0, tl = 0; const o = an.ojo, c = this.a.name, puede = !an.fijo && !(mask & 8) && !(zo ? !this.a.loop || /^crawl/.test(c) : VISTA_PUESTA.test(c) || !this.a.loop);
-    if (puede && o && !o.dead) { const dx = o.x - x, dz = o.z - z, d = Math.hypot(dx, dz), a = lado(Math.atan2(dx, dz) - yaw); if (d > 0.4 && d < 60 && Math.abs(a) < 2.3) { ty = cl(a, -0.88, 0.88); tp = cl(Math.atan2((o.y || 0) - y - (o.down || o.crawl ? 1.5 : 0), d), -0.5, 0.45); } }
-    else if (puede) { if ((this.to -= dt) <= 0) { const q = Math.random(); this.to = (zo ? 1.6 : 1) * (0.8 + Math.random() * 3.4); this.ay = q < 0.4 ? 0 : (Math.random() * 2 - 1) * (zo ? 0.5 : 0.85); this.ap = q < 0.4 ? 0 : (Math.random() - 0.6) * 0.3; } ty = this.ay; tp = this.ap; if (zo) tl = this.ay * 0.35; }
+    if (puede && o && !o.dead) { const dx = o.x - x, dz = o.z - z, d = Math.hypot(dx, dz), a = lado(Math.atan2(dx, dz) - yaw); if (d > 0.4 && d < 60 && Math.abs(a) < 2.3) { ty = cl(a, -0.88 * bes, 0.88 * bes); tp = cl(Math.atan2((o.y || 0) - y - (o.down || o.crawl ? 1.5 : 0) - (bes < 1 ? 1.1 : 0), d), -0.5, 0.45); } }
+    else if (puede) { if ((this.to -= dt) <= 0) { const q = Math.random(); this.to = (zo ? 1.6 : 1) * (0.8 + Math.random() * 3.4); this.ay = q < 0.4 ? 0 : (Math.random() * 2 - 1) * (zo ? 0.5 : 0.85) * bes; this.ap = q < 0.4 ? 0 : (Math.random() - 0.6) * 0.3; } ty = this.ay; tp = this.ap; if (zo) tl = this.ay * 0.35; }
     if (dt < 1e-4) return; const K = zo ? 38 : 85, F = zo ? 6.5 : 16, e = dt / 2; for (let i = 0; i < 2; i++) { this.wy += (K * (ty - this.oy) - F * this.wy) * e; this.wp += (K * (tp - this.op) - F * this.wp) * e; this.wl += (K * (tl - this.ol) - F * this.wl) * e; this.oy = cl(this.oy + this.wy * e, -1, 1); this.op = cl(this.op + this.wp * e, -0.6, 0.6); this.ol = cl(this.ol + this.wl * e, -0.6, 0.6); }
   }
   avanza(c, t, d, dt, giro, an) {

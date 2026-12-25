@@ -6,10 +6,11 @@ Versión de escritorio de Horda Cero, con cuatro modos y cooperativo.
 - **Linux**: `HordaCero-Linux.AppImage`. Dale permiso de ejecución y ábrelo.
 - **Mac**: `HordaCero-Mac.dmg`. Puede tardar un poco más en aparecer aquí. Como no está firmado, la primera vez el Mac lo bloquea: intenta abrirlo, ve a **Ajustes del Sistema > Privacidad y seguridad** y pulsa **Abrir igualmente**. En versiones antiguas de macOS basta con clic derecho y **Abrir**.
 
-## Novedades de la 3.7.2
+## Novedades de la 3.7.3
 
 - **El bruto camina de frente.** Avanzaba encogido y de perfil. Ahora la cadera, el pecho y la cabeza miran hacia donde va, al andar y al correr, y pega de cara a su rival.
 - **Corre recto.** Ya no se tuerce ni se va a los lados en cada zancada.
+- **No tuerce la cabeza.** Sigue a su presa con el cuerpo y la mira desde arriba, como corresponde a su tamaño.
 - **Levanta los pies.** Antes los arrastraba por el suelo.
 - El andar al acecho y una de las carreras de los demás infectados tenían el mismo defecto y también se han corregido.
 
