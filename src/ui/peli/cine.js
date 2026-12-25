@@ -35,7 +35,7 @@ export class Peli {
     if (!this.on) return; const A = this.app; if (this.rodaje.on) this.rodaje.para(); if (this.guion) this.finGuion(true); this.montaje.cierra(); this.on = false; this.rot = null; A.stage.toma(null); A.overlay.hide = false; document.body.classList.remove('encine', 'encine-solo', 'rodando'); this.el.hidden = this.casco.cv.hidden = true; this.casco.limpia(); const P = this.antes; A.ctl.enabled = P.ctl; A.vctl.on = P.vctl; A.speed = P.vel; this.abre = ''; if (this.escena) { this.escena = null; A.toMenu(); } else if (this.g?.vida && this.g.yo) A.stage.look(this.g.yo.m.x, this.g.yo.m.z, true);
   }
   /** Mundo montado solo para rodar, desde el menú. */
-  rueda(id, o = {}) { const A = this.app, E = ESCENAS.find((e) => e.id === id) || ESCENAS[0], g = A.open({ modo: 'historia', diff: 'normal' }); if (A.radio) A.radio.bind(g); document.body.className = 'ingame'; A.hud.screen(''); A.fired = true; A.fallback = 1e9; A.keepT = 1e9; A.tut = null; A.cine = []; A.state = 'play'; A.ctl.enabled = false; monta(g, E, o); g.stage.look(E.at[0], E.at[1], true); for (let i = 0; i < 30; i++) g.step(0.05); A.view(true); A.audio.music('calm'); this.entra({ escena: E }); }
+  rueda(id, o = {}) { if (this.on) { this.escena = null; this.sal(); } const A = this.app, E = ESCENAS.find((e) => e.id === id) || ESCENAS[0], g = A.open({ modo: 'historia', diff: 'normal' }); if (A.radio) A.radio.bind(g); document.body.className = 'ingame'; A.hud.screen(''); A.fired = true; A.fallback = 1e9; A.keepT = 1e9; A.tut = null; A.cine = []; A.state = 'play'; A.ctl.enabled = false; monta(g, E, o); g.stage.look(E.at[0], E.at[1], true); for (let i = 0; i < 30; i++) g.step(0.05); A.view(true); A.audio.music('calm'); this.entra({ escena: E }); }
 
   // ---------- sujetos ----------
   lista(f = this.quien) {
@@ -53,6 +53,8 @@ export class Peli {
   claro(a, b) { const d = hyp(b.x - a.x, b.z - a.z), n = Math.min(70, Math.ceil(d / 0.8)); for (let i = 1; i <= n; i++) { const k = i / n, h = this.bulto(a.x + (b.x - a.x) * k, a.z + (b.z - a.z) * k); if (h && a.y + (b.y - a.y) * k < h) return (i - 1) / n; } return 1; }
 
   // ---------- director ----------
+  /** En primera persona: ¿tiene una pared delante de la nariz? Mirar un muro no es un plano. */
+  muro(P, S, v) { return P.g === 1 && P.esc === 0 && S.persona && this.claro(v, { x: v.tx, y: v.ty, z: v.tz }) < 0.5; }
   /** Elige plano y protagonista. o: { plano, S, filtro, sitio }: lo que venga dado se respeta. */
   elige(o = {}) {
     const est = this.guion?.E, gusta = est?.gusta || {}, ant = this.c, pelea = this.g.danger || 0; this.casas = null; let L = o.S ? null : this.lista(o.filtro); if (L && !L.length) L = this.lista('todos'); if (L && !L.length) L = [['sitio', { x: this.g.hq.x, z: this.g.hq.z, h: 8, name: 'Base' }, null, 1]];
@@ -63,7 +65,7 @@ export class Peli {
       const S = o.S || (([k, q, s]) => new Sujeto(this.g, k, q, s))(sortea((G[clase()] || L).map((q) => [q, q[3] ** 1.5 * (this.vistos?.has(q[1]) ? 0.25 : 1)])));
       const P = Object.entries(PLANOS).filter(([id, p]) => (o.plano ? id === o.plano : p.para.includes(S.k) && !p.libre) && p.para.includes(S.k) && (!p.con || S.blanco) && (!p.arma || !S.o.d.unarmed)); if (!P.length) { if (o.S && o.plano) return this.elige({ plano: o.plano }); if (t > 20 && o.plano) return false; continue; }
       const id = o.plano || sortea(P.map(([i, p]) => { const u = this.ult.indexOf(i); return [i, (u < 0 ? 1 : 0.06 + u * 0.1) * (gusta[i] || 1) * (ant && ant.P.esc === p.esc ? 0.45 : 1) * (1 + pelea * (p.pega - 1)) * (T0 === 'abre' ? (p.esc === 3 ? 9 : 0.05) : T0 === 'cierra' ? (p.esc >= 2 ? 3 : 0.4) : 1) * (S.k === 'misil' && i === 'misil' ? 99 : 1)]; })), c = this.arma(id, S);
-      const v = this.calcula(c, 0), y = { x: S.x, y: S.y + S.H * 0.7, z: S.z }; const dentro = this.bulto(v.x, v.z) > v.y - 0.3, tapa = c.P.g !== 1 ? this.claro(y, v) < 0.97 || (c.P.esc < 2 && S.persona && this.estorba(v, S)) : S.persona && this.estorba(v, S, true); if ((dentro || tapa) && t < 30 && !(o.S && t > 12)) { continue; }
+      const v = this.calcula(c, 0), y = { x: S.x, y: S.y + S.H * 0.7, z: S.z }; const dentro = this.bulto(v.x, v.z) > v.y - 0.3, tapa = c.P.g !== 1 ? this.claro(y, v) < 0.97 || (c.P.esc < 2 && S.persona && this.estorba(v, S)) : S.persona && (this.estorba(v, S, true) || this.muro(c.P, S, v)); if ((dentro || tapa) && t < 30 && !(o.S && t > 12)) { continue; }
       this.corta(c); return true;
     }
     return false;
@@ -85,7 +87,7 @@ export class Peli {
     if (!this.on || !this.g) return; const g = this.g, c = this.c; if (this.escena && !this.guionPausa) mantiene(g, dt * this.vel); this.T += dt; if (this.montaje.on) return; if (g.over && !this.escena) return this.sal(); const e = dt * Math.max(0.3, Math.min(1, this.vel || 0.5)); if (!c) return this.elige({});
     c.t += e; c.S.lee(e); this.guion?.paso(dt); const v = this.calcula(c, e); if (!/^(cenital|termica|vigila|libre|paisaje|mira)$/.test(c.id)) mano(v, c.t + c.r.a * 9, c.P.g === 1 ? 0.004 : c.P.esc === 0 ? 0.003 : 0.0045); this.v0 = v; this.app.stage.toma(v);
     // motivos para cortar
-    const vivo = c.P.libre || c.S.vivo; if (!vivo) c.muerto += e; const tapado = !c.P.libre && c.P.g !== 1 && c.tapa < 0.9 && (c.P.quieta || c.P.esc === 3 || c.tapa < 0.3); if ((c.T2 = (c.T2 || 0) - e) <= 0) { c.T2 = 0.25; c.est = !c.P.libre && c.S.persona && c.P.esc < 2 && this.estorba(v, c.S, c.P.g === 1); } c.tapado = tapado || c.est ? c.tapado + e * (tapado ? 1 : 0.5) : 0; const X = g.empuje, gordo = X && X.t > this.eT && X.r > 11;
+    const vivo = c.P.libre || c.S.vivo; if (!vivo) c.muerto += e; const tapado = !c.P.libre && c.P.g !== 1 && c.tapa < 0.9 && (c.P.quieta || c.P.esc === 3 || c.tapa < 0.3); if ((c.T2 = (c.T2 || 0) - e) <= 0) { c.T2 = 0.25; c.est = !c.P.libre && c.S.persona && c.P.esc < 2 && (this.estorba(v, c.S, c.P.g === 1) || this.muro(c.P, c.S, v)); } c.tapado = tapado || c.est ? c.tapado + e * (tapado ? 1 : 0.5) : 0; const X = g.empuje, gordo = X && X.t > this.eT && X.r > 11;
     if (X) this.eT = Math.max(this.eT, X.t); const mis = this.auto && c.id !== 'misil' && g.proj.find((p) => p.kind === 'missile' && !p.done && p.t > 1.2 && p.t < 2.4); if (mis && c.t > 1) { const S = new Sujeto(g, 'misil', mis); return this.elige({ S, plano: 'misil' }); }
     if (gordo && this.auto && c.t > 0.8 && c.id === 'misil') return this.elige({ S: new Sujeto(g, 'sitio', { x: X.x, z: X.z, h: 8, name: 'Impacto' }), plano: R0() < 0.6 ? 'dron' : 'paisaje' });
     if (!vivo && c.muerto > (c.P.hud ? 1.5 : 1.1)) return this.elige(this.auto ? {} : { plano: c.id }); if (this.auto && !this.rodajeFijo) { const T = c.T * RITMO[this.ritmo][0] * (this.guion?.E.ritmo || 1) * (this.vel && this.vel < 1 ? 1.3 : 1); if (c.t > T || c.tapado > 0.7) this.elige({}); }

@@ -30,7 +30,7 @@ const VS_HEAD = `attribute vec4 iPos,iAnim,iTint,iEx,iBl,iDy,iPv; attribute vec4
   bool cut(int b){ return ((int(iEx.x)>>b)&1)==1; }
   vec3 pose(){ int a=int(aSkin.x); vGo=0.; kT=mix(alto(int(aSkin.y)),alto(a),aSkin.z); vec3 p, o=vec3(0.); bool gib=iEx.y>.5; int top=int(iEx.y)-1;
     if(gib) o=joint(top);
-    if(iEx.x>.5 && cut(a)!=gib){ int b=a; vGo=1.; if(gib) p=o; else { for(int i=0;i<5;i++){ int q=par(b); if(q<0||!cut(q)) break; b=q; } p=joint(b==0?1:b); kT=alto(b); } K0=vec4(1.,0.,0.,0.);K1=vec4(0.,1.,0.,0.);K2=vec4(0.,0.,1.,0.); }
+    if(iEx.x>.5 && cut(a)!=gib){ int b=a; vGo=iEx.x<65535.?1.:0.; if(gib) p=o; else { for(int i=0;i<5;i++){ int q=par(b); if(q<0||!cut(q)) break; b=q; } p=joint(b==0?1:b); kT=alto(b); } K0=vec4(1.,0.,0.,0.);K1=vec4(0.,1.,0.,0.);K2=vec4(0.,0.,1.,0.); }
     else { K0=K1=K2=vec4(0.); bone(a,aSkin.z); if(aSkin.z<.997) bone(int(aSkin.y),1.-aSkin.z); vec4 v=vec4(position,1.); p=vec3(dot(K0,v),dot(K1,v),dot(K2,v)); }
     if(!gib) p=dina(p);
     if(gib) p=rotA(p-o,normalize(vec3(sin(iEx.w*40.),.35,cos(iEx.w*40.))),iEx.z);
@@ -57,9 +57,11 @@ function basta(c, casilla = 0.085, k0 = 'idxL') {
   if (c[k0]) return c[k0]; const M = new Map(), rep = new Uint16Array(c.V), n = c.zombie ? c.soft * 3 : c.idx.length, K = 1 / casilla; for (let q = 0; q < n; q++) { const i = c.idx[q]; if (rep[i]) continue; const k = `${c.skin[i * 3]}|${Math.round(c.pos[i * 3] * K)}|${Math.round(c.pos[i * 3 + 1] * K * 0.72)}|${Math.round(c.pos[i * 3 + 2] * K)}`; let v = M.get(k); if (v === undefined) M.set(k, v = i + 1); rep[i] = v; }
   const L = [], ya = new Set(); for (let q = 0; q < n; q += 3) { const [a, b, d] = [rep[c.idx[q]] - 1, rep[c.idx[q + 1]] - 1, rep[c.idx[q + 2]] - 1]; if (a === b || b === d || a === d) continue; const k = [a, b, d].sort((x, y) => x - y).join(); if (ya.has(k)) continue; ya.add(k); L.push(a, b, d); } return (c[k0] = new Uint16Array(L));
 }
+/** Huesos que no se dibujan en quien lleva la cámara: cabeza y mandíbula. El bit 16 avisa de que no es una herida; la sombra sale entera. */
+const SIN_CARA = 1 << 3 | 1 << 15 | 1 << 16;
 /** Desde dónde se mira: decide quién se dibuja entero y quién con la malla de lejos. */
-export const VISTA = { per: false, x: 0, y: 0, z: 0, dx: 0, dz: 0, d2: 0, lejos: false,
-  pon(st) { this.per = !!st.per; if (st.per) { const p = st.pc.position, e = st.pc.matrixWorld.elements, h = Math.hypot(e[8], e[10]) || 1; this.x = p.x; this.y = p.y; this.z = p.z; this.alto = Math.abs(e[9]) > 0.8; this.dx = -e[8] / h; this.dz = -e[10] / h; this.d2 = (st.q === 'low' ? 22 : st.q === 'mid' ? 32 : 44) ** 2; } else { this.lejos = st.zoom > (st.q === 'low' ? 30 : 52); } this.mini = !st.per && st.zoom > (st.q === 'high' ? 92 : 74); } };
+export const VISTA = { per: false, x: 0, y: 0, z: 0, dx: 0, dz: 0, d2: 0, lejos: false, mio: null,
+  pon(st) { this.per = !!st.per; this.mio = st.per?.mio || null; if (st.per) { const p = st.pc.position, e = st.pc.matrixWorld.elements, h = Math.hypot(e[8], e[10]) || 1; this.x = p.x; this.y = p.y; this.z = p.z; this.alto = Math.abs(e[9]) > 0.8; this.dx = -e[8] / h; this.dz = -e[10] / h; this.d2 = (st.q === 'low' ? 22 : st.q === 'mid' ? 32 : 44) ** 2; } else { this.lejos = st.zoom > (st.q === 'low' ? 30 : 52); } this.mini = !st.per && st.zoom > (st.q === 'high' ? 92 : 74); } };
 export class CrowdType {
   constructor(scene, name, max, pocos) {
     const c = this.c = A.char[name]; this.max = max; this.n = 0; if (!pocos) { this.L = new CrowdType(scene, name, /^z_(man|woman)$/.test(name) ? max * 5 : max, true); }
@@ -69,7 +71,7 @@ export class CrowdType {
     this.p = at('iPos'); this.a = at('iAnim'); this.t = at('iTint'); this.e = at('iEx'); this.b = at('iBl'); this.d = at('iDy'); this.v = at('iPv'); g.instanceCount = 0; const uJ = { value: c.J.map((j) => new THREE.Vector3(...j)) };
     const patch = (s, depth) => {
       s.uniforms.tB = { value: c.bones }; s.uniforms.uJ = uJ;
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + VS_HEAD).replace('#include <begin_vertex>', `${depth ? 'vec3 pz = pose();' : ''} vC = vcol; vR = position; vSd = iEx.w; vFl = iTint.w; vC.rgb = pow(vC.rgb, vec3(2.2)); vC.rgb *= mix(vec3(1.), iTint.rgb, .25+.75*step(.2,vC.a)); vec3 transformed = rotY(pz, iPos.w)+iPos.xyz;`);
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + (depth ? VS_HEAD.replace('if(iEx.x>.5 &&', 'if(iEx.x>.5 && iEx.x<65535. &&') : VS_HEAD)).replace('#include <begin_vertex>', `${depth ? 'vec3 pz = pose();' : ''} vC = vcol; vR = position; vSd = iEx.w; vFl = iTint.w; vC.rgb = pow(vC.rgb, vec3(2.2)); vC.rgb *= mix(vec3(1.), iTint.rgb, .25+.75*step(.2,vC.a)); vec3 transformed = rotY(pz, iPos.w)+iPos.xyz;`);
       if (!depth) {
         s.vertexShader = s.vertexShader.replace('#include <beginnormal_vertex>', 'vec3 pz = pose(); vec3 objectNormal = rotY(poseN(), iPos.w);');
         s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + FS_HEAD).replace('#include <map_fragment>', `{ vec3 c = vC.rgb*1.7; ${name === 'z_bloat' ? 'c = mix(vec3(dot(c,vec3(.33))), c, .62)*vec3(.95,.9,.86);' : ''} ${c.zombie ? SURF.z : SURF.s} float go = smoothstep(.02,.22,vGo); c = mix(c, mix(vec3(.23,.016,.012), vec3(.62,.50,.36), smoothstep(.80,.92,vGo)), go); wet = max(wet, go*.7); diffuseColor.rgb = c; }`).replace('#include <opaque_fragment>', 'outgoingLight = outgoingLight*(1.+vFl*vec3(1.3,.5,.4)) + vFl*vec3(.10,.018,.01);\n#include <opaque_fragment>'); relief(s, { bump: 0.012, spec: c.zombie ? 0.05 : 0.07, gloss: 18, rim: 0.2, mat: 'gS += wet*.5; gG = mix(gG,50.,wet);' });
@@ -83,7 +85,8 @@ export class CrowdType {
   lod(far) { this.g.setDrawRange(0, far && this.c.zombie ? this.c.soft * 3 : Infinity); }
   begin() { this.n = 0; if (this.L) { const l = this.L; l.n = 0; if (l.mini !== VISTA.mini) { l.mini = VISTA.mini; l.iL ||= l.g.index; l.iM ||= new THREE.BufferAttribute(basta(this.c, 0.16, 'idxM'), 1); l.g.setIndex(l.mini ? l.iM : l.iL); } } }
   push(x, y, z, yaw, an, scale, r, g, b, flash, mask = 0, seed = 0, gib = 0, spin = 0) {
-    if (this.L) { const V = VISTA; if (V.per) { const ax = x - V.x, az = z - V.z, d = ax * ax + az * az; if (d > 180 && !V.alto && ax * V.dx + az * V.dz < -9) return; if (d + (y - V.y) ** 2 > V.d2) return this.L.push(x, y, z, yaw, an, scale, r, g, b, flash, mask, seed, gib, spin); } else if (V.lejos) return this.L.push(x, y, z, yaw, an, scale, r, g, b, flash, mask, seed, gib, spin); }
+    if (VISTA.mio && an === VISTA.mio) mask |= SIN_CARA;
+    if (this.L) { const V = VISTA; if (V.per) { const ax = x - V.x, az = z - V.z, d = ax * ax + az * az; if (V.mio && d < 0.9 && an !== V.mio && Math.abs(y + 1.9 - V.y) < 2.4) return; if (d > 180 && !V.alto && ax * V.dx + az * V.dz < -9) return; if (d + (y - V.y) ** 2 > V.d2) return this.L.push(x, y, z, yaw, an, scale, r, g, b, flash, mask, seed, gib, spin); } else if (V.lejos) return this.L.push(x, y, z, yaw, an, scale, r, g, b, flash, mask, seed, gib, spin); }
     if (this.n >= this.max) return; const i = this.n++ * 4, P = this.p.array, Q = this.a.array, T = this.t.array, E = this.e.array, B = this.b.array, D = this.d.array, V = this.v.array;
     P[i] = x; P[i + 1] = y; P[i + 2] = z; P[i + 3] = yaw; T[i] = r; T[i + 1] = g; T[i + 2] = b; T[i + 3] = flash; E[i] = mask; E[i + 1] = gib; E[i + 2] = spin; E[i + 3] = seed; Q[i + 3] = scale;
     if (an.play) { const m = an.vis ||= new Cuerpo(this.c, an.sem); m.ve(an, x, z, yaw, scale); P[i + 3] = yaw + m.tw; Q[i] = m.fa; Q[i + 1] = m.fb; Q[i + 2] = m.mix; B[i] = m.fc; B[i + 1] = m.fd; B[i + 2] = m.mix2; B[i + 3] = m.peso; D[i] = m.tw; D[i + 1] = m.li; D[i + 2] = m.lf; D[i + 3] = m.py; V[i] = m.px; V[i + 1] = m.pz; V[i + 2] = m.gx; V[i + 3] = m.gz; }

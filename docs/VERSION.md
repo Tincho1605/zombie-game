@@ -28,6 +28,7 @@ Versión de escritorio de Horda Cero, con cuatro modos y cooperativo.
 
 - Los soldados rodean los vehículos y los vehículos ya no se encajan unos con otros.
 - Los textos y paneles no se pisan en ninguna pantalla, tampoco con la letra grande. En el modo Película, los datos del casco dejan sitio a los botones y la mesa de control ya no parpadea. El mapa coloca los nombres por importancia.
+- Cámara de casco: ya no se ve la propia cara por dentro ni la imagen se mete en la ametralladora, los compañeros pegados no tapan la vista, y el director no elige a quien mira una pared. El suelo del desierto ya no se pone blanco y los disparos al atardecer no queman la imagen.
 - Las montañas tienen cima de meseta y las piedras grandes estorban de verdad.
 - Suenan el dron y las bengalas, que estaban mudos. Cada región tiene su viento y las calles, su murmullo.
 - Partida rápida trae muchos más infectados, más débiles.

@@ -25,10 +25,14 @@ export class Sujeto {
 /** Coloca la cámara a la distancia d del punto p, con acimut az y elevación el. */
 const orb = (v, x, y, z, az, el, d) => { v.x = x + S(az) * C(el) * d; v.y = y + S(el) * d; v.z = z + C(az) * C(el) * d; v.tx = x; v.ty = y; v.tz = z; };
 const luego = (v, x, y, z) => { v.tx = x; v.ty = y; v.tz = z; };
+/** Altura libre sobre el eje del arma, en metros, para las que abultan más de lo normal. */
+const GORDA = { mg: 0.42, at: 0.56, rpg: 0.5, gren: 0.4, sniper: 0.42, snip: 0.42 };
 /** Ojos de alguien: la cámara va pegada a la cabeza de verdad, así que se mueve con cada paso y se ven sus manos y su arma. */
 const ojos = (c, v, ade, sub, suave) => {
   const q = c.S, h = q.hueso('head'), T = q.blanco, a0 = T ? Math.atan2(T.x - h[0], T.z - h[2]) : q.yaw, D = T ? hyp(T.x - h[0], T.z - h[2]) : 30, p0 = T ? Math.atan2(T.y + 1.7 - h[1] - sub, Math.max(3, D)) : -0.05; const M = c.m, f = 1 - Math.exp(-c.dt * suave);
-  if (M.a === undefined || !c.dt) { M.a = q.yaw; M.p = p0; M.h = h; } M.a = giro(M.a, a0, f); M.p += (p0 - M.p) * f; const g = 1 - Math.exp(-c.dt * 16); M.h = M.h.map((u, i) => u + (h[i] - u) * g); const a = M.a + c.oa, p = cl(M.p + c.oe, -1.2, 1.2); v.x = M.h[0] + S(a) * ade; v.y = M.h[1] + sub; v.z = M.h[2] + C(a) * ade; luego(v, v.x + S(a) * C(p) * 10, v.y + S(p) * 10, v.z + C(a) * C(p) * 10);
+  if (M.a === undefined || !c.dt) { M.a = q.yaw; M.p = p0; M.h = h; } M.a = giro(M.a, a0, f); M.p += (p0 - M.p) * f; const g = 1 - Math.exp(-c.dt * 16); { const b = [q.o.x, q.o.y || 0, q.o.z]; if (M.b) M.h = M.h.map((u, i) => u + b[i] - M.b[i]); M.b = b; } M.h = M.h.map((u, i) => u + (h[i] - u) * g); const a = M.a + c.oa, p = cl(M.p + c.oe, -1.2, 1.2); v.x = M.h[0] + S(a) * ade; v.y = M.h[1] + sub;
+  // al apuntar, el arma sube hasta la mejilla: la cámara se queda por encima, nunca dentro
+  const arma = q.k !== 'zed' && q.o.an && q.hueso('gun'), sobre = arma ? cl(arma[1] + (GORDA[q.s?.type || q.o.type] || 0.36) - v.y, 0, 0.6) : 0; M.sube = c.dt ? (M.sube || 0) + (sobre - (M.sube || 0)) * g : sobre; v.y += M.sube; v.mio = q.o.an; v.z = M.h[2] + C(a) * ade; luego(v, v.x + S(a) * C(p) * 10, v.y + S(p) * 10, v.z + C(a) * C(p) * 10);
 };
 const TODOS = ['sold', 'band', 'zed', 'gente'], MOV = [...TODOS, 'veh'];
 /**
