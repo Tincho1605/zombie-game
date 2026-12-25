@@ -9,6 +9,13 @@ Usa los mismos soldados, infectados, bruto, tanque, edificios, movimientos y son
 
 ## Cómo abrirla (Windows)
 
+### La forma fácil
+
+Descarga **[`Instalar.bat`](https://github.com/tincho1605/zombie-game/raw/claude/serene-dijkstra-6zyndx/unreal/Instalar.bat)** (clic derecho → *Guardar como*) y haz doble clic. Comprueba tu PC, instala Visual Studio y Epic Games Launcher desde sus webs oficiales, baja el juego a `C:\Horda`, lo compila y lo abre.
+Solo tienes que iniciar sesión en Epic y pulsar *Instalar* en Unreal 5.8. Puedes cerrarlo y volver a abrirlo: sigue por donde iba y baja la última versión del juego.
+
+### Paso a paso
+
 1. Instala **Epic Games Launcher** y, dentro de él, **Unreal Engine 5.8** (pestaña *Unreal Engine* → *Biblioteca* → **+**). Es gratis para empezar y ocupa bastante: deja unos 100 GB libres.
 2. Instala **Visual Studio 2022 Community** y marca **«Desarrollo de juegos con C++»**. Hace falta para compilar.
 3. Descarga este repositorio (*Code* → *Download ZIP*) y descomprímelo en una ruta corta, por ejemplo `C:\Horda`.
@@ -38,7 +45,7 @@ Para tener un `.exe` que se pueda compartir, cierra el editor y haz doble clic e
 
 ## Si algo falla
 
-- **No compila:** mira `compila.log`. Casi siempre falta «Desarrollo de juegos con C++» en Visual Studio.
+- **No compila:** mira `compila.log`. Casi siempre falta «Desarrollo de juegos con C++» en Visual Studio. `Instalar.bat` deja los errores copiados para pegarlos en el chat.
 - **Se ven bloques grises o falta gente:** el detalle está en `Saved\Horda_importacion.txt`. Para repetir la importación, borra `Content\Horda` y vuelve a abrir `Abrir.bat`.
 - **La imagen se ve muy clara u oscura:** cambia `AutoExposureMinBrightness` y `AutoExposureMaxBrightness` en `Source/HordaUE/HordaMundo.cpp` (más alto, más oscuro).
 
