@@ -197,3 +197,5 @@ body.estrecho #hud:has(~#factory:not([hidden])) #toasts{top:152px;max-width:230p
 .crea article .big{position:sticky;bottom:-16px;z-index:1}
 @media(max-height:820px){.crea{padding:12px 18px}.crea header{margin-bottom:6px}.crea article{padding-block:10px!important}.crea article h4{font-size:16px;margin:0 0 3px}.crea .diffs{gap:4px;margin-bottom:6px}.crea .diffs button{padding:4px 8px}.crea .diffs button:has(.ic){display:grid;grid-template-columns:22px 1fr;column-gap:7px;align-items:center}.crea .diffs .ic{width:18px;height:18px}.crea .diffs b{font-size:16.5px}.crea .diffs span{font-size:13px;line-height:1.15;grid-column:1/-1}.crea article .big{margin-top:2px;padding-block:9px;font-size:21px}}
 .keys{display:block;columns:2;column-gap:34px}.keys section{break-inside:auto}.keys h4{break-after:avoid}.keys dl{display:grid;grid-template-columns:132px 1fr}.keys dt,.keys dd{break-inside:avoid}
+/* mochila: la × de cerrar cabe entera */
+.vpan header{gap:6px}.vpan header nav button{padding:6px 8px;gap:6px}.vpan header>button,.vpan header button:last-child:not(nav *){flex:none;padding:6px 11px}

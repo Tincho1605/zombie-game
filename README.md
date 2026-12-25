@@ -282,6 +282,12 @@ Lo que dejas de usar, lo olvida. Destruir un nido le borra parte de la memoria y
 Con `node build.mjs --dev` y `node serve.mjs` en marcha (necesitan Playwright):
 
 ```bash
+node tests/auditoria.cjs
+```
+
+`auditoria.cjs` vigila que no vuelvan los fallos arreglados en la 3.7.
+
+```bash
 node tests/controles.cjs
 ```
 

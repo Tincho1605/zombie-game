@@ -6,6 +6,26 @@ Versión de escritorio de Horda Cero, con cuatro modos y cooperativo.
 - **Linux**: `HordaCero-Linux.AppImage`. Dale permiso de ejecución y ábrelo.
 - **Mac**: `HordaCero-Mac.dmg`. Puede tardar un poco más en aparecer aquí. Como no está firmado, la primera vez el Mac lo bloquea: intenta abrirlo, ve a **Ajustes del Sistema > Privacidad y seguridad** y pulsa **Abrir igualmente**. En versiones antiguas de macOS basta con clic derecho y **Abrir**.
 
+## Novedades de la 3.7
+
+**Auditoría completa del juego.** Se han jugado solos los cuatro modos y las 12 misiones, y se han revisado una a una las pantallas en cuatro tamaños de ventana. Esto es lo que se ha arreglado:
+
+**Cómo se ve**
+
+- El pelo largo cae con la gravedad y se ajusta a la cabeza. Antes, al agacharse, quedaba una tapa rígida.
+- El que grita y el hinchado ya no llevan tiras de tela afiladas como agujas.
+- Los edificios que tapaban una carretera se han apartado.
+- Al saltar con la cámara a otra zona, el tiempo cambia al momento: ya no nieva en la selva.
+- Las pantallas bajas (1280×720 y 1366×768) caben enteras: cartas, creador de personaje, avisos y controles. En la mochila, el botón de cerrar ya no se corta.
+
+**Cómo se juega**
+
+- Quien sale de una trinchera vuelve a ras de suelo, también los heridos y los que los llevan.
+- El gas del hinchado mata de verdad a quien deja sin vida.
+- La munición del Apache nunca baja de cero.
+- En los túneles, los infectados encuentran el camino en vez de quedarse plantados. Y si llegan a un sitio donde ya no hay nadie, vuelven a buscar.
+- La escuadra espera a los que están atendiendo a un herido, y nadie arrastra a otro a través de una pared.
+
 ## Novedades de la 3.6
 
 **Cuerpos y ropa nuevos.** Los 32 personajes del juego se han rehecho de los pies al cuello.
