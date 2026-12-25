@@ -332,6 +332,7 @@ export class Game {
     if (q.think <= 0) { q.think = 0.22 + rnd() * 0.16; this.thinkZed(q); }
     let sp = 0; if (q.hunt && !q.hit) sp = q.sp * (1 + 0.12 * (this.nk || 0)) * (BIOMES[q.bio]?.zed || 1) * (q.off && !q.tgt && this.nav.flow[this.nav.i(q.x, q.z)] > 1150 ? 1.9 : 1) * (q.rage > 0 ? 1.65 : 1) * (q.fl > 0.3 && !d.heavy ? 0.6 : 1); else if (!q.hunt && q.wander) sp = q.sp * 0.4;
     const kc = this.campoN && !q.rising ? this.nav.campo[this.nav.i(q.x, q.z)] : 0; if (kc) { sp *= this.enCampo(q, kc, dt); if (q.dead || q.busy > 0) return; } else q.zan = 0;
+    if (this.vida && (q.kx || q.kz)) sp *= Math.max(0, 1 - (Math.abs(q.kx) + Math.abs(q.kz)) / 2.5); // mientras sale despedido no avanza
     let vx = q.dx * sp, vz = q.dz * sp, n = 0; const R = d.r + 0.42 + (q.hunt && !q.tgt ? (this.memo.dispersa || 0) * 0.5 : 0); // separación con vecinos
     for (let i = this.head[q.c]; i >= 0 && n < 5; i = this.next[i]) { const o = this.zeds[i]; if (o === q || o.dead) continue; const ax = q.x - o.x, az = q.z - o.z, D = ax * ax + az * az, m = R + o.d.r * 0.6; if (D < m * m && D > 1e-5) { const l = Math.sqrt(D), f = (m - l) / l * (o.d.heavy ? 5 : 2.8); vx += ax * f; vz += az * f; n++; } }
     vx += q.kx; vz += q.kz; const f = Math.exp(-dt * 6); q.kx *= f; q.kz *= f; let nx = q.x + vx * dt, nz = q.z + vz * dt; q.wall = null; if (kc === 1 && !d.heavy) { if (this.nav.campo[this.nav.i(nx, nz)] !== 1) { q.trepa = (q.trepa || 0) + dt; if (q.trepa < 1.5) { nx = q.x; nz = q.z; } else if (q.trepa > 2) q.trepa = 0; } } else q.trepa = 0;

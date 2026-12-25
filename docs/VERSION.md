@@ -21,6 +21,8 @@ Versión de escritorio de Horda Cero, con cuatro modos y cooperativo.
 - La tropa anda de lado y hacia atrás sin dar la espalda, y avanza agachada.
 - La cabeza busca lo que tiene delante, el arma apunta arriba y abajo y el cuerpo acusa cada disparo.
 - Más formas de andar, de golpear y de tambalearse para los infectados.
+- Cuando varias escuadras marchan juntas, los soldados ya no se pisan entre ellos.
+- En Supervivencia, el empujón aparta siempre a los infectados.
 
 ## Novedades de la 3.4
 
