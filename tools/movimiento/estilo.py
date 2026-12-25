@@ -169,6 +169,11 @@ def planta(P, paso=None, bucle=True, abre=0.):
         # el talón se levanta si la pierna no llega
         H = X[:, B['th'+k]]; d = T_-H; h = np.hypot(d[:, 0], d[:, 1]); falta = np.maximum(0, np.linalg.norm(d, axis=1)-C.pierna*.985); a = np.arcsin(np.clip(falta*1.15/(.16*C.H), 0, .8)); T_[:, 2] += np.sin(a)*.13*C.H; T_ = T_-np.outer(1-np.cos(a), fw*0); W = np.einsum('tij,tjk->tik', W, eul(a, 0*a, 0*a)); P.W[:, i] = W; dos_huesos(P, k, T_)
     return P
+def asienta(P, m, parte=5, deja=.04):
+    """Quien lleva pinchos y placas no descansa sobre las puntas: al caer se clavan y lo que toca el suelo es el cuerpo, con las piernas apoyadas (también si ha perdido la cabeza o los brazos). Baja poco a poco, según va cayendo el pecho."""
+    V, bi, bw = m; f = [P.T-1]; X = P.pos()[f]; W = P.W[f]; J = P.C.J; H = lambda b: np.einsum('nij,nj->ni', W[0][b], V-J[b])+X[0][b]; z = (H(bi[:, 0])*bw[:, None]+H(bi[:, 1])*(1-bw[:, None]))[:, 2]
+    d = max(0, np.percentile(z, parte)-deja); de = np.where(bw >= .5, bi[:, 0], bi[:, 1]); z = z-d; pierna = min(np.percentile(z[np.isin(de, g)], 3) for g in ((8, 11), (9, 12), (10, 13)))
+    d += max(0, min(pierna-.02, np.percentile(z[de < 3], 20)+.06)); c = P.pos()[:, B['chest'], 2]; P.p[:, 2] -= d*suave(np.clip((c[0]-c)/max(c[0]-c[-1], 1e-6), 0, 1)**2, 1., mode='nearest'); return P
 def _bajo(P, V, bi, bw, k):
     V4 = np.c_[V, np.ones(len(V))]; M = P.matrices(); z = np.einsum('tvj,vj->tv', M[:, bi[:, 0], 2], V4)*bw+np.einsum('tvj,vj->tv', M[:, bi[:, 1], 2], V4)*(1-bw); return np.sort(z, 1)[:, min(k, z.shape[1]-1)]
 def tumba(P, m, apoya=1.):

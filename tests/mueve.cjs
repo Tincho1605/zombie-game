@@ -23,6 +23,9 @@ const nav = require('./navegador.cjs'), parte = process.argv[2] || 'todo'; let m
     // y en ningún momento del paso se tuerce tanto que parezca que va de lado
     const u = await ev(() => { const K = g.zeds.at(-1).an.vis.k, M = K.mat, o = {}; for (const m of ['walk', 'roam', 'run']) for (const i of K.alt[m]) { const c = K.clips[i]; let p = 0; for (let f = c.start; f < c.start + c.n; f++) for (const b of [0, 2, 3]) { const e = (f * 16 + b) * 12; p = Math.max(p, Math.abs(Math.atan2(M[e + 2], M[e + 10])) * 57.3); } o[c.name] = Math.round(p); } return o; });
     ok('el bruto no se tuerce al andar (grados, lo máximo)', Object.values(u).every((a) => a < 26), u);
+    // muerto, el tronco y las piernas tocan el suelo: no queda en el aire apoyado en los pinchos, los brazos o la cabeza (que puede haber perdido)
+    const w = await ev(() => { const K = g.zeds.at(-1).an.vis.k, M = K.mat, P = K.pos, S = K.skin, o = {}; for (const m of ['die_a', 'die_b', 'die_c', 'die_d']) for (const i of K.alt[m]) { const c = K.clips[i], f = c.start + c.n - 1, L = []; for (let v = 0; v < K.V; v++) { if ([3, 4, 5, 6, 7, 14, 15].includes(S[v * 3 + (S[v * 3 + 2] < 0.5 ? 1 : 0)])) continue; const y = (b) => { const e = (f * 16 + b) * 12 + 4; return (M[e] * P[v * 3] + M[e + 1] * P[v * 3 + 1] + M[e + 2] * P[v * 3 + 2]) / 32767 + M[e + 3] / 4096; }, k = S[v * 3 + 2]; L.push(y(S[v * 3]) * k + y(S[v * 3 + 1]) * (1 - k)); } L.sort((a, b) => a - b); o[c.name] = +L[L.length * 0.05 | 0].toFixed(2); } return o; });
+    ok('el bruto muerto descansa en el suelo (alto del cuerpo)', Object.keys(w).length > 10 && Object.values(w).every((a) => a > -0.2 && a < 0.08), w);
   }
   if (hay('caidas')) {
     console.log('CAÍDAS');
