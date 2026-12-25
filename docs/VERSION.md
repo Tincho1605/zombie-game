@@ -20,8 +20,7 @@ Versión de escritorio de Horda Cero, con cuatro modos y cooperativo.
 - El arma se apoya en el hombro y se alinea con la mirada al apuntar.
 - Las caras y la ropa de cerca cargan bastante más deprisa, y ya no se quedan a medias en equipos lentos.
 - **3.6.1**: los caídos descansan de verdad en el suelo, sin quedarse apoyados en la mochila, y las heridas abiertas ya no brillan en rosa. En el modo Película, al pedir un plano a mano siempre se busca a alguien a quien le sirva.
-
-**3.6.2**: en el modo Película, los planos de vehículos ya no se eligen con soldados tapando la cámara, y la vista desde la torreta antiaérea se pone a un lado del radomo.
+- **3.6.2**: en el modo Película, los planos de vehículos ya no se eligen con soldados tapando la cámara, y la vista desde la torreta antiaérea se pone a un lado del radomo.
 - Pantalla de **Créditos** en Ajustes, con los autores de los modelos y sonidos libres que usa el juego.
 
 ## Novedades de la 3.5
