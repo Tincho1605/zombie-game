@@ -74,7 +74,7 @@ def finish_mesh(B, name, target, voxel=.026):
     if getattr(B, 'cabeza', None):   # piel desnuda del color de la cara, con su propia marca para que el juego la tiña según quién sea
         li = lambda x: x/12.92 if x < .04045 else ((x+.055)/1.055)**2.4; t = [li(x)*.92 for x in caras.tono(caras.TIPOS[name][0])]
         for o in B.org+B.hard:
-            if not o['cloth'] and max(abs(a-b) for a, b in zip(o['col'], B.piel)) < .002: o['col'] = t; o['cloth'] = .08
+            if (not o['cloth'] or name[0] == 'z') and max(abs(a-b) for a, b in zip(o['col'], B.piel)) < .002: o['col'] = t; o['cloth'] = .08
     for o in B.org:
         for v in o.data.vertices: src.append(v.co.copy()); col.append(o['col'][:]); cl.append(o['cloth']); bone.append(BONES.index(o['bone']))
         for p in o.data.polygons: src.append(p.center.copy()); col.append(o['col'][:]); cl.append(o['cloth']); bone.append(BONES.index(o['bone']))
@@ -184,9 +184,13 @@ def z_bloat():
     for i in range(7): a = -1.9+i*.55; B.rod('spine', c+Vector((cos(a-1.57)*.1, -.40+abs(i-3)*.03, .30-.02*i)), c+Vector((cos(a-1.57)*.30, -.24, -.08)), .008, .004, '#5b3a4a', 4)
     rags(B, 'chest', J['chest']+Vector((0, 0, .02)), .30, '#6a6450', 9, .20); B.sph('spine', c+Vector((.16, -.33, -.02)), .09, FL); gore(B, 8); return J, B, .2
 def z_brute():
-    J = skeleton(1.5, 1.35, 1.75, .85); [J.__setitem__(k, J[k]+Vector((0, -.07, .07))) for k in ('head', 'jaw')]; B = Body(J, 5); sk = '#8b6f62'; torso(B, sk, '#3a3530', 1.9, .05); B.limbs(sk, sk, '#3a3530', '#241e1a', 1.55, 0, 2.0); head(B, sk, r=.1); face(B, sk, eyes='#e8b040'); B.fingers(sk, 2.0, .45, claw='#c9b98a'); u = J['uaL']; r = B.r
+    J = skeleton(1.5, 1.35, 1.75, .85); [J.__setitem__(k, J[k]+Vector((0, -.12, .11))) for k in ('head', 'jaw')]; B = Body(J, 5); sk = '#8b6f62'; torso(B, sk, '#3a3530', 1.9, .05); B.limbs(sk, sk, '#3a3530', '#241e1a', 1.55, 0, 2.0); head(B, sk, r=.1); face(B, sk, eyes='#e8b040'); B.fingers(sk, 2.0, .45, claw='#c9b98a'); u = J['uaL']; r = B.r
     for s in (-1, 1): B.sph('chest', (s*u.x*.8, .06, u.z+.03), .30, '#7a5a50', rough=.4); B.cap('fa'+('L' if s > 0 else 'R'), J['faL' if s > 0 else 'faR'], J['haL' if s > 0 else 'haR'], .16, .2, '#6e4b44'); B.sph('chest', (s*.17, -.24, u.z-.14), .19, '#8f7264', (1, .7, .9)); [B.rod('fa'+('L' if s > 0 else 'R'), J['faL' if s > 0 else 'faR'].lerp(J['haL' if s > 0 else 'haR'], q)+Vector((s*.10, 0, 0)), J['faL' if s > 0 else 'faR'].lerp(J['haL' if s > 0 else 'haR'], q)+Vector((s*.30, r.uniform(-.06, .06), .10)), .035, .004, BONE, 5) for q in (.25, .5, .75)]
     B.sph('chest', (0, .22, u.z), .34, '#7a5a50', rough=.4)
+    for o in B.org:   # hueco para la barbilla: con ese cuello, al agachar la cabeza se le metía el pecho en la boca
+        if o['bone'] == 'chest':
+            for v in o.data.vertices:
+                f = min(1, max(0, (.04-v.co.y)/.10))*min(1, max(0, (.34-abs(v.co.x))/.14)); t = J['head'].z-.17; v.co.z -= max(0, v.co.z-t)*f
     for i in range(11): a = r.uniform(-1.2, 1.2); B.rod('chest', (sin(a)*.38, .28, u.z+.10+r.uniform(-.15, .1)), (sin(a)*.66, .56, u.z+.38+r.uniform(-.2, .1)), .05, .006, BONE, 6)
     B.cyl('chest', (0, 0, u.z-.42), .335, .06, '#4d4a46', seg=16); [B.box('chest', (cos(a)*.34, sin(a)*.34, u.z-.42), (.07, .07, .09), '#6a6660', (0, 0, a)) for a in [i*.785 for i in range(8)]]; ribs(B, -1, -.02, 4, -.20); gore(B, 16); return J, B, .5
 def z_scr():

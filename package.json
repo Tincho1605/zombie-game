@@ -1,6 +1,6 @@
 {
   "name": "horda-cero",
-  "version": "3.5.0",
+  "version": "3.5.1",
   "private": true,
   "type": "module",
   "description": "Juego de zombis con cuatro modos: partida rápida, historia, supervivencia y horda. Cooperativo de 2 a 8 jugadores",

@@ -49,7 +49,7 @@ GENTE = {
     'r0': P('young_caucasian_male', C, 'male', .35, .7, .0, None, z=dict(s=10, carne=.8, boca=1., tono=(1.10, .98, .82)), mods=mz(1.5, 1., eyes__l_eye_scale_incr=.4, eyes__r_eye_scale_incr=.4), clase='zr'),
     'r1': P('middleage_african_male', dict(african=.7, asian=.3), 'male', .4, .7, .0, None, z=dict(s=11, carne=.8, boca=1., tono=(1.10, .98, .82)), mods=mz(1.5, .9), clase='zr'),
     'g0': P('middleage_caucasian_male', C, 'male', .4, .6, 1., None, z=dict(s=12, carne=.5, boca=.6, bulto=1, tono=(1.04, 1.04, .66)), mods=mz(-.7, .4), clase='zg'),
-    'b0': P('old_caucasian_male', dict(caucasian=.5, african=.5), 'male', .4, 1., .7, None, z=dict(s=13, carne=.7, boca=.8, tono=(1.08, .86, .74)), mods=mz(.4, .7, chin__chin_width_incr=1., chin__chin_prominent_incr=1., forehead__forehead_nubian_incr=1., head__head_square=1.), clase='zb'),
+    'b0': P('old_caucasian_male', dict(caucasian=.5, african=.5), 'male', .4, 1., .7, None, z=dict(s=13, carne=.7, boca=.8, tono=(.98, .66, .56)), mods=mz(.4, .7, chin__chin_width_incr=1., chin__chin_prominent_incr=1., forehead__forehead_nubian_incr=1., head__head_square=1.), clase='zb'),
     'e0': P('old_caucasian_female', C, F_, .8, .3, .0, 'long01', z=dict(s=14, carne=.6, boca=1., tono=(1.12, 1.06, .98)), mods=mz(1.7, 1.2, mouth__mouth_scale_horiz_incr=.6), clase='ze'),
 }
 NOM = list(GENTE)
@@ -201,8 +201,8 @@ def piel(k, P_):
     # borde de los párpados oscuro (pestañas) y agujeros de la nariz
     dp = np.min([np.sqrt(((lx-.305)/.158)**2+((y-7.285)/.072)**2)], 0); par = np.exp(-((dp-1.0)/.20)**2)*ss(1.05, 1.2, z)*pie; c *= 1-par[..., None]*(.55 if g['sexo'] == F_ and not f else .38)
     if f:
-        l = lum(c); r1, r2, r3 = fbm(Q, 2.2, s), fbm(Q, 6., s+5), fbm(Q, 21., s+9); to = np.array(f.get('tono', (1, 1, .84))); osc = mez(1, .78, 1 if l[pie].mean() < .3 else 0)
-        c = mez(c, (l*.62+.17)*np.array([.93, .92, .82])*to*osc, .82); c = mez(c, c*np.array([.66, .60, .74]), (ss(.50, .72, r1)*.75*pie)[..., None]); c = mez(c, c*np.array([1.04, .98, .72]), (ss(.55, .75, r2)*.5)[..., None]); c *= (.72+.55*r3)[..., None]
+        l = lum(c); r1, r2, r3 = fbm(Q, 2.2, s), fbm(Q, 6., s+5), fbm(Q, 21., s+9); to = np.array(f.get('tono', (1, 1, .84))); osc = l[pie].mean() < .3   # la piel oscura se vuelve cenicienta
+        c = mez(c, (l*.62+(.27 if osc else .17))*np.array([.93, .92, .82])*to*(.92 if osc else 1), .82); c = mez(c, c*np.array([.66, .60, .74]), (ss(.50, .72, r1)*.75*pie)[..., None]); c = mez(c, c*np.array([1.04, .98, .72]), (ss(.55, .75, r2)*.5)[..., None]); c *= (.72+.55*r3)[..., None]
         v = nd.gaussian_filter(ss(.030, .0, cresta(Q, 2.3, s+2))*ss(.42, .66, fbm(Q, 1.6, s+8, 2)), 1.6); c = c*mez(np.ones(3), np.array([.52, .60, .66]), np.clip(v*.62*pie, 0, 1)[..., None])
         cu = np.exp(-(((lx-.31)/.24)**2+((y-7.27)/.17)**2))*ss(.95, 1.15, z); c = c*mez(np.ones(3), np.array([.34, .22, .23]), (cu*.88*pie)[..., None]); c = c*mez(np.ones(3), np.array([.42, .24, .22]), np.clip(labio*1.2, 0, .85)[..., None])
         # carne abierta: borde amoratado, grasa clara, músculo con vetas y fondo casi negro
