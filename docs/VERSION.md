@@ -20,7 +20,7 @@ Versión de escritorio de Horda Cero, con cuatro modos y cooperativo.
 
 **La ciudad está habitada.** Miles de vecinos infectados llenan las calles. Si haces ruido o te acercas, despiertan.
 
-**La radio está viva.** Los pitidos han desaparecido. Ahora las unidades hablan entre ellas: más de doscientas conversaciones con turnos, interferencias y subtítulo, según lo que pasa.
+**La radio está viva.** Los pitidos han desaparecido. Ahora las unidades hablan entre ellas: más de doscientas conversaciones con turnos, interferencias y subtítulo, según lo que pasa. Los personajes de las misiones y de Supervivencia también tienen voz.
 
 **Personajes nuevos**: caras, manos y botas, ropa con pliegues, rodillas y codos que doblan bien, y bandidos que se distinguen unos de otros.
 

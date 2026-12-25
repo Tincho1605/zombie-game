@@ -440,4 +440,16 @@ La sala de encuentro está en Render (plan gratuito) y se actualiza sola cuando 
 
 Las voces (94 frases y la narración del prólogo), la música, los ambientes, las explosiones y los zombis están generados con [ElevenLabs](https://elevenlabs.io). Los sonidos de interfaz y los impactos pequeños son sintetizados. Se generaron con un plan gratuito de ElevenLabs: revisa sus condiciones de atribución y uso comercial antes de vender o monetizar el juego.
 
+Las conversaciones por radio, los gritos y los personajes de las misiones y de Supervivencia son 596 frases en `assets/radio/`. Casi todas usan voces libres de [Piper](https://huggingface.co/rhasspy/piper-voices): *davefx* (CC0), *carlfm* (dominio público, lecturas de LibriVox), *ald* (Unlicense) y *sharvard* ([The Sharvard Corpus](https://datashare.ed.ac.uk/handle/10283/574), CC BY 3.0). Si vendes el juego, conserva esta atribución.
+
+Cada archivo se llama como su frase, así que para mejorar una voz basta con poner otra grabación con el mismo nombre. Para ver la lista y generar las que falten:
+
+```bash
+node tools/voces/lista.mjs > frases.json
+```
+
+```bash
+python tools/voces/libres.py frases.json carpeta_modelos
+```
+
 Los disparos salen de [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library), grabada por Ben Jaszczak, Brian Nelson, Kevin Heras y Matthew Nanney y cedida al dominio público (CC0). No hay grabaciones libres de la ametralladora de 12,7 mm, los cañones ni los rotativos: están hechos por capas con esas mismas tomas.
