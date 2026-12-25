@@ -30,19 +30,38 @@ def lleva(P, L, b, x, y=0, z=0, w=1.):
     """Acerca un hueso a una postura (respecto a su padre) conservando parte del movimiento real."""
     G = eul(*(np.broadcast_to(np.asarray(q, float), (P.T,)) for q in (x, y, z))); L[:, B[b]] = slerp(L[:, B[b]], G, np.broadcast_to(np.asarray(w, float), (P.T,)))
 
-def anda(C, k, zancada=1., baja=0., estilo=None, abre=0., rapido=1., arrastra=(0, 0), sosten=0., mira=0.):
+DE_LADO = {'acecho': 1., 'fiera': 0.}   # tomas en las que la persona avanzaba de costado o con la cabeza vuelta, y cuánto más ha de levantar los pies
+def al_frente(P, F=(), pol=(), tronco=True, pie=.24):
+    """La cadera, el pecho y la cabeza miran, de media, hacia donde se camina, y el tronco no va vencido a un lado. Cada paso conserva su balanceo. Los pies (F) se recolocan bajo la cadera sin tocar la zancada."""
+    med = lambda b: Rot.from_matrix(P.W[:, B[b]]).mean().as_matrix(); rum = lambda M: (lambda v: np.arctan2(v[0], -v[1]))(M@np.array([0, -1., 0])); G = rz(-rum(med('root'))); c = P.p.mean(0)*[1, 1, 0]; P.W = G@P.W
+    for q in F: m = F[q].mean(0)-c; F[q] = F[q]+G@m-m; pol[q] = ap(G, pol[q])
+    if F: d = (F['L'].mean(0)-F['R'].mean(0))[1]/2; F['L'][:, 1] -= d; F['R'][:, 1] += d   # ninguna pierna va siempre por delante
+    if tronco:
+        def recto(b, hijos):   # de la postura media queda solo lo que se inclina hacia delante o hacia atrás
+            M = med(b); y = M@np.array([0, 0, 1.]); Z = rz(-rum(M)); i = np.arctan2(-(Z@y)[1], (Z@y)[2]); Q = Rot.from_euler('x', i).as_matrix()@M.T
+            for h in hijos: P.W[:, B[h]] = Q@P.W[:, B[h]]
+        recto('root', ['root']); recto('spine', ['spine']); recto('chest', ['chest', 'uaL', 'faL', 'uaR', 'faR', 'gun']); recto('head', ['head', 'jaw'])
+        for q, sg in (('ftL', 1), ('ftR', -1)): a = rum(med(q)); P.W[:, B[q]] = rz(np.clip(a*sg, .02, pie)*sg-a)@P.W[:, B[q]]
+    return P
+def anda(C, k, zancada=1., baja=0., estilo=None, abre=0., rapido=1., arrastra=(0, 0), sosten=0., mira=0., frente=False):
     """Ciclo de marcha listo para el juego: la pose con sus metros por ciclo, su duración y el rumbo del paso (de lado o hacia atrás). `mira` gira el cuerpo entero sin cambiar por dónde va."""
     X, R, X0, R0 = lee_toma(k); N = datos(k); rum = float(N[k+'_r'][0]) if k+'_r' in N else 0.; P, _ = pasa(C, X, R, X0, R0); l = P.T-1
+    frente = (frente or k in DE_LADO) and not rum
+    if frente: d = P.p[-1]-P.p[0]; G = rz(-np.arctan2(d[0], -d[1])); P.W = G@P.W; P.p = ap(G, P.p-P.p[:1]*[1, 1, 0])   # se avanza justo hacia el frente: lo que sobra lo quita al_frente
     if mira: G = rz(np.array([mira]))[0]; P.W = G@P.W; P.p = ap(G, P.p-P.p[:1]*[1, 1, 0]); rum = rum+mira
     n = np.array([np.sin(rum), -np.cos(rum), 0]) if rum else np.array([0, -1., 0]); v = float((P.p[-1]-P.p[0])@n)/l; quieto = v < .1*DT; v = 0 if quieto else v; P = cierra(P, v*n, l)
     avance = v*n*np.arange(l)[:, None]; Q = Pose(C, P.W, P.p+avance)
     A = {q: np.ones(l, bool) for q in 'LR'} if quieto else apoyos(Q, v, C.H, v); P = alinea_pies(P, A)
     F = {q: P.pos()[:, B['ft'+q]].copy() for q in 'LR'}; pol = {q: P.pos()[:, B['sh'+q]]-(P.pos()[:, B['th'+q]]+F[q])/2 for q in 'LR'}
+    if frente:   # cuerpos con otras proporciones: la suela de cada pie parte del suelo; si no, se quedan agachados y arrastrando los pies
+        s = sueno_pie(P); z = {q: np.percentile(s[q][:, :, 2].min(1), 8) for q in 'LR'}; P.p[:, 2] -= (z['L']+z['R'])/2
+        for q in 'LR': F[q][:, 2] -= z[q]
     for q, sg, ar in (('L', 1, arrastra[0]), ('R', -1, arrastra[1])):
-        F[q] += (zancada-1)*(F[q]@n)[:, None]*n; F[q][:, 0] += sg*abre*C.H; z0 = np.percentile(F[q][:, 2], 5); F[q][:, 2] = z0+(F[q][:, 2]-z0)*(1-ar)
+        F[q] += (zancada-1)*(F[q]@n)[:, None]*n; F[q][:, 0] += sg*abre*C.H; z0 = np.percentile(F[q][:, 2], 5); F[q][:, 2] = z0+(F[q][:, 2]-z0)*(1-ar+DE_LADO.get(k, 0))
     v *= zancada; P.p += (zancada-1)*.5*(P.p@n)[:, None]*n; P.p[:, 2] -= baja*C.H
     if sosten: P.p[:, 2] = P.p[:, 2]*(1-sosten)+P.p[:, 2].mean()*sosten
     if estilo: L = P.local(); estilo(P, L); P.deLocal(L)
+    if frente: al_frente(P, F, pol)
     for q in 'LR': dos_huesos(P, q, F[q], pol[q])
     P = clava(P, v*n, A)
     if not quieto:   # el ciclo empieza siempre al apoyar el pie izquierdo: así se puede pasar de andar a correr sin cruzar las piernas

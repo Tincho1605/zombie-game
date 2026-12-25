@@ -13,10 +13,13 @@ const nav = require('./navegador.cjs'), parte = process.argv[2] || 'todo'; let m
   });
   if (hay('infectados')) {
     console.log('INFECTADOS');
-    for (const [t, tope] of [['man', 0.45], ['woman', 0.45], ['bloat', 0.45], ['runner', 0.8]]) {
+    for (const [t, tope] of [['man', 0.45], ['woman', 0.45], ['bloat', 0.45], ['runner', 0.8], ['brute', 0.9]]) {
       const r = await ev((t) => { g.thinkZed = (q) => { q.think = 1e9; }; g.zeds = []; const L = []; for (let i = 0; i < 8; i++) { const q = g.zed(t, X + i % 4 * 4, Z + (i >> 2) * 4, true); q.think = 1e9; q.yaw = i * 0.8; q.dx = Math.sin(q.yaw); q.dz = Math.cos(q.yaw); L.push(q); } const r = pies(L, 3.4); r.formas = new Set(L.map((q) => q.an.vis.a.name)).size; return r; }, t);
       ok(`${t}: el pie apoyado no resbala`, r.n > 300 && r.pie < tope, r); if (t === 'man') ok('no todos andan igual', r.formas > 2, r.formas);
     }
+    // hacia dónde miran, de media, cadera, pecho y cabeza en cada andar: ha de ser hacia donde se avanza
+    const r = await ev(() => { const q = g.zed('brute', X, Z, true); app.tick(1 / 60); const K = q.an.vis.k, M = K.mat, o = {}; for (const m of ['walk', 'roam', 'run']) for (const i of K.alt[m]) { const c = K.clips[i], f0 = c.start; o[c.name] = Math.round(Math.max(...[0, 2, 3].map((b) => { let x = 0, z = 0; for (let f = f0; f < f0 + c.n; f++) { const e = (f * 16 + b) * 12; x += M[e + 2]; z += M[e + 10]; } return Math.abs(Math.atan2(x, z)) * 57.3; }))); } return o; });
+    ok('el bruto anda y corre de frente, no de costado (grados)', Object.keys(r).length > 8 && Object.values(r).every((a) => a < 8), r);
   }
   if (hay('caidas')) {
     console.log('CAÍDAS');

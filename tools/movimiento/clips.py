@@ -88,10 +88,10 @@ MAS = {
     'z_brute': dict(idle=[('z_pesado', .15, 0, _B, _B, .3, .3)], walk=[('pesado_r', 1.15, .15, -.1, _B, _B, .4, .4), ('zancon', 1.05, .20, -.05, _B, _B, .45, .45)], roam=[('pesado', 1.05, .15, 0, _B, _B, .4, .4), ('bracea', 1.0, .20, 0, _B, _B, .35, .35)], run=[('furia', 1.1, .02, -.15, (-.7, .25, -.6), (-.7, .25, -.6), .35, .35)]),
     'z_scream': dict(idle=[('z_tantea', .2, -.05), ('z_beodo', .15, 0)], walk=[('aspas', 1.05, .10, -.15), ('cojea_ir', 1.15, .15, -.1)], roam=[('rapaz', 1.05, 0, -.1), ('tantea', 1.15, .20, -.05)], run=[('aspas', 1.35, .10, -.15), ('flecha', 1.25, -.05, -.2)])}
 
-_E, _G, _M, _H = ('embiste', (.06, .88)), ('gancho', (.12, .82)), ('manotazo', (.05, .43)), ('martillo', (.10, .80)); _D = ('directo2', (.10, .90))
+_E, _G, _M, _H = ('embiste', (.06, .88)), ('gancho', (.12, .82)), ('manotazo', (.05, .43)), ('martillo', (.10, .80)); _D = ('directo2', (.10, .90))   # el bruto pega siempre de frente: nada de tomas con la cadera de perfil
 ZARPAS = {   # con qué golpea cada uno: (toma, tramo, con la otra mano)
     'z_man': [(*_E, False), (*_G, True), (*_M, False), (*_H, True)], 'z_woman': [(*_M, True), (*_E, True), (*_D, False), (*_G, False)], 'z_runner': [(*_D, True), (*_G, False), (*_E, False), (*_M, True)],
-    'z_bloat': [(*_G, False), (*_M, False), (*_E, True)], 'z_brute': [(*_H, False), (*_E, False), (*_G, True), (*_H, True)], 'z_scream': [(*_M, False), (*_G, True), (*_D, True)]}
+    'z_bloat': [(*_G, False), (*_M, False), (*_E, True)], 'z_brute': [(*_H, False), ('hachazo', (.0, .72), False), ('gancho2', (.0, .86), True), (*_H, True)], 'z_scream': [(*_M, False), (*_G, True), (*_D, True)]}
 
 ONDA = [(.4, (15, 35, 75), (-20, 15, 70), (-3.2, 1, .5)), (.7, (-35, 20, 75), (20, 10, 75), (-2, -3.4, 2)), (.5, (25, -30, 70), (0, -10, 75), (3.6, 1, -2)), (.2, (-20, 40, 60), (30, 20, 80), (-2.6, 2.5, 3))]
 def vuela(muere, i, P0, f0, g1, g2, giro, **kw): return muere('die_d', i, P0, f0, 1.7, 1.45, golpe=[(0, 'chest', g1, .1), (0, 'root', g2, 0)], giro=giro, tono=(.22, .3, .35), sem=8+i, **kw)
@@ -105,11 +105,11 @@ def infectado(nombre, C, m):
     for i, (tk, e, c) in enumerate((('quieto', k+.05, .2), ('mira', k*.2, -.1), ('otea', k+.1, .05))[:2 if bruto else 3]): P = anda(C, tk, estilo=zombi(e*(1-erg*.6), c-erg, (.0, .1, -.12)[i], ((-.4, .05, -.35), (-.9, .1, -.6), (-.2, .05, -.25))[i], ((-.15, .05, -.3), (-.6, .1, -.9), (-1.1, .1, -.5))[i], .6, .6, sem=sem0+i), abre=ab); ref.setdefault('pie', P); pon('idle', i, P, P.dur, 1, .085)
     for j, q in enumerate(MAS[nombre]['idle']): P = anda(C, q[0], estilo=est((q[0], 1)+q[1:], 40+j), abre=ab); pon('idle', i+1+j, P, P.dur, 1, .085)
     for n, dt in (('walk', .045), ('roam', .055), ('run', .034)):
-        for i, q in enumerate(G[n]+MAS[nombre][n]): P = anda(C, q[0], zancada=q[1], estilo=est(q, i+len(n)), abre=ab); ref.setdefault(n, P); ref[n+str(i)] = P; pon(n, i, P, P.dur, 1, dt)
+        for i, q in enumerate(G[n]+MAS[nombre][n]): P = anda(C, q[0], zancada=q[1], estilo=est(q, i+len(n)), abre=ab, frente=bruto, arrastra=(-.45*bruto,)*2); ref.setdefault(n, P); ref[n+str(i)] = P; pon(n, i, P, P.dur, 1, dt)
     paso = {'L': lambda t: (0, -.20*ease(np.clip((t-.12)/.22, 0, 1))*(1-ease(np.clip((t-.70)/.28, 0, 1))), .07*sin(pi*np.clip((t-.12)/.22, 0, 1))+.05*sin(pi*np.clip((t-.70)/.28, 0, 1)))}; pd = {'R': paso['L']}
     dA = 1.2 if bruto else 1.; suelta_ = (-1.0, .1, -.7) if not bruto else (-.7, .2, -.7)
     for i, (tk, tr, otra) in enumerate(ZARPAS[nombre]):   # golpes captados: la mano libre queda tendida, no en guardia
-        libre = tk not in ('manotazo', 'martillo'); P = golpea(C, tk, dA*(.86 if nombre == 'z_runner' else 1), tr, otra, zombi((-.45 if bruto else -.1) if tk == 'martillo' else k*.6, -.05, 0, suelta_ if libre and otra else None, suelta_ if libre and not otra else None, .75, .75, boca=.75, sem=sem0+60+i)); pon('attack', i, P, P.dur, 0)
+        libre = tk not in ('manotazo', 'martillo', 'hachazo'); P = golpea(C, tk, dA*(.86 if nombre == 'z_runner' else 1), tr, otra, zombi((-.45 if bruto else -.1) if tk == 'martillo' else k*.6, -.05, 0, suelta_ if libre and otra else None, suelta_ if libre and not otra else None, .75, .75, boca=.75, sem=sem0+60+i)); pon('attack', i, P, P.dur, 0)
     for i, s in enumerate((1, -1)): pon('hit', i, dicta(C, tambalea(k, s), 18, .62, False, 'planta', brio=1.25, paso={'R' if s > 0 else 'L': lambda t: (0, .22*ease(np.clip((t-.08)/.3, 0, 1))*(1-ease(np.clip((t-.6)/.4, 0, 1))), .06*sin(pi*np.clip((t-.08)/.3, 0, 1))+.04*sin(pi*np.clip((t-.6)/.4, 0, 1)))}, abre=ab), .62, 0)
     for i, s in enumerate((1, -1)): pon('bite', i, dicta(C, muerde(k, s), 30, 1.2, False, 'planta', paso=paso if s > 0 else pd, abre=ab), 1.2, 0)
     if nombre == 'z_scream': pon('scream', 0, dicta(C, aulla(k), 34, 1.5, False, 'planta', brio=1.6), 1.5, 0)

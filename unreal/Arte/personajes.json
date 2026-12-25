@@ -427,7 +427,7 @@
    },
    "walk": {
     "dur": 2.633,
-    "metros": 3.953,
+    "metros": 4.359,
     "gira": 1
    },
    "walk_v2": {
@@ -517,7 +517,7 @@
    },
    "walk": {
     "dur": 2.633,
-    "metros": 3.69,
+    "metros": 4.069,
     "gira": 1
    },
    "walk_v2": {
@@ -542,7 +542,7 @@
    },
    "run_v2": {
     "dur": 2.367,
-    "metros": 7.697,
+    "metros": 7.713,
     "gira": 1
    },
    "attack": {
