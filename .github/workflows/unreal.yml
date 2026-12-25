@@ -1,0 +1,43 @@
+# Prueba el instalador de la copia de Unreal (unreal/Instalar.bat) en Windows de verdad.
+# Unreal no se puede bajar aquí (pide la cuenta de Epic de cada persona): se pone en su lugar una carpeta de mentira para comprobar los demás pasos.
+name: Instalador de Unreal
+on:
+  push:
+    branches: [claude/serene-dijkstra-6zyndx, main]
+    paths: [unreal/Instalar.bat, .github/workflows/unreal.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probar:
+    strategy:
+      fail-fast: false
+      matrix: { os: [windows-2022, windows-latest] }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    env: { HORDA_PRUEBA: 1 }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Recorrido completo desde la carpeta de descargas
+        shell: powershell
+        run: |
+          New-Item -ItemType Directory -Force C:\Bajadas | Out-Null; Copy-Item unreal\Instalar.bat 'C:\Bajadas\Instalar (1).bat'
+          # a mitad de la espera "aparece" Unreal, como cuando Epic termina de instalarlo
+          $aparece = Start-Job {
+            while (-not (Test-Path 'C:\Horda\unreal\HordaUE.uproject')) { Start-Sleep 2 }; Start-Sleep 45
+            $d = 'C:\Epic de mentira\UE_5.8'; New-Item -ItemType Directory -Force "$d\Engine\Build\BatchFiles", "$d\Engine\Binaries\Win64" | Out-Null; Copy-Item C:\Windows\System32\where.exe "$d\Engine\Binaries\Win64\UnrealEditor.exe"
+            Set-Content "$d\Engine\Build\BatchFiles\Build.bat" "@echo off`r`necho Compilando %*`r`nif exist C:\falla.txt ( echo C:\Horda\Mundo.cpp^(10^): error C2065: 'Uno': identificador no declarado & exit /b 6 )`r`nexit /b 0"
+            $f = 'C:\ProgramData\Epic\UnrealEngineLauncher'; New-Item -ItemType Directory -Force $f | Out-Null; @{ InstallationList = @(@{ InstallLocation = $d; AppName = 'UE_5.8'; AppVersion = '5.8.1' }) } | ConvertTo-Json -Depth 4 | Set-Content "$f\LauncherInstalled.dat"
+          }
+          cmd /c '"C:\Bajadas\Instalar (1).bat"'; if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Get-Content C:\Horda\unreal\compila.log
+          if (-not (Select-String -Quiet -SimpleMatch 'HordaUEEditor Win64 Development -Project="C:\Horda\unreal\HordaUE.uproject"' C:\Horda\unreal\compila.log)) { throw 'orden de compilar equivocada' }
+      - name: Segunda vez, con un archivo cambiado y sin poder compilar
+        shell: powershell
+        run: |
+          Add-Content C:\Horda\unreal\LEEME.md 'nota mia'; Set-Content C:\falla.txt 1
+          $s = cmd /c '"C:\Bajadas\Instalar (1).bat"' | Out-String; $c = $LASTEXITCODE; $s
+          if ($c -ne 1 -or $s -notmatch 'C2065') { throw 'no avisa del fallo' }
+          if ($s -match 'Falta por instalar') { throw 'no reconoce lo que ya hay' }
+          $g = Get-ChildItem C:\Horda\unreal\Saved\Antes -Recurse -Filter LEEME.md; if (-not $g -or -not (Select-String -Quiet 'nota mia' $g.FullName)) { throw 'no guarda lo que habia' }
+          Write-Host "Portapapeles:"; Get-Clipboard | Select-Object -First 3; exit 0
