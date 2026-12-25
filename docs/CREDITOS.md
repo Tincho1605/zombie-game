@@ -2,6 +2,8 @@
 
 HORDA CERO usa trabajos libres de otras personas. Aquí está cada uno, con su autor y su licencia. Todos se han modificado para el juego: se han recoloreado, simplificado, desgastado, recortado o combinado.
 
+La copia para Unreal Engine (`unreal/Arte`) usa estos mismos modelos, movimientos y sonidos, convertidos a FBX, JPG, PNG y WAV, con las mismas licencias y autores.
+
 ## Cuerpos y ropa
 
 - **Microsoft Rocketbox Avatar Library**, de Microsoft: <https://github.com/microsoft/Microsoft-Rocketbox>. Licencia MIT (texto completo al final). Cuerpos, uniformes, cascos, chalecos y ropa de calle. Los uniformes se han teñido con camuflaje, y la ropa se ha ensuciado y roto.

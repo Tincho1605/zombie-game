@@ -277,6 +277,10 @@ Lo que dejas de usar, lo olvida. Destruir un nido le borra parte de la memoria y
 - `docs/CREDITOS.md`: autores y licencias de lo que no es nuestro. El juego lo enseña en **Ajustes > Créditos**.
 - `docs/DISENO.md`: decisiones de diseño y fuentes.
 
+## Copia en Unreal Engine
+
+La carpeta [`unreal`](unreal/LEEME.md) tiene una versión reducida para Unreal Engine 5: diez oleadas defendiendo el puesto de mando, con los mismos modelos, movimientos y sonidos. Se abre con `unreal/Abrir.bat`; los pasos están en su guía. Los archivos de `unreal/Arte` salen del juego con `python tools/unreal/exporta.py`.
+
 ## Pruebas
 
 Con `node build.mjs --dev` y `node serve.mjs` en marcha (necesitan Playwright):

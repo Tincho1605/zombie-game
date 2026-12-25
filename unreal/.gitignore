@@ -1,0 +1,12 @@
+# lo que Unreal genera al compilar e importar
+Binaries/
+DerivedDataCache/
+Intermediate/
+Saved/
+Paquete/
+Content/Horda/
+.vs/
+*.sln
+*.vcxproj*
+__pycache__/
+*.log

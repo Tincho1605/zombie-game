@@ -1,0 +1,542 @@
+{
+ "apt_a": {
+  "material": "M_apt_a",
+  "medidas": [
+   2570.0,
+   1510.0,
+   1825.0
+  ],
+  "suelo": 0.0,
+  "triangulos": 13452
+ },
+ "apt_b": {
+  "material": "M_apt_b",
+  "medidas": [
+   2240.0,
+   1460.0,
+   2125.0
+  ],
+  "suelo": 0.0,
+  "triangulos": 12552
+ },
+ "house_a": {
+  "material": "M_house_a",
+  "medidas": [
+   1150.0,
+   1030.0,
+   692.5
+  ],
+  "suelo": 0.0,
+  "triangulos": 2006
+ },
+ "house_b": {
+  "material": "M_house_b",
+  "medidas": [
+   950.0,
+   930.0,
+   470.0
+  ],
+  "suelo": 0.0,
+  "triangulos": 1122
+ },
+ "hospital": {
+  "material": "M_hospital",
+  "medidas": [
+   1197.4,
+   1700.4,
+   610.2
+  ],
+  "suelo": -0.2,
+  "triangulos": 3268
+ },
+ "bunker": {
+  "material": "M_bunker",
+  "medidas": [
+   2020.0,
+   1715.0,
+   1105.0
+  ],
+  "suelo": -5.0,
+  "triangulos": 9560
+ },
+ "cont_1": {
+  "material": "M_army",
+  "medidas": [
+   256.0,
+   617.0,
+   250.0
+  ],
+  "suelo": 10.0,
+  "triangulos": 628
+ },
+ "cont_2": {
+  "material": "M_army",
+  "medidas": [
+   256.0,
+   617.0,
+   250.0
+  ],
+  "suelo": 10.0,
+  "triangulos": 628
+ },
+ "hesco": {
+  "material": "M_army",
+  "medidas": [
+   410.7,
+   133.3,
+   262.0
+  ],
+  "suelo": -2.5,
+  "triangulos": 454
+ },
+ "miltent": {
+  "material": "M_army",
+  "medidas": [
+   883.5,
+   914.0,
+   318.7
+  ],
+  "suelo": -8.7,
+  "triangulos": 1562
+ },
+ "watchtower": {
+  "material": "M_camp",
+  "medidas": [
+   543.4,
+   486.7,
+   1101.2
+  ],
+  "suelo": -1.2,
+  "triangulos": 1308
+ },
+ "campfire": {
+  "material": "M_camp",
+  "medidas": [
+   446.5,
+   440.1,
+   76.7
+  ],
+  "suelo": -10.8,
+  "triangulos": 314
+ },
+ "car_1": {
+  "material": "M_cars",
+  "medidas": [
+   202.0,
+   452.0,
+   147.8
+  ],
+  "suelo": -6.3,
+  "triangulos": 1608
+ },
+ "car_2": {
+  "material": "M_cars",
+  "medidas": [
+   202.0,
+   452.0,
+   147.8
+  ],
+  "suelo": -6.3,
+  "triangulos": 1608
+ },
+ "car_3": {
+  "material": "M_cars",
+  "medidas": [
+   202.0,
+   452.0,
+   147.8
+  ],
+  "suelo": -6.3,
+  "triangulos": 1608
+ },
+ "car_wreck": {
+  "material": "M_cars",
+  "medidas": [
+   233.7,
+   489.0,
+   182.7
+  ],
+  "suelo": -19.3,
+  "triangulos": 1216
+ },
+ "stall_1": {
+  "material": "M_market",
+  "medidas": [
+   360.8,
+   270.8,
+   250.0
+  ],
+  "suelo": -5.0,
+  "triangulos": 1200
+ },
+ "stall_2": {
+  "material": "M_market",
+  "medidas": [
+   360.8,
+   270.8,
+   250.0
+  ],
+  "suelo": -5.0,
+  "triangulos": 1200
+ },
+ "stall_3": {
+  "material": "M_market",
+  "medidas": [
+   360.8,
+   270.8,
+   250.0
+  ],
+  "suelo": -5.0,
+  "triangulos": 1200
+ },
+ "bus": {
+  "material": "M_urbano",
+  "medidas": [
+   257.7,
+   1105.0,
+   341.2
+  ],
+  "suelo": 1.3,
+  "triangulos": 520
+ },
+ "gasolinera": {
+  "material": "M_urbano",
+  "medidas": [
+   1210.0,
+   1333.0,
+   533.0
+  ],
+  "suelo": 0.0,
+  "triangulos": 442
+ },
+ "jersey": {
+  "material": "M_urbano",
+  "medidas": [
+   390.0,
+   64.0,
+   95.0
+  ],
+  "suelo": 0.0,
+  "triangulos": 74
+ },
+ "semaforo": {
+  "material": "M_urbano",
+  "medidas": [
+   58.0,
+   362.7,
+   558.0
+  ],
+  "suelo": 0.0,
+  "triangulos": 314
+ },
+ "palm_1": {
+  "material": "M_flora",
+  "medidas": [
+   533.8,
+   590.4,
+   920.4
+  ],
+  "suelo": -0.4,
+  "triangulos": 2266
+ },
+ "palm_2": {
+  "material": "M_flora",
+  "medidas": [
+   594.5,
+   538.9,
+   748.8
+  ],
+  "suelo": -0.6,
+  "triangulos": 2266
+ },
+ "palm_3": {
+  "material": "M_flora",
+  "medidas": [
+   560.4,
+   532.0,
+   1027.7
+  ],
+  "suelo": -0.2,
+  "triangulos": 2266
+ },
+ "bush": {
+  "material": "M_flora",
+  "medidas": [
+   196.0,
+   211.1,
+   89.8
+  ],
+  "suelo": 0.0,
+  "triangulos": 138
+ },
+ "lamp": {
+  "material": "M_props",
+  "medidas": [
+   186.8,
+   22.0,
+   635.0
+  ],
+  "suelo": 0.0,
+  "triangulos": 71
+ },
+ "flag": {
+  "material": "M_props",
+  "medidas": [
+   100.0,
+   100.0,
+   700.0
+  ],
+  "suelo": 0.0,
+  "triangulos": 53
+ },
+ "crate": {
+  "material": "M_props",
+  "medidas": [
+   130.0,
+   96.0,
+   96.0
+  ],
+  "suelo": -3.0,
+  "triangulos": 74
+ },
+ "barrel": {
+  "material": "M_props",
+  "medidas": [
+   62.4,
+   64.0,
+   90.5
+  ],
+  "suelo": 0.0,
+  "triangulos": 248
+ },
+ "rocks": {
+  "material": "M_props",
+  "medidas": [
+   293.9,
+   348.1,
+   71.0
+  ],
+  "suelo": -25.7,
+  "triangulos": 166
+ },
+ "sandbags": {
+  "material": "M_props",
+  "medidas": [
+   425.0,
+   142.5,
+   84.5
+  ],
+  "suelo": -0.2,
+  "triangulos": 640
+ },
+ "pole": {
+  "material": "M_props",
+  "medidas": [
+   190.0,
+   19.0,
+   720.0
+  ],
+  "suelo": 0.0,
+  "triangulos": 91
+ },
+ "mesa_1": {
+  "material": "M_mesas",
+  "medidas": [
+   2375.7,
+   2262.3,
+   1102.4
+  ],
+  "suelo": -95.5,
+  "triangulos": 10346
+ },
+ "mesa_2": {
+  "material": "M_mesas",
+  "medidas": [
+   2473.2,
+   1862.5,
+   822.1
+  ],
+  "suelo": -107.3,
+  "triangulos": 10358
+ },
+ "mesa_3": {
+  "material": "M_mesas",
+  "medidas": [
+   1288.2,
+   1308.4,
+   591.6
+  ],
+  "suelo": -115.1,
+  "triangulos": 10361
+ },
+ "res_bajo": {
+  "material": "M_torres1",
+  "medidas": [
+   1840.0,
+   1450.0,
+   400.0
+  ],
+  "suelo": 0.0,
+  "triangulos": 368
+ },
+ "res_p1": {
+  "material": "M_torres1",
+  "medidas": [
+   1824.0,
+   1433.0,
+   332.0
+  ],
+  "suelo": -2.0,
+  "triangulos": 704
+ },
+ "res_p2": {
+  "material": "M_torres1",
+  "medidas": [
+   1824.0,
+   1430.0,
+   332.0
+  ],
+  "suelo": -2.0,
+  "triangulos": 770
+ },
+ "res_techo": {
+  "material": "M_torres1",
+  "medidas": [
+   1838.0,
+   1238.0,
+   265.0
+  ],
+  "suelo": -1.0,
+  "triangulos": 474
+ },
+ "pan_bajo": {
+  "material": "M_torres2",
+  "medidas": [
+   2840.0,
+   1450.0,
+   400.0
+  ],
+  "suelo": 0.0,
+  "triangulos": 444
+ },
+ "pan_p1": {
+  "material": "M_torres2",
+  "medidas": [
+   2824.0,
+   1430.0,
+   332.0
+  ],
+  "suelo": -2.0,
+  "triangulos": 848
+ },
+ "pan_p2": {
+  "material": "M_torres2",
+  "medidas": [
+   2824.0,
+   1433.0,
+   332.0
+  ],
+  "suelo": -2.0,
+  "triangulos": 832
+ },
+ "pan_techo": {
+  "material": "M_torres2",
+  "medidas": [
+   2838.0,
+   1238.0,
+   265.0
+  ],
+  "suelo": -1.0,
+  "triangulos": 478
+ },
+ "ofi_bajo": {
+  "material": "M_torres3",
+  "medidas": [
+   2240.0,
+   1650.0,
+   400.0
+  ],
+  "suelo": 0.0,
+  "triangulos": 484
+ },
+ "ofi_p1": {
+  "material": "M_torres3",
+  "medidas": [
+   2290.0,
+   1490.0,
+   330.0
+  ],
+  "suelo": 0.0,
+  "triangulos": 838
+ },
+ "ofi_p2": {
+  "material": "M_torres3",
+  "medidas": [
+   2290.0,
+   1490.0,
+   330.0
+  ],
+  "suelo": 0.0,
+  "triangulos": 846
+ },
+ "ofi_techo": {
+  "material": "M_torres3",
+  "medidas": [
+   2238.0,
+   1438.0,
+   265.0
+  ],
+  "suelo": -1.0,
+  "triangulos": 718
+ },
+ "tank_hull": {
+  "material": "M_armor",
+  "medidas": [
+   372.0,
+   790.0,
+   160.5
+  ],
+  "suelo": -2.5,
+  "triangulos": 8160
+ },
+ "tank_turret": {
+  "material": "M_armor",
+  "medidas": [
+   334.4,
+   840.3,
+   324.2
+  ],
+  "suelo": -4.0,
+  "triangulos": 2704
+ },
+ "nido": {
+  "material": "M_zanjas",
+  "medidas": [
+   675.0,
+   675.0,
+   197.2
+  ],
+  "suelo": -95.0,
+  "triangulos": 4814
+ },
+ "sacos": {
+  "material": "M_zanjas",
+  "medidas": [
+   251.8,
+   97.1,
+   144.4
+  ],
+  "suelo": -0.2,
+  "triangulos": 932
+ },
+ "erizo": {
+  "material": "M_zanjas",
+  "medidas": [
+   190.7,
+   190.7,
+   173.1
+  ],
+  "suelo": -19.5,
+  "triangulos": 128
+ }
+}

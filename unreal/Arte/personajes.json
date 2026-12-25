@@ -1,0 +1,595 @@
+{
+ "s_rifle": {
+  "movimientos": "s_rifle",
+  "materiales": [
+   "M_tropa",
+   "M_cara_h0"
+  ],
+  "alto": 1.855,
+  "triangulos": 18159,
+  "clips": {
+   "idle": {
+    "dur": 3.567,
+    "metros": 0,
+    "gira": 1
+   },
+   "idle_v2": {
+    "dur": 4.267,
+    "metros": 0,
+    "gira": 1
+   },
+   "jog": {
+    "dur": 0.8,
+    "metros": 2.559,
+    "gira": 1
+   },
+   "run": {
+    "dur": 0.633,
+    "metros": 3.27,
+    "gira": 1
+   },
+   "run_v2": {
+    "dur": 0.7,
+    "metros": 3.604,
+    "gira": 1
+   },
+   "fire": {
+    "dur": 2.6,
+    "metros": 0,
+    "gira": 1
+   },
+   "fire_v2": {
+    "dur": 2.9,
+    "metros": 0,
+    "gira": 1
+   },
+   "reload": {
+    "dur": 1.9,
+    "metros": 0,
+    "gira": 0
+   },
+   "die_a": {
+    "dur": 1.5,
+    "metros": 0,
+    "gira": 0
+   },
+   "die_a_v2": {
+    "dur": 1.6,
+    "metros": 0,
+    "gira": 0
+   },
+   "die_b": {
+    "dur": 1.6,
+    "metros": 0,
+    "gira": 0
+   }
+  }
+ },
+ "s_mg": {
+  "movimientos": "s_mg",
+  "materiales": [
+   "M_tropa",
+   "M_cara_h1"
+  ],
+  "alto": 1.86,
+  "triangulos": 18894,
+  "clips": {
+   "idle": {
+    "dur": 3.567,
+    "metros": 0,
+    "gira": 1
+   },
+   "idle_v2": {
+    "dur": 4.267,
+    "metros": 0,
+    "gira": 1
+   },
+   "jog": {
+    "dur": 0.8,
+    "metros": 2.559,
+    "gira": 1
+   },
+   "run": {
+    "dur": 0.633,
+    "metros": 3.27,
+    "gira": 1
+   },
+   "run_v2": {
+    "dur": 0.7,
+    "metros": 3.604,
+    "gira": 1
+   },
+   "fire": {
+    "dur": 2.6,
+    "metros": 0,
+    "gira": 1
+   },
+   "fire_v2": {
+    "dur": 2.9,
+    "metros": 0,
+    "gira": 1
+   },
+   "reload": {
+    "dur": 1.9,
+    "metros": 0,
+    "gira": 0
+   },
+   "die_a": {
+    "dur": 1.5,
+    "metros": 0,
+    "gira": 0
+   },
+   "die_a_v2": {
+    "dur": 1.6,
+    "metros": 0,
+    "gira": 0
+   },
+   "die_b": {
+    "dur": 1.6,
+    "metros": 0,
+    "gira": 0
+   }
+  }
+ },
+ "s_sniper": {
+  "movimientos": "s_sniper",
+  "materiales": [
+   "M_tropa",
+   "M_cara_h4"
+  ],
+  "alto": 1.882,
+  "triangulos": 17176,
+  "clips": {
+   "idle": {
+    "dur": 3.567,
+    "metros": 0,
+    "gira": 1
+   },
+   "idle_v2": {
+    "dur": 4.267,
+    "metros": 0,
+    "gira": 1
+   },
+   "jog": {
+    "dur": 0.8,
+    "metros": 2.559,
+    "gira": 1
+   },
+   "run": {
+    "dur": 0.633,
+    "metros": 3.27,
+    "gira": 1
+   },
+   "run_v2": {
+    "dur": 0.7,
+    "metros": 3.604,
+    "gira": 1
+   },
+   "fire": {
+    "dur": 2.6,
+    "metros": 0,
+    "gira": 1
+   },
+   "fire_v2": {
+    "dur": 2.9,
+    "metros": 0,
+    "gira": 1
+   },
+   "reload": {
+    "dur": 1.9,
+    "metros": 0,
+    "gira": 0
+   },
+   "die_a": {
+    "dur": 1.5,
+    "metros": 0,
+    "gira": 0
+   },
+   "die_a_v2": {
+    "dur": 1.6,
+    "metros": 0,
+    "gira": 0
+   },
+   "die_b": {
+    "dur": 1.6,
+    "metros": 0,
+    "gira": 0
+   }
+  }
+ },
+ "z_man": {
+  "movimientos": "z_man",
+  "materiales": [
+   "M_zhombre",
+   "M_cara_z0",
+   "M_pelo_z0"
+  ],
+  "alto": 1.599,
+  "triangulos": 15520,
+  "clips": {
+   "idle": {
+    "dur": 3.567,
+    "metros": 0,
+    "gira": 1
+   },
+   "walk": {
+    "dur": 2.2,
+    "metros": 3.528,
+    "gira": 1
+   },
+   "walk_v2": {
+    "dur": 1.967,
+    "metros": 2.708,
+    "gira": 1
+   },
+   "walk_v3": {
+    "dur": 1.633,
+    "metros": 2.697,
+    "gira": 1
+   },
+   "walk_v5": {
+    "dur": 1.7,
+    "metros": 2.643,
+    "gira": 1
+   },
+   "run": {
+    "dur": 1.467,
+    "metros": 4.056,
+    "gira": 1
+   },
+   "run_v2": {
+    "dur": 1.267,
+    "metros": 3.243,
+    "gira": 1
+   },
+   "attack": {
+    "dur": 1.0,
+    "metros": 0,
+    "gira": 0
+   },
+   "attack_v2": {
+    "dur": 1.0,
+    "metros": 0,
+    "gira": 0
+   },
+   "hit": {
+    "dur": 0.633,
+    "metros": 0,
+    "gira": 0
+   },
+   "die_a": {
+    "dur": 1.4,
+    "metros": 0,
+    "gira": 0
+   },
+   "die_a_v3": {
+    "dur": 1.5,
+    "metros": 0,
+    "gira": 0
+   },
+   "die_b": {
+    "dur": 1.4,
+    "metros": 0,
+    "gira": 0
+   },
+   "die_c": {
+    "dur": 1.6,
+    "metros": 0,
+    "gira": 0
+   },
+   "die_d": {
+    "dur": 1.467,
+    "metros": 0,
+    "gira": 0
+   },
+   "rise": {
+    "dur": 2.6,
+    "metros": 0,
+    "gira": 0
+   }
+  }
+ },
+ "z_man_v1": {
+  "movimientos": "z_man",
+  "materiales": [
+   "M_zhombre",
+   "M_cara_z1",
+   "M_pelo_z1"
+  ],
+  "alto": 1.594,
+  "triangulos": 12581
+ },
+ "z_man_v3": {
+  "movimientos": "z_man",
+  "materiales": [
+   "M_zhombre",
+   "M_cara_z3",
+   "M_pelo_z3"
+  ],
+  "alto": 1.601,
+  "triangulos": 15875
+ },
+ "z_woman": {
+  "movimientos": "z_woman",
+  "materiales": [
+   "M_zmujer",
+   "M_cara_y0",
+   "M_pelo_y0"
+  ],
+  "alto": 1.511,
+  "triangulos": 16751,
+  "clips": {
+   "idle": {
+    "dur": 3.567,
+    "metros": 0,
+    "gira": 1
+   },
+   "walk": {
+    "dur": 1.633,
+    "metros": 2.87,
+    "gira": 1
+   },
+   "walk_v2": {
+    "dur": 2.133,
+    "metros": 3.817,
+    "gira": 1
+   },
+   "walk_v3": {
+    "dur": 2.2,
+    "metros": 3.834,
+    "gira": 1
+   },
+   "walk_v5": {
+    "dur": 1.967,
+    "metros": 2.914,
+    "gira": 1
+   },
+   "run": {
+    "dur": 1.467,
+    "metros": 4.036,
+    "gira": 1
+   },
+   "run_v2": {
+    "dur": 1.633,
+    "metros": 4.739,
+    "gira": 1
+   },
+   "attack": {
+    "dur": 1.0,
+    "metros": 0,
+    "gira": 0
+   },
+   "attack_v2": {
+    "dur": 1.0,
+    "metros": 0,
+    "gira": 0
+   },
+   "hit": {
+    "dur": 0.633,
+    "metros": 0,
+    "gira": 0
+   },
+   "die_a": {
+    "dur": 1.4,
+    "metros": 0,
+    "gira": 0
+   },
+   "die_a_v3": {
+    "dur": 1.5,
+    "metros": 0,
+    "gira": 0
+   },
+   "die_b": {
+    "dur": 1.4,
+    "metros": 0,
+    "gira": 0
+   },
+   "die_c": {
+    "dur": 1.6,
+    "metros": 0,
+    "gira": 0
+   },
+   "die_d": {
+    "dur": 1.467,
+    "metros": 0,
+    "gira": 0
+   },
+   "rise": {
+    "dur": 2.6,
+    "metros": 0,
+    "gira": 0
+   }
+  }
+ },
+ "z_woman_v1": {
+  "movimientos": "z_woman",
+  "materiales": [
+   "M_zmujer",
+   "M_cara_y2",
+   "M_pelo_y2"
+  ],
+  "alto": 1.47,
+  "triangulos": 14356
+ },
+ "z_runner": {
+  "movimientos": "z_runner",
+  "materiales": [
+   "M_zhombre2",
+   "M_cara_r0"
+  ],
+  "alto": 1.546,
+  "triangulos": 12355,
+  "clips": {
+   "idle": {
+    "dur": 3.567,
+    "metros": 0,
+    "gira": 1
+   },
+   "walk": {
+    "dur": 2.633,
+    "metros": 3.953,
+    "gira": 1
+   },
+   "walk_v2": {
+    "dur": 1.633,
+    "metros": 3.102,
+    "gira": 1
+   },
+   "walk_v3": {
+    "dur": 2.133,
+    "metros": 4.192,
+    "gira": 1
+   },
+   "walk_v5": {
+    "dur": 2.133,
+    "metros": 3.833,
+    "gira": 1
+   },
+   "run": {
+    "dur": 1.2,
+    "metros": 5.532,
+    "gira": 1
+   },
+   "run_v2": {
+    "dur": 1.3,
+    "metros": 5.773,
+    "gira": 1
+   },
+   "attack": {
+    "dur": 0.867,
+    "metros": 0,
+    "gira": 0
+   },
+   "attack_v2": {
+    "dur": 0.867,
+    "metros": 0,
+    "gira": 0
+   },
+   "hit": {
+    "dur": 0.633,
+    "metros": 0,
+    "gira": 0
+   },
+   "die_a": {
+    "dur": 1.4,
+    "metros": 0,
+    "gira": 0
+   },
+   "die_a_v3": {
+    "dur": 1.5,
+    "metros": 0,
+    "gira": 0
+   },
+   "die_b": {
+    "dur": 1.4,
+    "metros": 0,
+    "gira": 0
+   },
+   "die_c": {
+    "dur": 1.6,
+    "metros": 0,
+    "gira": 0
+   },
+   "die_d": {
+    "dur": 1.467,
+    "metros": 0,
+    "gira": 0
+   },
+   "rise": {
+    "dur": 2.6,
+    "metros": 0,
+    "gira": 0
+   }
+  }
+ },
+ "z_brute": {
+  "movimientos": "z_brute",
+  "materiales": [
+   "M_zbruto"
+  ],
+  "alto": 2.936,
+  "triangulos": 13000,
+  "clips": {
+   "idle": {
+    "dur": 3.567,
+    "metros": 0,
+    "gira": 1
+   },
+   "walk": {
+    "dur": 2.633,
+    "metros": 3.69,
+    "gira": 1
+   },
+   "walk_v2": {
+    "dur": 2.767,
+    "metros": 4.306,
+    "gira": 1
+   },
+   "walk_v3": {
+    "dur": 2.133,
+    "metros": 4.351,
+    "gira": 1
+   },
+   "walk_v5": {
+    "dur": 3.2,
+    "metros": 5.169,
+    "gira": 1
+   },
+   "run": {
+    "dur": 1.467,
+    "metros": 5.044,
+    "gira": 1
+   },
+   "run_v2": {
+    "dur": 2.367,
+    "metros": 7.697,
+    "gira": 1
+   },
+   "attack": {
+    "dur": 1.2,
+    "metros": 0,
+    "gira": 0
+   },
+   "attack_v2": {
+    "dur": 1.2,
+    "metros": 0,
+    "gira": 0
+   },
+   "hit": {
+    "dur": 0.633,
+    "metros": 0,
+    "gira": 0
+   },
+   "die_a": {
+    "dur": 1.4,
+    "metros": 0,
+    "gira": 0
+   },
+   "die_a_v3": {
+    "dur": 1.5,
+    "metros": 0,
+    "gira": 0
+   },
+   "die_b": {
+    "dur": 1.4,
+    "metros": 0,
+    "gira": 0
+   },
+   "die_c": {
+    "dur": 1.6,
+    "metros": 0,
+    "gira": 0
+   },
+   "die_d": {
+    "dur": 1.467,
+    "metros": 0,
+    "gira": 0
+   },
+   "rise": {
+    "dur": 2.6,
+    "metros": 0,
+    "gira": 0
+   }
+  }
+ }
+}
