@@ -58,6 +58,8 @@ export class Peli {
   /** Elige plano y protagonista. o: { plano, S, filtro, sitio }: lo que venga dado se respeta. */
   elige(o = {}) {
     const est = this.guion?.E, gusta = est?.gusta || {}, ant = this.c, pelea = this.g.danger || 0; this.casas = null; let L = o.S ? null : this.lista(o.filtro); if (L && !L.length) L = this.lista('todos'); if (L && !L.length) L = [['sitio', { x: this.g.hq.x, z: this.g.hq.z, h: 8, name: 'Base' }, null, 1]];
+    // plano pedido a mano: solo cuentan los protagonistas a los que les sirve
+    if (L && o.plano) { const vale = (q) => PLANOS[o.plano].para.includes(q[0]), M = L.filter(vale); L = M.length ? M : this.lista('todos').filter(vale); if (!L.length) return false; }
     // plano y contraplano: tras un soldado que dispara, su blanco; tras un infectado, su presa
     if (L && !o.plano && ant && this.quien === 'todos' && R0() < 0.42) { const B = ant.S.blanco?.o, c = B && L.find((q) => q[1] === B); if (c) L = [c]; }
     const T0 = this.guion ? this.guion.fase() : null, G = {}; for (const q of L || []) (G[q[0]] ||= []).push(q); const clase = () => sortea(Object.keys(G).map((k) => [k, (CLASE[k] || 1) * Math.min(1.6, 0.5 + Math.max(...G[k].map((q) => q[3])) / 5) * (ant?.S.k === k ? 0.55 : 1) * (k === 'sitio' && T0 === 'abre' ? 14 : 1)]));

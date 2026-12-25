@@ -47,11 +47,22 @@ function huesos(Z, F, J, H, patas) {
     if (patas && b === 15) for (const a of [10, 13]) for (let k = 0; k < 3; k++) { const t = X[a * 3 + k] - R[k * 3] * J[a][0] - R[k * 3 + 1] * J[a][1] - R[k * 3 + 2] * J[a][2]; for (let q = a - 2; q <= a; q++) { const v = (f * 16 + q) * 12 + k * 4; for (let e = 0; e < 3; e++) { mat[v + e] = Math.round(R[k * 3 + e] * 32767); tb[v + e] = H(R[k * 3 + e]); } mat[v + 3] = Math.max(-32768, Math.min(32767, Math.round(t * 4096))); tb[v + 3] = H(t); } }
   } return { mat, tb };
 }
+/** Grosor del cuerpo alrededor de cada hueso, de la pelvis a la mandíbula: lo que hay de carne hasta el suelo cuando alguien está tendido. */
+const GRUESO = [0.10, 0.11, 0.13, 0.10, 0.06, 0.05, 0.06, 0.05, 0.09, 0.06, 0.08, 0.09, 0.06, 0.08];
+/** Quien cae de espaldas con la mochila puesta quedaba encima de ella, con las piernas en el aire: el cuerpo baja hasta descansar en el suelo y el bulto se hunde bajo la espalda. */
+function tiende({ mat, tb }, J, clips, H) {
+  const alto = (f, b) => { const v = (f * 16 + b) * 12 + 4, j = J[b]; return (mat[v] * j[0] + mat[v + 1] * j[1] + mat[v + 2] * j[2]) / 32767 + mat[v + 3] / 4096; }, hueco = (f) => { let m = 9; for (let b = 0; b < 14; b++) m = Math.min(m, alto(f, b) - GRUESO[b]); return m; };
+  for (const c of clips) if (/^(die_|hurt)/.test(c.name)) {
+    const fin = c.start + c.n - 1, h = hueco(fin), y0 = alto(c.start, 0), y1 = alto(fin, 0); if (h < 0.03) continue;
+    for (let f = c.start; f <= fin; f++) { const k = y0 - y1 < 0.2 ? 1 : Math.min(1, Math.max(0, (y0 - alto(f, 0)) / (y0 - y1))), d = h * k * k * (3 - 2 * k); for (let b = 0; b < 16; b++) { const v = (f * 16 + b) * 12 + 7; mat[v] = Math.max(-32768, mat[v] - Math.round(d * 4096)); tb[v] = H(mat[v] / 4096); } }
+  }
+}
 /** Personaje: malla en reposo, dos huesos por vértice y una textura con la matriz de cada hueso en cada fotograma. Una variante usa los movimientos de su tipo (`base`). */
 async function loadChar(name, base) {
   const buf = await bytes((await cast())[name]), dv = new DataView(buf), hl = dv.getUint32(0, true), m = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hl)));
   const V = m.verts, F = m.frames, B = 16, H = THREE.DataUtils.toHalfFloat; let o = 4 + hl; const take = (T, n) => { const a = new T(buf.slice(o, o + n * T.BYTES_PER_ELEMENT)); o += n * T.BYTES_PER_ELEMENT; return a; };
-  const { mat, tb } = base ? base : huesos(take(Uint8Array, F * 140), F, m.J, H, m.patas), p = take(Int16Array, V * 3), idx = take(Uint16Array, m.tris * 3), nor = take(Int8Array, V * 3), col = take(Uint8Array, V * 4), bi = take(Uint8Array, V * 2), bw = take(Uint8Array, V);
+  const hu = base ? base : huesos(take(Uint8Array, F * 140), F, m.J, H, m.patas), { mat, tb } = hu; if (!base && name[0] !== 'z') tiende(hu, m.J, m.clips, H);
+  const p = take(Int16Array, V * 3), idx = take(Uint16Array, m.tris * 3), nor = take(Int8Array, V * 3), col = take(Uint8Array, V * 4), bi = take(Uint8Array, V * 2), bw = take(Uint8Array, V);
   const bones = base?.bones || new THREE.DataTexture(tb, B * 3, F, THREE.RGBAFormat, THREE.HalfFloatType); bones.minFilter = bones.magFilter = THREE.NearestFilter; bones.generateMipmaps = false; if (!base) bones.needsUpdate = true;
   const pos = new Float32Array(V * 3), skin = new Float32Array(V * 3); for (let i = 0; i < V * 3; i++) pos[i] = p[i] / 8192; for (let i = 0; i < V; i++) { skin[i * 3] = bi[i * 2]; skin[i * 3 + 1] = bi[i * 2 + 1]; skin[i * 3 + 2] = bw[i] / 255; }
   const lam = (await cast()).ropa?.[name], de = { nombre: name, lam }; if (base) return { ...base, ...de, V, idx, pos, nor, col, skin, soft: m.soft };

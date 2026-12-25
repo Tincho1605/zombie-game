@@ -46,7 +46,9 @@ export class Cuerpos {
           corte = smoothstep(.02,.22,vGo); c = mix(c, mix(vec3(.23,.016,.012), vec3(.62,.50,.36), smoothstep(.80,.92,vGo)), corte); wet = max(wet, corte*.7); diffuseColor.rgb = c; }`)
         .replace('#include <opaque_fragment>', 'outgoingLight = outgoingLight*(1.+vFl*vec3(1.3,.5,.4)) + vFl*vec3(.10,.018,.01);\n#include <opaque_fragment>');
       relief(s, { bump: 0, spec: 0.1, gloss: 14, rim: bicho ? 0.05 : 0.15, mat: `{ vec3 r = texture2D(uReli, vU).xyz; vec2 e = (r.xy*2.-1.)*(1.-corte)*1.25, u = vec2(vU.x, -vU.y*uAl); vec3 q0 = dFdx(-vViewPosition), q1 = dFdy(-vViewPosition); vec2 s0 = dFdx(u), s1 = dFdy(u); vec3 a = cross(q1, normal), b = cross(normal, q0), T = a*s0.x+b*s1.x, B = a*s0.y+b*s1.y;
-          float k = max(dot(T,T), dot(B,B)); k = k == 0. ? 0. : inversesqrt(k)*faceDirection; normal = normalize(T*(e.x*k)+B*(e.y*k)+normal*sqrt(max(.05, 1.-dot(e,e)))); gS = r.z*.55+wet*.5+pi*.04; gG = mix(10.+46.*r.z, 55., wet); }` });
+          float k = max(dot(T,T), dot(B,B)); k = k == 0. ? 0. : inversesqrt(k)*faceDirection; normal = normalize(T*(e.x*k)+B*(e.y*k)+normal*sqrt(max(.05, 1.-dot(e,e)))); gS = r.z*.55+wet*.5+pi*.04; gG = mix(10.+46.*r.z, 55., wet);
+          // un corte no tiene normal propia: se usa la del plano que se ve, sin el brillo del cielo
+          normal = normalize(mix(normal, normalize(cross(q0, q1)), corte)); gS = mix(gS, .16, corte); gG = mix(gG, 24., corte); }` });
       // la piel deja pasar algo de luz, igual que en el rostro
       s.fragmentShader = s.fragmentShader.replace('vec3 irradiance = dotNL * directLight.color;', `vec3 W = pi*${z ? 'vec3(.18,.10,.07)' : 'vec3(.27,.12,.07)'}, irradiance = saturate((vec3(dot(geometryNormal, directLight.direction))+W)/(1.+W)) * directLight.color;`);
     };
