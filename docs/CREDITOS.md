@@ -45,8 +45,9 @@ Todas de Sketchfab, con licencia [CC BY 4.0](https://creativecommons.org/license
 ## Sonido y voces
 
 - **The Free Firearm Sound Library**, de Ben Jaszczak, Brian Nelson, Kevin Heras y Matthew Nanney: <https://opengameart.org/content/the-free-firearm-sound-library>. CC0.
-- Voces de **Piper**: <https://huggingface.co/rhasspy/piper-voices>. *davefx* (CC0), *carlfm* (dominio público), *ald* (Unlicense) y *sharvard*, de [The Sharvard Corpus](https://datashare.ed.ac.uk/handle/10283/574), CC BY 3.0.
-- Voces del prólogo, música, ambientes y parte de los efectos, generados con **ElevenLabs**: <https://elevenlabs.io>.
+- Ambientes, pisadas, radio y efectos: grabaciones reales de **[Freesound](https://freesound.org)**, **[BigSoundBank](https://bigsoundbank.com)** (Joseph Sardin), el **Servicio de Parques Nacionales de Estados Unidos** y **[OpenGameArt](https://opengameart.org)**. Todas CC0 o de dominio público. La lista completa, con sus 92 autores, está en [`SONIDOS.md`](SONIDOS.md).
+- Voces de Mando, Salas, Dávila, Ibarra, el narrador y las instrucciones, y la música: generadas con **[ElevenLabs](https://elevenlabs.io)**.
+- Voces de la tropa, los pilotos, los conductores, los bandidos y los supervivientes: generadas con **[VoxCPM2](https://huggingface.co/openbmb/VoxCPM2)**, de OpenBMB. Licencia Apache 2.0. Ninguna imita a una persona real.
 
 El resto de las fuentes y consultas está en [`DISENO.md`](DISENO.md) y en el [`README`](../README.md).
 

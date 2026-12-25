@@ -29,8 +29,6 @@ export const Panel = {
   },
   /** Mensaje de radio con nombre: la historia avanza sin parar el juego. */
   talk(who, text) { const e = $('#talk'); (this.tq ||= []).push([who, text]); if (this.tb) return; const next = () => { const q = this.tq.shift(); if (!q) { this.tb = null; e.classList.remove('on'); return; } const [w, t] = q, bad = /Cuervo/.test(w); e.className = 'on' + (bad ? ' bad' : ''); e.innerHTML = `<i>${w.split(' ').map((x) => x[0]).filter((x) => /[A-ZÁÉÍÓÚ]/.test(x)).slice(-2).join('')}</i><div><b>${w}</b><p>${t}</p></div>`; const sg = 2200 + t.length * 52, yo = this.tb = setTimeout(next, sg); this.app.radio?.narra(w, t).then((d) => { if (d && this.tb === yo) { clearTimeout(yo); this.tb = setTimeout(next, Math.max(1800, d * 1000 + 550)); } }); }; next(); },
-  /** Subtítulo de lo que se oye por radio: quién y qué, en un renglón. */
-  onda(w, t, q) { const e = $('#onda'); if (!t || this.app.save.subs === false) { e.classList.remove('on'); return; } e.innerHTML = `<b class="q-${q}">${w}</b>${t}`; e.classList.add('on'); },
   hush() { this.onda(); clearTimeout(this.tb); this.tb = null; this.tq = []; $('#talk').classList.remove('on'); },
 };
 const mt = (t) => `${t / 60 | 0}:${String(Math.max(0, Math.floor(t % 60))).padStart(2, '0')}`;

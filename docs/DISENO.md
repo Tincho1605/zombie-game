@@ -271,7 +271,29 @@ El visor del casco solo enseña datos que la partida tiene: munición real del c
 
 ## Conversaciones por radio
 
-Quien habla y de qué depende de lo que pasa: una charla empieza por un hecho (una baja, un nido, la noche, un silencio largo) y las réplicas las dan unidades que existen en ese momento. Lo urgente interrumpe. En calma hay una cada 16 a 50 segundos, para que acompañe sin agobiar. El sonido pasa por un altavoz de walkie calculado: banda estrecha, saturación, siseo y cortes si la señal es mala.
+Quien habla y de qué depende de lo que pasa: una charla empieza por un hecho (una baja, un nido, la noche, un silencio largo) y las réplicas las dan unidades que existen en ese momento. Lo urgente interrumpe. En calma hay una cada 16 a 50 segundos, para que acompañe sin agobiar. Una transmisión (`src/engine/canal.js`) funciona como una de verdad:
+
+- **Se pulsa, se habla y se suelta.** El pulsador, el siseo y las ráfagas son grabaciones de radios reales. No hay pitidos de relleno.
+- **Cada aparato suena distinto**: el puesto de mando, el casco del piloto, la cabina de un camión, el walkie de la tropa o la emisora robada de los bandidos cambian los graves, los agudos y la saturación.
+- **Se oye dónde está quien habla**: rotores detrás del piloto, el motor en la cabina, viento o eco de túnel. Los disparos y gruñidos que tenga cerca entran por su micrófono.
+- **La señal cuenta.** Empeora con la distancia a la base, la tormenta, la aurora y los túneles, y mejora al tomar la Antena de radio. Con mala señal la voz se hunde en el ruido y se pierden sílabas.
+- **Un estallido o un rayo cerca tapan la voz un instante.** Si cae quien está hablando, su frase se corta a medias.
+- **Se ve.** El recuadro dibuja la onda de la voz real y enciende las palabras a su ritmo. En el campo, quien habla se lleva la mano a la radio y mueve la boca con su voz, y se marca su sitio en el terreno y en el minimapa.
+
+## Sonido y movimiento van juntos
+
+- Los instantes salen de las propias animaciones (`src/engine/contacto.js`): cuándo pisa cada pie, cuándo llega el cuerpo al suelo, cuándo da el pico en la roca y cuándo entra el cargador. Se miden al cargar, sin marcas a mano.
+- Las pisadas (`tacto.js`) cambian con el terreno, la lluvia, el paso y el peso. Con la cámara lejos no se oyen.
+- **El zarpazo hace daño cuando la mano alcanza**, entre 0,2 y 0,7 segundos después de empezar. Antes restaba vida al iniciar el gesto. Ese instante es igual en todos los ordenadores, así que el cooperativo no se desajusta.
+- Primero se ve el rayo y luego llega el trueno; si se oyen cuervos, cruza una bandada; el gruñido abre la boca de quien gruñe.
+
+## Ambiente
+
+Cada zona tiene un fondo de día y otro de noche, grabados al aire libre, que se funden al cambiar de sitio o de hora (`ambiente.js`). Encima suenan detalles sueltos cada pocos segundos: un molino, lobos, una chapa, una sirena a lo lejos. La lluvia, la ventisca, el fuego y la horda son capas aparte. Todo se aparta un poco cuando alguien habla por radio.
+
+## Instrucciones habladas
+
+El tutorial, la guía y los modos dicen en voz alta la misma frase corta que enseñan. Solo suena la última que toca, nunca pisan un aviso importante de la radio y se apagan en Ajustes.
 
 ## Vecinos infectados
 

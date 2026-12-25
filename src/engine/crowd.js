@@ -70,7 +70,7 @@ function basta(c, casilla = 0.085, k0 = 'idxL') {
 /** Huesos que no se dibujan en quien lleva la cámara: cabeza y mandíbula. El bit 16 avisa de que no es una herida; la sombra sale entera. */
 const SIN_CARA = 1 << 3 | 1 << 15 | 1 << 16;
 /** Desde dónde se mira: decide quién se dibuja entero y quién con la malla de lejos. */
-export const VISTA = { per: false, x: 0, y: 0, z: 0, dx: 0, dz: 0, d2: 0, lejos: false, mio: null, ya: 0,
+export const VISTA = { boca: 0, per: false, x: 0, y: 0, z: 0, dx: 0, dz: 0, d2: 0, lejos: false, mio: null, ya: 0,
   pon(st) { this.per = !!st.per; this.mio = st.per?.mio || null; if (st.per) { const p = st.pc.position, e = st.pc.matrixWorld.elements, h = Math.hypot(e[8], e[10]) || 1; this.x = p.x; this.y = p.y; this.z = p.z; this.alto = Math.abs(e[9]) > 0.8; this.dx = -e[8] / h; this.dz = -e[10] / h; this.d2 = (st.q === 'low' ? 22 : st.q === 'mid' ? 32 : 44) ** 2; } else { this.lejos = st.zoom > (st.q === 'low' ? 30 : 52); } this.mini = !st.per && st.zoom > (st.q === 'high' ? 92 : 74);
     // rostros de cerca: cuántos píxeles mide un metro a un metro de la cámara, y desde qué tamaño merece la pena; si hay demasiados se exige más
     const C = CARAS, H = st.rt?.height || 720; this.q = st.q; this.tx = st.target.x; this.tz = st.target.z; this.rr = st.zoom * st.aspect * 1.15 + 3; this.k = st.per ? H / (2 * Math.tan(st.pc.fov * Math.PI / 360)) : H / (2 * st.zoom); C.tope = st.q === 'high' ? 40 : st.q === 'mid' ? 20 : 8; C.base = st.q === 'high' ? 22 : st.q === 'mid' ? 26 : 30; ROPA.tope = st.q === 'high' ? 90 : st.q === 'mid' ? 36 : 8; ROPA.base = st.q === 'high' ? 9 : st.q === 'mid' ? 13 : 26;
@@ -119,7 +119,7 @@ export class CrowdType {
     if (!CARAS.lista) { pideCaras(V.q); return; } const R = this.ro ||= new Rostros(this.escena, this.tipo, this.c, VS_HEAD); if (R.lleno) return; CARAS.n++; c[i + 3] = c[i + 3] ? 2 : 1;
     // parpadeo, ojos que saltan de un sitio a otro y párpados apretados al disparar
     const s = sem, T = performance.now() / 1000 + s * 97, zo = this.c.zombie, b = T * (0.21 + s * 0.1) % 1, e = Math.floor(T * (0.7 + s * 0.5)), az = Math.sin(e * 127.1 + s * 311.7) * 43758.5453, f = az - Math.floor(az);
-    R.pon(this, i, k, Math.max(zo ? 0 : Math.max(0, 1 - Math.abs(b - 0.02) * 60), Math.min(0.45, (this.m4.array[i + 3] || 0) * 0.5)), an.habla > performance.now() / 1000 ? (0.5 + 0.5 * Math.sin(T * 17) * Math.sin(T * 5.3)) * 1.1 : 0, zo ? (f - 0.5) * 0.25 : f < 0.45 ? 0 : (f - 0.72) * 1.1);
+    R.pon(this, i, k, Math.max(zo ? 0 : Math.max(0, 1 - Math.abs(b - 0.02) * 60), Math.min(0.45, (this.m4.array[i + 3] || 0) * 0.5)), an.habla > performance.now() / 1000 ? (an.voz ? VISTA.boca * 1.35 : (0.5 + 0.5 * Math.sin(T * 17) * Math.sin(T * 5.3)) * 1.1) : 0, zo ? (f - 0.5) * 0.25 : f < 0.45 ? 0 : (f - 0.72) * 1.1);
   }
   end() {
     this.L?.end(); this.ro?.end(); this.cu?.end(); if (this.otros) for (const o of this.otros) o.end();

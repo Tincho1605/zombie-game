@@ -15,6 +15,8 @@ for (const f of fs.readdirSync('dist/assets')) if (/\.glb$/.test(f)) { fs.writeF
 { const D = 'dist/assets/sfx/', o = {}; for (const f of fs.readdirSync(D).filter((q) => q.startsWith('v_'))) { o[f.slice(0, -4)] = fs.readFileSync(D + f).toString('base64'); fs.rmSync(D + f); } fs.writeFileSync('dist/assets/voces.json', JSON.stringify(o)); }
 // las conversaciones de radio, en otro paquete que se baja aparte
 { const D = 'dist/assets/radio/', o = {}; if (fs.existsSync(D)) { for (const f of fs.readdirSync(D)) o[f.slice(0, -4)] = fs.readFileSync(D + f).toString('base64'); fs.rmSync(D, { recursive: true }); } fs.writeFileSync('dist/assets/radio.json', JSON.stringify(o)); }
+// pisadas, caídas y ruidos de la radio, y las instrucciones habladas
+for (const k of ['pasos', 'guia']) { const D = `dist/assets/${k}/`, o = {}; if (!fs.existsSync(D)) continue; for (const f of fs.readdirSync(D)) o[f.slice(0, -4)] = fs.readFileSync(D + f).toString('base64'); fs.rmSync(D, { recursive: true }); fs.writeFileSync(`dist/assets/${k}.json`, JSON.stringify(o)); }
 // las pieles y peinados de los rostros de cerca, que se bajan cuando hacen falta
 { const D = 'dist/assets/caras/', o = {}; if (fs.existsSync(D)) { for (const f of fs.readdirSync(D)) o[f.slice(0, -5)] = fs.readFileSync(D + f).toString('base64'); fs.rmSync(D, { recursive: true }); } fs.writeFileSync('dist/assets/caras.json', JSON.stringify(o)); }
 fs.writeFileSync('dist/assets/creditos.json', JSON.stringify(fs.readFileSync('docs/CREDITOS.md', 'utf8')));

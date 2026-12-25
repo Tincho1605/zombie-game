@@ -34,7 +34,7 @@ export const ModoRapido = {
   },
   wireRapida(g) {
     const H = this.hud, O = this.overlay, on = (k, f) => g.listen(k, f); on('deny', (t) => H.deny(t)); on('combo', (n, b) => H.combo(n, b)); on('float', (x, z, t) => O.float(x, z, t));
-    on('oleada', (n, k, L) => { H.banner(n === HORDAS ? 'ÚLTIMA HORDA' : `HORDA ${n}`, '', 'bad', 2300); L.forEach((q) => O.arrow(q.x, q.z, 6, '')); }); on('ronda', (n, p, N) => { H.banner('¡SUPERADA!', `+${p}`, 'good', 2100); N.forEach((t) => this.rui.nuevo(t.id)); });
+    on('oleada', (n, k, L) => { H.banner(n === HORDAS ? 'ÚLTIMA HORDA' : `HORDA ${n}`, '', 'bad', 2300); if (n === HORDAS || n < 3) this.audio.dice(n === HORDAS ? 'q_ultima' : 'q_viene', 3); L.forEach((q) => O.arrow(q.x, q.z, 6, '')); }); on('ronda', (n, p, N) => { H.banner('¡SUPERADA!', `+${p}`, 'good', 2100); if (n < 3) this.audio.dice('q_gana', 3); N.forEach((t) => this.rui.nuevo(t.id)); });
     on('fire', (s, x, z) => { if (this.primero || this.save.follow === false || this.ctl.follow) return; this.primero = true; this.ctl.follow = new Seguir(this.stage, s, x, z); }); on('eject', (s, p) => { const f = this.ctl.follow; if (f?.s === s) f.eject(p); });
     on('hq', (k) => { if (k === 'hqlow') H.banner('¡LA BASE!', '', 'bad', 2400); }); on('end', (win) => this.finRapida(g, win));
   },

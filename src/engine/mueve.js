@@ -4,8 +4,10 @@
 import { A } from './assets.js';
 const TAU = Math.PI * 2, PI = Math.PI, cl = (v, a, b) => (v < a ? a : v > b ? b : v), lado = (a) => { a = (a + PI) % TAU; return a < 0 ? a + PI : a - PI; }, fr = (v) => v - Math.floor(v), suave = (w) => w * w * (3 - 2 * w);
 export const MOV = { dt: 0, n: 0, red: false };
+/** Quien quiera oír los cuerpos: f(qué, cuerpo, x, z, pie, velocidad, escala). Solo los que están a menos de r metros de (x, z). */
+export const OYE = { f: null, x: 0, z: 0, r: 0 };
 /** Una vez por fotograma, antes de dibujar a nadie. */
-export const cuadro = (dt, red = false) => { MOV.dt = Math.min(0.1, dt || 0); MOV.n++; MOV.red = red; };
+export const cuadro = (dt, red = false) => { MOV.t = performance.now() / 1000; MOV.dt = Math.min(0.1, dt || 0); MOV.n++; MOV.red = red; };
 
 /** Marchas de cada bando: según lo que pide la partida, qué movimiento se ve hasta cada velocidad (m/s a escala real). Manda la velocidad: quien está
     parado para la partida pero aún se desplaza sigue dando pasos, y al revés. */
@@ -20,7 +22,7 @@ const LADOS = ['', 'I', 'A', 'D'], RUM = [0, PI / 2, PI, -PI / 2];
 /** Con estos movimientos la vista ya está puesta: en la mira, en lo que se hace con las manos o en el suelo. */
 const VISTA_PUESTA = /^(fire|kneel|prone|reload|throw|walk|sneak|aimwalk|attack|push|heal|work|mine|hurt|sleep|drag|low~2)/;
 const PASO_GIRO = { idle: ['march', 'walk', 'roam'], fire: ['giro'] }, FIJOS = new Set(['prone', 'crawl', 'crawl_bite', 'hurt', 'sleep', 'getup', 'rise', 'fall', 'die_a', 'die_b', 'die_c', 'die_d', 'heal', 'work', 'mine', 'low', 'drag']);
-const FUNDE = { attack: 0.13, bite: 0.14, hit: 0.08, push: 0.09, throw: 0.14, crawl_bite: 0.12, scream: 0.16, die_a: 0.16, die_b: 0.16, die_c: 0.18, die_d: 0.1, fall: 0.16, prone: 0.42, crawl: 0.4, low: 0.32, kneel: 0.3, hurt: 0.35, giro: 0.12, fire: 0.2, run: 0.3, jog: 0.3, walk: 0.3, march: 0.3, roam: 0.35, idle: 0.28 };
+const FUNDE = { attack: 0.13, bite: 0.14, hit: 0.08, push: 0.09, throw: 0.14, crawl_bite: 0.12, scream: 0.16, die_a: 0.16, die_b: 0.16, die_c: 0.18, die_d: 0.1, fall: 0.16, prone: 0.42, crawl: 0.4, low: 0.32, kneel: 0.3, hurt: 0.35, giro: 0.12, fire: 0.2, run: 0.3, jog: 0.3, walk: 0.3, march: 0.3, roam: 0.35, idle: 0.28, radio: 0.24 };
 
 export class Cuerpo {
   constructor(c, sem) { this.k = c; this.sem = sem; this.n = -9; this.a = this.b = null; this.ta = this.tb = 0; this.w = 0; this.T = 0.2; this.g = ''; this.x = this.z = this.vx = this.vz = this.av = this.pl = this.tw = this.li = this.lf = this.hx = this.hz = this.ux = this.uz = this.va = 0; this.yaw = 0; this.atras = false; this.gira = false; this.fa = this.fb = this.mix = this.fc = this.fd = this.mix2 = 0; this.px = this.py = this.pz = 0; this.sec = 0; this.gb = ''; this.ko = this.oy = this.op = this.ol = this.wy = this.wp = this.wl = this.ay = this.ap = this.to = 0; this.ti = 0; this.tn = 8 + Math.random() * 14; }
@@ -42,7 +44,7 @@ export class Cuerpo {
     this.s = s; const dt = MOV.dt, D = an.fijo ? 0 : dt, nuevo = this.n !== MOV.n - 1 || an.corta || Math.abs(x - this.x) + Math.abs(z - this.z) > 3; this.n = MOV.n; an.corta = false;
     let dx = 0, dz = 0; if (nuevo) { this.vx = this.vz = this.av = this.li = this.lf = this.va = this.tw = this.w = this.hx = this.hz = this.ux = this.uz = 0; an.ix = an.iz = an.rec = 0; this.pl = yaw; this.a = null; this.g = this.gb = ''; this.sec = 0; this.ko = this.oy = this.op = this.ol = this.wy = this.wp = this.wl = 0; } else { dx = x - this.x; dz = z - this.z; }
     if (dt > 1e-4) { const f = Math.min(1, dt * 9); this.vx += (dx / dt - this.vx) * f; this.vz += (dz / dt - this.vz) * f; this.av += (lado(yaw - this.yaw) / dt * (nuevo ? 0 : 1) - this.av) * f; } this.x = x; this.z = z; this.yaw = yaw;
-    const v = Math.hypot(this.vx, this.vz) / s, M = MARCHAS[this.k.bando]?.[an.clip], cur = an.cur, base = M ? this.marcha(M, v) : an.clip; let g = base, c;
+    const v = Math.hypot(this.vx, this.vz) / s, M = MARCHAS[this.k.bando]?.[an.clip], cur = an.cur, base = M ? this.marcha(M, v) : an.clip; let g = base, c; const radia = base === 'idle' && an.voz && an.habla > MOV.t && this.k.alt.radio;
     // giro en el sitio: los pies quedan plantados y, cuando ya no da más de sí la cintura, se recolocan con pasitos
     const fijo = FIJOS.has(g), anda = v > 0.3 && !fijo && cur.loop, z0 = this.k.zombie; let meta = 0;
     if (anda && this.k.alt[base + 'A']) { // pasos de lado y hacia atrás de verdad: la cadera solo corrige lo que falta hasta el rumbo exacto
@@ -51,10 +53,13 @@ export class Cuerpo {
     } else if (anda) { this.sec = 0; let d = lado(Math.atan2(this.vx, this.vz) - yaw); const lim = z0 ? 0.55 : 1.25; this.atras = !z0 && Math.abs(d) > (this.atras ? 1.35 : 1.85); if (this.atras) d = lado(d + PI); else if (z0 && Math.abs(d) > 1.6) d = 0; meta = cl(d, -lim, lim); this.tw += lado(meta - this.tw) * Math.min(1, dt * 9); this.pl = yaw + this.tw; this.gira = false; }
     else if (fijo || !cur.loop || g === 'kneel') { this.atras = false; const q = g === 'kneel' ? 0.6 : 0; if (q) { const d = lado(this.pl - yaw); this.pl = yaw + cl(d, -q, q); this.tw = lado(this.pl - yaw); } else { this.tw *= Math.exp(-dt * 10); this.pl = yaw + this.tw; } this.gira = false; }
     else { this.atras = false; let d = lado(this.pl - yaw); if (Math.abs(d) > (z0 ? 0.8 : 0.62)) this.gira = true; if (this.gira) { const p = Math.sign(d) * Math.min(Math.abs(d), dt * (3.2 + Math.abs(d) * 4)); this.pl -= p; d = lado(this.pl - yaw); if (Math.abs(d) < 0.04) this.gira = false; } d = cl(d, -1.3, 1.3); this.pl = yaw + d; this.tw = d; if (this.gira) for (const q of PASO_GIRO[g] || []) if (this.k.alt[q]) { g = q; break; } }
-    if (this.a && cur.loop && ((g === this.g && (M || this.a === cur)) || (this.a.loop && this.w > 0.25))) { c = this.a; g = this.g; } else { c = M || g !== an.clip ? this.suya(g, v) || cur : cur; this.gb = LADOS.includes(g.slice(base.length)) ? base : g; } if (c !== this.a) this.pon(c, g, an.t); this.g = g; this.relevo(c, g, dt);
+    if (radia && g === 'idle') g = 'radio';
+    if (this.a && cur.loop && ((g === this.g && (M || this.a === cur)) || (this.a.loop && this.w > 0.25))) { c = this.a; g = this.g; } else { c = M || g !== an.clip ? this.suya(g, v) || cur : cur; this.gb = LADOS.includes(g.slice(base.length)) ? base : g; } if (c !== this.a) this.pon(c, g, an.t); this.g = g; this.relevo(c, g, dt); const antes = this.a, t0 = this.ta;
     // avance del ciclo: lo que se ha movido de verdad, medido en la dirección de las piernas
     const h = yaw + this.tw, d = (k) => (dx * Math.sin(h + (k.rum || 0)) + dz * Math.cos(h + (k.rum || 0))) / s, giro = this.gira ? dt * 0.9 : 0; this.ta = this.avanza(this.a, this.ta, d(this.a), D, giro, an);
     if (this.w > 0) { this.w -= dt / this.T; if (this.w <= 0) { this.w = 0; this.b = null; } else this.tb = this.avanza(this.b, this.tb, d(this.b), D, giro, null); }
+    if (antes.ev && OYE.r && !nuevo && dt > 1e-4 && Math.abs(x - OYE.x) < OYE.r && Math.abs(z - OYE.z) < OYE.r) this.suena(antes, t0, this.ta, x, z, v);
+    if (g !== this.gp) { this.gp = g; const p = z0 ? 0 : /^(prone|crawl|hurt)/.test(g) ? 2 : /^(kneel|low|sneak)/.test(g) ? 1 : 0; if (p !== this.pos && !nuevo && OYE.r && Math.abs(x - OYE.x) < OYE.r && Math.abs(z - OYE.z) < OYE.r) OYE.f?.('postura', this, x, z, 0, Math.abs(p - this.pos), s); this.pos = p; }
     this.marco(this.a, this.ta, 0); if (this.b) this.marco(this.b, this.tb, 1); this.peso = this.b ? suave(this.w) : 0;
     // inclinación por arranques, frenazos y curvas
     if (dt > 1e-4) { const R = h + (this.a.rum || 0), vf = (this.vx * Math.sin(R) + this.vz * Math.cos(R)) / s, af = cl((vf - this.va) / dt, -9, 9), q = anda ? 1 : 0.35, e = cl(af * 0.024 * q, -0.13, 0.17), C = this.sec ? Math.cos(this.a.rum || 0) : 1, S = this.sec ? Math.sin(this.a.rum || 0) : 0; this.va = vf; const k = Math.min(1, dt * 6); this.lf += (e * C - this.lf) * k; this.li += (cl(this.av * vf * 0.032 * q, -0.17, 0.17) + e * S - this.li) * k; }
@@ -62,6 +67,11 @@ export class Cuerpo {
     if (an.ix || an.iz || an.rec) { if (an.rec) this.ko = Math.min(1.35, this.ko + an.rec * 0.36); else { const q = Math.random() * 2 - 1; this.wy += q * 7; this.wp += 2 + Math.random() * 4; this.wl -= q * 5; } this.ux += (an.ix || 0) - Math.sin(yaw) * (an.rec || 0); this.uz += (an.iz || 0) - Math.cos(yaw) * (an.rec || 0); an.ix = an.iz = an.rec = 0; }
     if (this.hx || this.hz || this.ux || this.uz) { for (let i = 0, e = dt / 2; i < 2; i++) { this.ux += (-210 * this.hx - 15 * this.ux) * e; this.uz += (-210 * this.hz - 15 * this.uz) * e; this.hx = cl(this.hx + this.ux * e, -0.55, 0.55); this.hz = cl(this.hz + this.uz * e, -0.55, 0.55); } if (Math.abs(this.hx) + Math.abs(this.hz) < 2e-4 && Math.abs(this.ux) + Math.abs(this.uz) < 4e-3) this.hx = this.hz = this.ux = this.uz = 0; }
     const S = Math.sin(h), C = Math.cos(h); this.gx = this.hx * C - this.hz * S; this.gz = this.hx * S + this.hz * C; this.pivote(); this.quieto = !this.w && !this.hx && !this.hz && Math.abs(this.tw) + Math.abs(this.li) + Math.abs(this.lf) < 0.01;
+  }
+  /** Avisa de lo que ha tocado entre dos fotogramas: un pie en el suelo, el cuerpo que cae, el pico en la roca. */
+  suena(c, a, b, x, z, v) {
+    if (c.loop) { let d = b - a; if (d > 0.5) d -= 1; else if (d < -0.5) d += 1; if (Math.abs(d) < 1e-6 || (this.w > 0.6 && this.b?.ev)) return; for (const [t, que, pie] of c.ev) if (d > 0 ? fr(t - a) > 0 && fr(t - a) <= d : fr(a - t) > 0 && fr(a - t) <= -d) OYE.f?.(que, this, x, z, pie, v, this.s); }
+    else for (const [t, que, pie] of c.ev) if (t > a && t <= b) OYE.f?.(que, this, x, z, pie, v, this.s);
   }
   /** Nadie espera siempre en la misma postura: cada tanto cambia el peso de pierna, mira a otro lado o se cruza de brazos. */
   relevo(c, g, dt) {

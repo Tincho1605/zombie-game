@@ -1,6 +1,7 @@
 // Capa 2D sobre el mundo: placas de unidad, retículas, alcances, sectores y avisos.
-import { COLOR_J } from '../net/red.js'; import { path } from './icons.js'; import { POWERS, UNITS } from '../game/data.js'; import { MATS } from '../game/industry.js';
+import { EN } from './onda.js'; import { COLOR_J } from '../net/red.js'; import { path } from './icons.js'; import { POWERS, UNITS } from '../game/data.js'; import { MATS } from '../game/industry.js';
 const SQ = Math.sin(42 * Math.PI / 180), TAU = Math.PI * 2, OR = '#ff9a2e', GR = '#8fd14a', RE = '#ff4b32', INK = 'rgba(18,17,14,.86)', BL2 = 'rgba(143,211,255,.7)';
+const COL_EN = { a: '#b9d38a', b: '#b9d38a', h: '#a9cde6', u: '#a9cde6', t: '#dcb27a', p: '#dcb27a', c: '#dcb27a', s: '#e6b3a4', d: '#ff9d8c' };
 export class Overlay {
   constructor(cv, stage) { this.cv = cv; this.c = cv.getContext('2d'); this.stage = stage; this.floats = []; this.pings = []; this.plates = []; this.arrows = []; this.resize(); }
   resize() { const d = this.d = Math.min(2, devicePixelRatio || 1); this.cv.width = innerWidth * d; this.cv.height = innerHeight * d; }
@@ -78,7 +79,7 @@ export class Overlay {
     // sectores de tiro de lo seleccionado
     const cuna = (s, a, w, col, r = g.range(s)) => { c.beginPath(); c.moveTo(...st.screen(s.x, 0, s.z)); for (let k = -9; k <= 9; k++) { const t = a + k / 9 * w; c.lineTo(...st.screen(s.x + Math.sin(t) * r, 0, s.z + Math.cos(t) * r)); } c.closePath(); c.fillStyle = col + '1c'; c.fill(); c.strokeStyle = col + 'aa'; c.lineWidth = 1.4; c.setLineDash([7, 6]); c.stroke(); c.setLineDash([]); };
     for (const s of g.squads) if (s.arc && (s.sel || ctl.mode === 'sector')) cuna(s, s.arc.a, s.arc.w, '#ffd666'); if (ctl.mode === 'sector' && ctl.cur.on) { const w = st.ground(ctl.cur.x, ctl.cur.y); for (const s of ctl.sel) if (!s.d.arty && !s.d.npc && !s.d.air && s.type !== 'logi') cuna(s, Math.atan2(w.x - s.x, w.z - s.z), s.d.ch === 's_mg' ? 0.5 : 0.65, '#8fd14a'); }
-    for (const p of L) if (g.rap) this.grande(g, p, T, 1.4); else this.plate(g, p, T); this.gates(g);
+    for (const p of L) if (g.rap) this.grande(g, p, T, 1.4); else this.plate(g, p, T); this.gates(g); this.habla(g, L, T);
     { const o = g.mission?.cur; if (o?.at && o.r !== undefined && !o.at.convoy) { const [X, Y] = this.ring(o.at.x, o.at.z, o.r, 'rgba(255,190,90,.85)', 3, [14, 9]); this.tag('OBJETIVO', X, Y - o.r * this.k * SQ - 16, '#ffd68c', 14); } }
     if (g.mission?.cur?.L) for (const b of g.mission.cur.L) if (b.alive && st.onScreen(b.x, b.z, 1.1)) { const [X, Y] = st.screen(b.x, b.floors * 3.4 + 5, b.z); this.tag(b.known ? 'LIMPIO' : b.squads?.length || g.squads.some((s) => s.cqb?.b === b) ? 'ASALTANDO' : 'POR LIMPIAR', X, Y, b.known ? GR : '#ffd68c', 13); }
     // plan del modo automático: ejes de avance, base de fuego y objetivo
@@ -119,6 +120,11 @@ export class Overlay {
       c.globalAlpha = al; let [x, y] = st.screen(H.x + X * 74, 0, H.z + Z * 74); const cx = st.w / 2, cy = st.h / 2, dx = x - cx, dy = y - cy, e = Math.min(1, (cx - m) / Math.abs(dx || 1), (cy - (dy > 0 ? 170 : 120)) / Math.abs(dy || 1)); x = cx + dx * e; y = cy + dy * e; const q = 26 + Math.sin(T * 6) * 2.5;
       if (e < 1) { const a = Math.atan2(dy, dx); c.save(); c.translate(x, y); c.rotate(a); c.fillStyle = RE; c.beginPath(); c.moveTo(q + 20, 0); c.lineTo(q - 4, -17); c.lineTo(q - 4, 17); c.fill(); c.restore(); } c.beginPath(); c.arc(x, y, q, 0, TAU); c.fillStyle = 'rgba(160,26,12,.94)'; c.fill(); c.lineWidth = 3; c.strokeStyle = '#ffd0c4'; c.stroke(); this.icon('skull', x, y, 32, '#fff'); c.globalAlpha = 1;
     }
+  }
+  /** Ondas que salen de quien tiene la palabra en la radio, al compás de su voz. */
+  habla(g, L, T) {
+    const s = EN.s; if (!s || s.x === undefined) return; const p = L.find((q) => q.s === s), c = this.c, st = this.stage; let X, Y; if (p) { X = p.x1 + 7; Y = (p.y0 + p.y1) / 2; } else { [X, Y] = st.screen(s.x, (s.alt || 0) + (s.d?.air ? 5 : 3.2), s.z); if (X < 20 || Y < 60 || X > st.w - 30 || Y > st.h - 150) return; }
+    const col = COL_EN[EN.q] || '#b9d38a', a = Math.min(1, EN.t * 6), v = EN.v; c.save(); c.lineCap = 'round'; for (const [w, al] of [[5, 0.55], [2.4, 1]]) { c.lineWidth = w; c.strokeStyle = w > 3 ? 'rgba(10,8,5,.6)' : col; for (let i = 0; i < 3; i++) { const on = v > 0.08 + i * 0.16; c.globalAlpha = a * al * (on ? 1 : 0.22); c.beginPath(); c.arc(X, Y, 5 + i * 5.5, -0.85, 0.85); c.stroke(); } } c.globalAlpha = a; c.fillStyle = col; c.beginPath(); c.arc(X, Y, 2.6 + v * 1.6, 0, TAU); c.fill(); c.restore();
   }
   bar(x, y, w, h, k, col) { const c = this.c; c.fillStyle = INK; c.fillRect(x - w / 2 - 1.5, y - h / 2 - 1.5, w + 3, h + 3); c.fillStyle = 'rgba(255,255,255,.12)'; c.fillRect(x - w / 2, y - h / 2, w, h); c.fillStyle = col; c.fillRect(x - w / 2, y - h / 2, w * Math.max(0, Math.min(1, k)), h); }
   plate(g, p, T) {

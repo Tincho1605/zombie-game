@@ -16,11 +16,11 @@ export class Tutorial {
   }
   pon(cual) { this.cual = cual; this.L = ESCENAS[cual]; for (const b of this.m.querySelectorAll('nav button')) b.classList.toggle('on', b.dataset.k === cual); this.i = -1; this.ve(0); }
   ve(i) {
-    if (i < 0) return; if (i >= this.L.length) return this.cierra(); if (this.i >= 0) this.app.audio.play('click'); this.i = i; const [e, g, t] = this.L[i], v = this.v, ult = i === this.L.length - 1; v.poster = ruta(e, 'webp'); v.removeAttribute('src'); this.trae(e).then((u) => { if (this.i === i && this.L[i][0] === e && !this.off && u) { v.src = u; v.play()?.catch(() => {}); } });
+    if (i < 0) return; if (i >= this.L.length) return this.cierra(); if (this.i >= 0) this.app.audio.play('click'); this.i = i; const [e, g, t] = this.L[i]; this.app.audio.dice('i_' + e); const v = this.v, ult = i === this.L.length - 1; v.poster = ruta(e, 'webp'); v.removeAttribute('src'); this.trae(e).then((u) => { if (this.i === i && this.L[i][0] === e && !this.off && u) { v.src = u; v.play()?.catch(() => {}); } });
     $('.que', this.m).innerHTML = `<i>${g.startsWith('i:') ? svg(g.slice(2)) : gesto(g)}</i><b>${t}</b>`; $('.pie2 [data-a=sigue]', this.m).innerHTML = ult ? '¡A jugar!' : 'Siguiente ›'; $('.pie2 [data-a=atras]', this.m).style.visibility = i ? '' : 'hidden'; $('.puntos', this.m).innerHTML = this.L.map((_, j) => `<button data-i="${j}" class="${j === i ? 'on' : j < i ? 'ok' : ''}" aria-label="Paso ${j + 1}"></button>`).join('');
     if (!ult) this.trae(this.L[i + 1][0]);
   }
   /** Baja la escena entera antes de ponerla: así el bucle no depende de que el servidor sepa saltar dentro del archivo. */
   trae(e) { return ((this.pre ||= {})[e] ||= fetch(ruta(e, 'webm')).then((r) => (r.ok ? r.blob() : null)).then((b) => b && URL.createObjectURL(new Blob([b], { type: 'video/webm' }))).catch(() => null)); }
-  cierra() { if (this.off) return; this.off = true; removeEventListener('keydown', this.k, true); this.v.pause(); this.v.removeAttribute('src'); for (const p of Object.values(this.pre || {})) p.then((u) => u && URL.revokeObjectURL(u)); this.app.tutor = null; this.app.hud.screen(''); this.fin(); }
+  cierra() { if (this.off) return; this.off = true; this.app.audio.noDigas(); removeEventListener('keydown', this.k, true); this.v.pause(); this.v.removeAttribute('src'); for (const p of Object.values(this.pre || {})) p.then((u) => u && URL.revokeObjectURL(u)); this.app.tutor = null; this.app.hud.screen(''); this.fin(); }
 }

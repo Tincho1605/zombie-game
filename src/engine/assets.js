@@ -1,5 +1,5 @@
 // Carga de modelos (GLB horneados en Blender), atlas y personajes animados por vértice.
-import * as THREE from 'three'; import { surface } from './relief.js'; import { leeCaras, melena } from './caras.js';
+import { contactos } from './contacto.js'; import * as THREE from 'three'; import { surface } from './relief.js'; import { leeCaras, melena } from './caras.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 const GROUPS = ['apt_a', 'apt_b', 'house_a', 'house_b', 'walls', 'bunker', 'hospital', 'depot', 'radio', 'nest', 'light', 'heavy', 'air', 'armor', 'helo', 'defs', 'flora', 'market', 'cars', 'props', 'convoy', 'camp', 'army', 'mesas', 'field', 'fsnow', 'fjungle', 'fvalley', 'cliffs', 'ores', 'posts', 'industry', 'mining', 'aurora', 'rampart', 'torres1', 'torres2', 'torres3', 'urbano', 'tunel', 'ruinas', 'obras', 'zanjas'];
@@ -57,11 +57,24 @@ function tiende({ mat, tb }, J, clips, H) {
     for (let f = c.start; f <= fin; f++) { const k = y0 - y1 < 0.2 ? 1 : Math.min(1, Math.max(0, (y0 - alto(f, 0)) / (y0 - y1))), d = h * k * k * (3 - 2 * k); for (let b = 0; b < 16; b++) { const v = (f * 16 + b) * 12 + 7; mat[v] = Math.max(-32768, mat[v] - Math.round(d * 4096)); tb[v] = H(mat[v] / 4096); } }
   }
 }
+/** Quien habla por radio se lleva la mano izquierda al pulsador del chaleco: se calcula sobre la espera de cada uno, moviendo solo ese brazo. */
+function pulsador({ mat, tb }, m, H) {
+  const c = m.clips.find((q) => q.name === 'idle'); if (!c || !m.J[5]) return { mat, tb }; const F = m.frames, n = c.n, W = 192, M = new Int16Array((F + n) * W), T = new Uint16Array((F + n) * W); M.set(mat); T.set(tb); M.set(mat.subarray(c.start * W, (c.start + n) * W), F * W); T.set(tb.subarray(c.start * W, (c.start + n) * W), F * W);
+  const J4 = new THREE.Vector3(...m.J[4]), J5 = new THREE.Vector3(...m.J[5]), Jm = J5.clone().addScaledVector(J5.clone().sub(J4), 0.95), L1 = J5.distanceTo(J4), L2 = L1 * 0.95, A = new THREE.Matrix4(), B = new THREE.Matrix4(), C = new THREE.Matrix4(), q = new THREE.Quaternion(), Q = new THREE.Matrix4(), V = () => new THREE.Vector3(), e = L1 / 0.3;
+  const lee = (f, b, X) => { const o = (f * 16 + b) * 12, g = (i) => M[o + i] / 32767, t = (i) => M[o + i] / 4096; return X.set(g(0), g(1), g(2), t(3), g(4), g(5), g(6), t(7), g(8), g(9), g(10), t(11), 0, 0, 0, 1); }, pon = (f, b, X) => { const o = (f * 16 + b) * 12, E = X.elements; for (let r = 0; r < 3; r++) for (let k = 0; k < 4; k++) { const v = E[k * 4 + r]; M[o + r * 4 + k] = Math.max(-32768, Math.min(32767, Math.round(v * (k < 3 ? 32767 : 4096)))); T[o + r * 4 + k] = H(v); } };
+  /** Gira el hueso alrededor de `en` para que lo que apuntaba de `en` a `va` apunte a `ir`, y lo deja apoyado en `sitio`. */
+  const gira = (X, en, va, ir, sitio) => { q.setFromUnitVectors(va.clone().sub(en).normalize(), ir.clone().sub(sitio).normalize()); Q.makeTranslation(-en.x, -en.y, -en.z).premultiply(new THREE.Matrix4().makeRotationFromQuaternion(q)).premultiply(new THREE.Matrix4().makeTranslation(sitio.x, sitio.y, sitio.z)); return X.premultiply(Q); };
+  for (let f = F; f < F + n; f++) {
+    lee(f, 2, C); lee(f, 4, A); lee(f, 5, B); const S = J4.clone().applyMatrix4(A), E = J5.clone().applyMatrix4(A), D = Jm.clone().applyMatrix4(B), R = new THREE.Matrix4().extractRotation(C), meta = V().set(-0.075 * e, -0.10 * e, 0.17 * e).applyMatrix4(R).add(S), codo = V().set(0.38, -0.92, 0.05).applyMatrix4(R), u = meta.clone().sub(S), d = Math.min(L1 + L2 - 0.01, Math.max(0.06, u.length())); u.normalize(); codo.addScaledVector(u, -codo.dot(u)).normalize();
+    const cs = Math.max(-1, Math.min(1, (L1 * L1 + d * d - L2 * L2) / (2 * L1 * d))), E2 = S.clone().addScaledVector(u, L1 * cs).addScaledVector(codo, L1 * Math.sqrt(1 - cs * cs)); gira(A, S, E, E2, S); gira(B, J5.clone().applyMatrix4(B), D, meta, E2); pon(f, 4, A); pon(f, 5, B);
+  }
+  m.clips.push({ ...c, name: 'radio', start: F }); m.frames = F + n; return { mat: M, tb: T };
+}
 /** Personaje: malla en reposo, dos huesos por vértice y una textura con la matriz de cada hueso en cada fotograma. Una variante usa los movimientos de su tipo (`base`). */
 async function loadChar(name, base) {
   const buf = await bytes((await cast())[name]), dv = new DataView(buf), hl = dv.getUint32(0, true), m = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hl)));
-  const V = m.verts, F = m.frames, B = 16, H = THREE.DataUtils.toHalfFloat; let o = 4 + hl; const take = (T, n) => { const a = new T(buf.slice(o, o + n * T.BYTES_PER_ELEMENT)); o += n * T.BYTES_PER_ELEMENT; return a; };
-  const hu = base ? base : huesos(take(Uint8Array, F * 140), F, m.J, H, m.patas), { mat, tb } = hu; if (!base && name[0] !== 'z') tiende(hu, m.J, m.clips, H);
+  const V = m.verts, B = 16, F0 = m.frames, H = THREE.DataUtils.toHalfFloat; let o = 4 + hl; const take = (T, n) => { const a = new T(buf.slice(o, o + n * T.BYTES_PER_ELEMENT)); o += n * T.BYTES_PER_ELEMENT; return a; };
+  const hu = base ? base : huesos(take(Uint8Array, F0 * 140), F0, m.J, H, m.patas); if (!base && name[0] !== 'z') tiende(hu, m.J, m.clips, H); const { mat, tb } = !base && /^[sb]_/.test(name) ? pulsador(hu, m, H) : hu, F = base ? base.F : m.frames;
   const p = take(Int16Array, V * 3), idx = take(Uint16Array, m.tris * 3), nor = take(Int8Array, V * 3), col = take(Uint8Array, V * 4), bi = take(Uint8Array, V * 2), bw = take(Uint8Array, V);
   const bones = base?.bones || new THREE.DataTexture(tb, B * 3, F, THREE.RGBAFormat, THREE.HalfFloatType); bones.minFilter = bones.magFilter = THREE.NearestFilter; bones.generateMipmaps = false; if (!base) bones.needsUpdate = true;
   const pos = new Float32Array(V * 3), skin = new Float32Array(V * 3); for (let i = 0; i < V * 3; i++) pos[i] = p[i] / 8192; for (let i = 0; i < V; i++) { skin[i * 3] = bi[i * 2]; skin[i * 3 + 1] = bi[i * 2 + 1]; skin[i * 3 + 2] = bw[i] / 255; } { const h = (base || m).J[3][1]; melena(pos, skin, h, h / 1.53); }
@@ -69,7 +82,7 @@ async function loadChar(name, base) {
   const clips = {}; for (const c of m.clips) clips[c.name] = c;
   // versiones: el juego pide «walk» y hay «walk», «walk~2», «walk~3»…
   const alt = {}; for (const c of m.clips) (alt[c.name.split('~')[0]] ||= []).push(c.name);
-  return { ...de, V, F, idx, pos, nor, col, skin, bones, clips, alt, J: m.J, soft: m.soft, height: m.height, mat, zombie: name[0] === 'z', bicho: m.bicho, bando: name[0] };
+  return contactos({ ...de, V, F, idx, pos, nor, col, skin, bones, clips, alt, J: m.J, soft: m.soft, height: m.height, mat, zombie: name[0] === 'z', bicho: m.bicho, bando: name[0] });
 }
 
 export async function loadAll(onProgress, low = false) {

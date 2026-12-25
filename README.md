@@ -261,10 +261,12 @@ Lo que dejas de usar, lo olvida. Destruir un nido le borra parte de la memoria y
 - `tools/audio/synth.py`: sintetiza los efectos básicos. Requiere `numpy scipy lameenc`.
 - `tools/audio/importar.py`: recorta y trata las voces, efectos y música generados con ElevenLabs. Requiere `numpy scipy` y `ffmpeg`.
 - `tools/audio/armas.py`: hace los disparos con grabaciones reales de armas (varias tomas de cerca y de lejos por arma). Requiere `numpy scipy`, `ffmpeg` y [la biblioteca](https://opengameart.org/content/the-free-firearm-sound-library) descomprimida.
+- `tools/audio/{ambiente,efectos,pasos,iguala}.py`: fondos, efectos y pisadas a partir de las grabaciones de [`docs/SONIDOS.md`](docs/SONIDOS.md), y su volumen.
+- `tools/voces/`: voces de la tropa (`tropa.py`, `reparto.json`) y acabado común de todas (`acaba.py`).
 - `tools/fluidos/fogonazo.py`: simula los fogonazos y monta `assets/fx_boca.webp` y `src/engine/boca_table.js`. Requiere `numpy scipy numba pillow`.
 - `tools/video/sonido.cjs`: pasa a WAV la pista de una escena grabada con el motor de sonido del juego.
 - `assets/`: resultado de lo anterior, listo para el juego.
-- `src/engine/`: render, multitudes, efectos, suelo y sonido. `relief.js` añade relieve y brillo a los materiales; `synth.js` calcula al arrancar los rotores, los impactos, los rebotes, la tierra y el eco de cada sitio; `disparo.js` dibuja fogonazos, balas, impactos y casquillos.
+- `src/engine/`: render, multitudes, efectos, suelo y sonido. `relief.js` añade relieve y brillo a los materiales; `synth.js` calcula al arrancar los rebotes y el eco de cada sitio; `ambiente.js` lleva el fondo de cada zona; `contacto.js` mide cuándo toca cada movimiento y `tacto.js` lo hace sonar; `canal.js` es la radio; `aves.js`, las bandadas; `disparo.js` dibuja fogonazos, balas, impactos y casquillos.
 - `src/game/`: mapa, navegación, datos y simulación. `frontier.js` contiene exploración, reservas, convoyes y bandidos; `industry.js`, mineros, laboratorio, supervivientes, clima y cohete; `biomes.js`, los biomas; `derribo.js`, los edificios por piezas; `rastro.js`, las huellas; `desembarco.js` y `obras.js`, la llegada y la base; `campo.js`, trincheras y obstáculos; `logistica.js`, munición, combustible y fuego cruzado; `plaga.js`, lo que aprende la horda; `savegame.js`, el guardado; `night.js`, el día y la noche, las luces y los puestos de la muralla; `misil.js`, el misil balístico; `arsenal.js`, helicópteros, misiles, cañones, minas y aviones de apoyo; `gentio.js`, los vecinos infectados de la ciudad; `cuerpos.js`, que nadie se meta dentro de nadie; `gore.js`, heridas, desmembramiento y madrigueras; `ciudad.js`, la ciudad y las autopistas; `tactics.js`, el comportamiento de cada soldado; `mando.js`, el modo automático; `guerrilla.js` y `tunel.js`, los bandidos y el subsuelo; `historia.js`, el motor de misiones, y `misiones.js`, las campañas y el guion del prólogo.
 - `src/engine/caras.js`: los rostros de cerca, con su piel, su peinado, el parpadeo, la mirada y la boca al hablar.
 - `src/engine/cuerpos.js`: los cuerpos vestidos de cerca. Baja cada familia de ropa cuando hace falta y sustituye la malla ligera por la detallada en quien está junto a la cámara.
@@ -463,18 +465,32 @@ La sala de encuentro está en Render (plan gratuito) y se actualiza sola cuando 
 
 ## Audio
 
-Las voces (94 frases y la narración del prólogo), la música, los ambientes, las explosiones y los zombis están generados con [ElevenLabs](https://elevenlabs.io). Los sonidos de interfaz y los impactos pequeños son sintetizados. Se generaron con un plan gratuito de ElevenLabs: revisa sus condiciones de atribución y uso comercial antes de vender o monetizar el juego.
+Todo lo que se oye sale de grabaciones o de voces, no de pitidos:
 
-Las conversaciones por radio, los gritos y los personajes de las misiones y de Supervivencia son 596 frases en `assets/radio/`. Casi todas usan voces libres de [Piper](https://huggingface.co/rhasspy/piper-voices): *davefx* (CC0), *carlfm* (dominio público, lecturas de LibriVox), *ald* (Unlicense) y *sharvard* ([The Sharvard Corpus](https://datashare.ed.ac.uk/handle/10283/574), CC BY 3.0). Si vendes el juego, conserva esta atribución.
+- **Ambiente, pisadas, radio y efectos**: grabaciones reales CC0 o de dominio público. La lista, con autores y enlaces, está en [`docs/SONIDOS.md`](docs/SONIDOS.md). Los guiones de `tools/audio/` las recortan, mezclan e igualan: `ambiente.py` (fondos por zona y hora), `efectos.py`, `pasos.py` (pisadas) e `iguala.py` (volumen).
+- **Voces de Mando, Salas, Dávila, Ibarra, el narrador y las instrucciones, y la música**: generadas con [ElevenLabs](https://elevenlabs.io), con un plan gratuito. Ese plan solo permite usos no comerciales y pide citar a ElevenLabs. Antes de vender o monetizar el juego hace falta un plan de pago o cambiar esas voces.
+- **Voces de la tropa y del resto de personajes**: 504 frases hechas con [VoxCPM2](https://huggingface.co/openbmb/VoxCPM2) (Apache 2.0), un modelo libre que permite uso comercial. Son voces inventadas a partir de una descripción.
 
-Cada archivo se llama como su frase, así que para mejorar una voz basta con poner otra grabación con el mismo nombre. Para ver la lista y generar las que falten:
+Las conversaciones por radio, los gritos y los personajes de las misiones y de Supervivencia son 596 frases en `assets/radio/`. Los avisos sueltos están en `assets/sfx/v_*.mp3` y su texto, en `src/ui/avisos.js`. Las instrucciones habladas están en `assets/guia/`.
+
+Cada archivo se llama como su frase, así que para mejorar una voz basta con poner otra grabación con el mismo nombre. Para ver la lista:
 
 ```bash
 node tools/voces/lista.mjs > frases.json
 ```
 
+Para volver a generar las de la tropa y dejarlas listas para la radio:
+
 ```bash
-python tools/voces/libres.py frases.json carpeta_modelos
+python tools/voces/tropa.py voces voces
+```
+
+```bash
+python tools/voces/tropa.py frases voces salida
+```
+
+```bash
+python tools/voces/acaba.py radio assets/radio salida
 ```
 
 Los disparos salen de [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library), grabada por Ben Jaszczak, Brian Nelson, Kevin Heras y Matthew Nanney y cedida al dominio público (CC0). No hay grabaciones libres de la ametralladora de 12,7 mm, los cañones ni los rotativos: están hechos por capas con esas mismas tomas.
