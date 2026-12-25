@@ -8,15 +8,30 @@ export class Overlay {
   ring(x, z, r, col, w = 2, dash, a0 = 0, a1 = TAU, fill) { const c = this.c, [X, Y] = this.stage.screen(x, 0, z); c.beginPath(); c.ellipse(X, Y, r * this.k, r * this.k * SQ, 0, a0, a1); if (fill) { c.fillStyle = fill; c.fill(); } if (dash) c.setLineDash(dash); c.strokeStyle = col; c.lineWidth = w; c.stroke(); c.setLineDash([]); return [X, Y]; }
   /** Rectángulo sobre el terreno. */
   suelo(x, z, w, d, col, fill, dash) { const c = this.c, st = this.stage; c.beginPath(); [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([a, b], i) => { const p = st.screen(x + a * w / 2, 0, z + b * d / 2); if (i) c.lineTo(...p); else c.moveTo(...p); }); c.closePath(); if (fill) { c.fillStyle = fill; c.fill(); } if (dash) c.setLineDash(dash); c.strokeStyle = col; c.lineWidth = 2; c.stroke(); c.setLineDash([]); }
-  text(t, x, y, size = 13, col = '#fff', align = 'center', weight = 600) { const c = this.c; c.font = `${weight} ${size}px "Barlow Condensed",sans-serif`; c.textAlign = align; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.strokeStyle = 'rgba(10,8,6,.75)'; c.lineWidth = 3; c.strokeText(t, x, y); c.fillStyle = col; c.fillText(t, x, y); }
-  tag(t, x, y, col = '#fff', size = 13) { if (!t) return; const c = this.c; c.font = `600 ${size}px "Barlow Condensed",sans-serif`; const w = c.measureText(t).width + 14; c.fillStyle = INK; c.fillRect(x - w / 2, y - size * 0.8, w, size * 1.6); c.fillStyle = col; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(t, x, y + 1); }
+  text(t, x, y, size = 13, col = '#fff', align = 'center', weight = 600) { if (this.cola && String(t).length > 1) return this.apunta(0, String(t), x, y, size, col, align, weight); const c = this.c; c.font = `${weight} ${size}px "Barlow Condensed",sans-serif`; c.textAlign = align; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.strokeStyle = 'rgba(10,8,6,.75)'; c.lineWidth = 3; c.strokeText(t, x, y); c.fillStyle = col; c.fillText(t, x, y); }
+  tag(t, x, y, col = '#fff', size = 13) { if (!t) return; if (this.cola) return this.apunta(1, t, x, y, size, col, 'center', 600); const c = this.c; c.font = `600 ${size}px "Barlow Condensed",sans-serif`; const w = c.measureText(t).width + 14; c.fillStyle = INK; c.fillRect(x - w / 2, y - size * 0.8, w, size * 1.6); c.fillStyle = col; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(t, x, y + 1); }
+  /** Rótulos del mundo: se apuntan y al final se colocan todos juntos, para que ninguno pise a otro ni quede cortado por un panel. */
+  apunta(k, t, x, y, size, col, align, weight) {
+    if (!t || (size <= 12 && this.stage.zoom > 90)) return; const c = this.c; c.font = `${weight} ${size}px "Barlow Condensed",sans-serif`; const w = c.measureText(t).width + (k ? 14 : 4), x0 = align === 'left' ? x : align === 'right' ? x - w : x - w / 2, h = size * (k ? 1.6 : 1.15), q = { k, t, x, y, size, col, align, weight, a: c.globalAlpha }, B = this.cola.at(-1);
+    if (B && !this.urge === !B.p && Math.abs(B.x - x) < 3 && Math.abs(B.y - y) < 44) { B.L.push(q); B.x0 = Math.min(B.x0, x0); B.x1 = Math.max(B.x1, x0 + w); B.y0 = Math.min(B.y0, y - h / 2); B.y1 = Math.max(B.y1, y + h / 2); B.y = y; } else this.cola.push({ L: [q], x, y, x0, x1: x0 + w, y0: y - h / 2, y1: y + h / 2, p: this.urge ? 1 : 0, id: t.replace(/[\d.,]+/g, '#') });
+  }
+  /** Rectángulos de la interfaz, para no escribir debajo. */
+  paneles() { const t = performance.now(); if (t - (this.panT || 0) < 600) return this.pan; this.panT = t; this.pan = []; for (const e of document.querySelectorAll('#res,#wavebox,#goal,#convoy,#minimap,#cmd,#sel,#talk,#tact,#bar,#build>*,#lupa,#toasts,#charla,#hint,#banner,#factory,#rap>div,#vhud>div')) { const r = e.getBoundingClientRect(); if (r.width > 20 && r.height > 12 && r.width < innerWidth * 0.9 && r.height < innerHeight * 0.8 && getComputedStyle(e).visibility !== 'hidden' && getComputedStyle(e).opacity > 0.2) this.pan.push({ x0: r.left, x1: r.right, y0: r.top, y1: r.bottom }); } return this.pan; }
+  suelta(dt) {
+    const Q = this.cola, c = this.c, R = [...this.paneles(), ...this.plates], V = this.sitios ||= new Map(), W = innerWidth, N = {}; this.cola = null; Q.sort((a, b) => b.p - a.p); const libre = (B, d) => !R.some((r) => r.x0 < B.x1 + 2 && r.x1 > B.x0 - 2 && r.y0 < B.y1 + d + 1 && r.y1 > B.y0 + d - 1);
+    for (const B of Q) {
+      if (B.x1 < 0 || B.x0 > W) continue; const id = B.id + (N[B.id] = (N[B.id] || 0) + 1), v = V.get(id), h = (B.y1 - B.y0) / 2 + 9; let d = null; for (const e of [v?.d ?? 0, 0, -h, h, -2 * h, 2 * h, -3 * h, 3 * h, -4 * h]) if (libre(B, e)) { d = e; break; } if (d === null) { if (!B.p) { V.delete(id); continue; } d = 0; }
+      const s = v && Math.abs(v.y - d) < 90 ? v : { y: d }; s.d = d; s.y += (d - s.y) * Math.min(1, dt * 14); s.u = this.vez; V.set(id, s); R.push({ x0: B.x0, x1: B.x1, y0: B.y0 + d, y1: B.y1 + d }); for (const q of B.L) { c.globalAlpha = q.a; if (q.k) this.tag(q.t, q.x, q.y + s.y, q.col, q.size); else this.text(q.t, q.x, q.y + s.y, q.size, q.col, q.align, q.weight); } c.globalAlpha = 1;
+    }
+    this.vez = (this.vez || 0) + 1; if (this.vez % 120 === 0) for (const [k, s] of V) if (s.u < this.vez - 90) V.delete(k);
+  }
   icon(n, x, y, s, col) { const c = this.c; c.save(); c.translate(x - s / 2, y - s / 2); c.scale(s / 24, s / 24); c.fillStyle = col; c.fill(path(n), 'evenodd'); c.restore(); }
-  float(x, z, t, col = '#ffd27a') { if (this.floats.length < 40) this.floats.push({ x, z, t: 0, s: t, col }); }
+  float(x, z, t, col = '#ffd27a') { const m = /^\+(\d+)$/.exec(t); if (m) for (const f of this.floats) if (f.t < 0.5 && f.col === col && Math.hypot(f.x - x, f.z - z) < 6 && /^\+\d+$/.test(f.s)) { f.s = '+' + (+f.s + +m[1]); return; } if (this.floats.length < 40) this.floats.push({ x, z, t: 0, s: t, col }); }
   arrow(x, z, t, label = '', col) { const o = this.arrows.find((a) => Math.hypot(a.x - x, a.z - z) < 14); if (o) { o.t = Math.max(o.t, t); o.label ||= label; return; } if (this.arrows.length > 4) this.arrows.shift(); this.arrows.push({ x, z, t, label, col }); }
   say(m, t) { if (this.mute) return; this.says = (this.says || []).filter((q) => q.m !== m); if (this.says.length < 7) this.says.push({ m, t, k: 0 }); }
   ping(x, z, kind) { this.pings.push({ x, z, t: 0, kind }); }
   draw(g, ctl, dt, hint) {
-    const c = this.c, st = this.stage; c.setTransform(this.d, 0, 0, this.d, 0, 0); c.clearRect(0, 0, st.w, st.h); if (!g || this.hide) return; const T = performance.now() / 1000; if (g.vida) { window.app.vctl.dibuja(this, g); return this.avisos(g, dt, hint, T); }
+    const c = this.c, st = this.stage; c.setTransform(this.d, 0, 0, this.d, 0, 0); c.clearRect(0, 0, st.w, st.h); if (!g || this.hide) return; const T = performance.now() / 1000; this.cola = []; this.urge = false; if (g.vida) { this.plates.length = 0; window.app.vctl.dibuja(this, g); this.suelta(dt); return this.avisos(g, dt, hint, T); }
     // sectores
     for (const s of g.sectors) {
       if (!st.onScreen(s.x, s.z, 1.35) || !g.explored(s.x, s.z)) continue; const col = s.own ? GR : s.contested ? OR : 'rgba(255,255,255,.55)', [X, Y] = this.ring(s.x, s.z, s.r, s.own ? 'rgba(143,209,74,.6)' : 'rgba(255,255,255,.42)', 2, [10, 8]);
@@ -47,7 +62,7 @@ export class Overlay {
       if (s.path.length) { c.beginPath(); c.moveTo(...st.screen(s.x, 0, s.z)); for (const p of s.path) c.lineTo(...st.screen(p.x, 0, p.z)); c.strokeStyle = 'rgba(255,154,46,.75)'; c.lineWidth = 2; c.setLineDash([7, 7]); c.lineDashOffset = -T * 24; c.stroke(); c.setLineDash([]); c.lineDashOffset = 0; const e = s.path.at(-1); this.ring(e.x, e.z, 1.3, OR, 2.5); }
       if (sel.length < 4 && !s.d.arty) this.ring(s.x, s.z, g.range(s), 'rgba(120,200,255,.5)', 1.5, [4, 8]);
     }
-    const a = ctl.aim(g);
+    const a = ctl.aim(g); this.urge = true;
     if (a?.plan) {
       for (const q of a.plan) { const C = Math.cos(q.ry), S = -Math.sin(q.ry), w = a.w / 2 - 0.06, h = a.d / 2; c.beginPath(); [[-w, -h], [w, -h], [w, h], [-w, h]].forEach(([u, v], i) => { const P = st.screen(q.x + C * u + S * v, 0, q.z + S * u - C * v); if (i) c.lineTo(...P); else c.moveTo(...P); }); c.closePath(); c.fillStyle = q.ok ? 'rgba(143,209,74,.38)' : 'rgba(255,75,50,.35)'; c.fill(); c.strokeStyle = q.ok ? GR : RE; c.lineWidth = 1.3; c.stroke(); }
       if (a.id === 'nido') { const q = a.plan[0], R = 26; c.beginPath(); c.moveTo(...st.screen(q.x, 0, q.z)); for (let k = -10; k <= 10; k++) { const t = q.ry + k / 10 * 1.15; c.lineTo(...st.screen(q.x + Math.sin(t) * R, 0, q.z + Math.cos(t) * R)); } c.closePath(); c.fillStyle = 'rgba(255,214,102,.13)'; c.fill(); c.strokeStyle = 'rgba(255,214,102,.7)'; c.setLineDash([6, 5]); c.stroke(); c.setLineDash([]); }
@@ -56,7 +71,7 @@ export class Overlay {
       if (a.unit) { const u = a.unit; this.ring(u.x, u.z, u.d.min, 'rgba(255,75,50,.75)', 2, [9, 7]); if (u.d.range < 300) this.ring(u.x, u.z, u.d.range, 'rgba(120,200,255,.75)', 2, [9, 7]); }
       if (a.x !== undefined) { const col = a.ok ? OR : RE, r = a.r; if (a.unit) { c.beginPath(); c.moveTo(...st.screen(a.unit.x, 3, a.unit.z)); c.lineTo(...st.screen(a.x, 0, a.z)); c.strokeStyle = a.ok ? 'rgba(255,154,46,.6)' : 'rgba(255,75,50,.6)'; c.lineWidth = 1.5; c.setLineDash([10, 8]); c.stroke(); c.setLineDash([]); } const [X, Y] = this.ring(a.x, a.z, r, col, 2.5, null, 0, TAU, a.ok ? 'rgba(255,154,46,.14)' : 'rgba(255,60,30,.12)'); this.ring(a.x, a.z, r * 0.55, col, 1, [4, 6]); c.strokeStyle = col; c.lineWidth = 2; for (const [p, q] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { c.beginPath(); c.moveTo(X + p * 7, Y + q * 7); c.lineTo(X + p * 16, Y + q * 16); c.stroke(); } this.tag(a.label, X, Y + r * this.k * SQ + 18, a.ok ? '#fff' : '#ff9d8c', 15); if (a.ok && a.count) { const y = Y - r * this.k * SQ - 14; if (g.rap) { this.icon('skull', X - 13, y, 22, '#ffd27a'); this.text(a.count, X + 13, y + 1, 24, '#ffd27a', 'center', 700); } else this.text(`${a.count} enemigos`, X, y, 15, '#ffd27a'); } }
     }
-    this.pings = this.pings.filter((p) => { p.t += dt; const k = p.t / 0.6, col = p.kind === 'attack' ? RE : OR; this.ring(p.x, p.z, 3.2 - 2 * k, col, 3 * (1 - k) + 1); return k < 1; });
+    this.urge = false; this.pings = this.pings.filter((p) => { p.t += dt; const k = p.t / 0.6, col = p.kind === 'attack' ? RE : OR; this.ring(p.x, p.z, 3.2 - 2 * k, col, 3 * (1 - k) + 1); return k < 1; });
     // placas
     this.plates.length = 0; const E = g.rap ? 1.4 : 1, L = (g.rap ? g.squads.filter((s) => !s.d.arty) : g.squads).map((s) => { const y = s.garrison ? s.garrison.h + 3 : s.d.air ? s.alt + 7 : s.veh ? 5 : 3.4; const [X, Y] = st.screen(s.x, y, s.z); return { s, X, Y }; }).filter((p) => p.X > -60 && p.X < st.w + 60 && p.Y > -30 && p.Y < st.h + 30).sort((p, q) => p.Y - q.Y);
     for (let i = 0; i < L.length; i++) for (let j = 0; j < i; j++) if (Math.abs(L[i].X - L[j].X) < 62 * E && Math.abs(L[i].Y - L[j].Y) < 25 * E) L[i].Y = L[j].Y + 25 * E;
@@ -83,13 +98,13 @@ export class Overlay {
     if (st.onScreen(g.hq.x, g.hq.z, 1.2)) { const [X, Y] = st.screen(g.hq.x, 8, g.hq.z); this.bar(X, Y, 120, 8, g.hq.hp / g.hq.maxHp, g.hq.hp < g.hq.maxHp * 0.4 ? RE : GR); if (!g.rap) this.text(g.tiene('puesto') ? `BASE · NIVEL ${g.hq.level + 1}` : 'MANDO PROVISIONAL', X, Y - 14, 14); }
     for (const q of g.crates) if (st.onScreen(q.x, q.z) && g.explored(q.x, q.z)) { const [X, Y] = st.screen(q.x, 2.6 + Math.sin(T * 3 + q.x) * 0.2, q.z); this.icon('supply', X, Y, 16, '#ffd27a'); }
     for (const q of g.zeds) if ((q.d.heavy || q.d.scream) && q.hp < q.max && !q.dead && st.onScreen(q.x, q.z)) { const [X, Y] = st.screen(q.x, q.d.heavy ? 5.4 : 3.4, q.z); this.bar(X, Y, q.d.heavy ? 46 : 30, 5, q.hp / q.max, RE); }
-    this.avisos(g, dt, hint, T);
+    this.suelta(dt); this.avisos(g, dt, hint, T);
     if (ctl.box) { const b = ctl.box; c.fillStyle = 'rgba(255,154,46,.12)'; c.strokeStyle = OR; c.lineWidth = 1.5; c.fillRect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0); c.strokeRect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0); }
   }
   /** Textos que suben, frases y flechas de borde: sirven para todos los modos. */
   avisos(g, dt, hint, T) {
     const c = this.c, st = this.stage;
-    this.floats = this.floats.filter((f) => { f.t += dt; const [X, Y] = st.screen(f.x, 2 + f.t * 3, f.z); c.globalAlpha = Math.max(0, 1 - f.t / 1.4); this.text(f.s, X, Y, 19, f.col, 'center', 700); c.globalAlpha = 1; return f.t < 1.4; });
+    const puestos = []; this.floats = this.floats.filter((f) => { f.t += dt; const [X, Y] = st.screen(f.x, 2 + f.t * 3, f.z); c.globalAlpha = Math.max(0, 1 - f.t / 1.4); if (X > -80 && X < innerWidth + 80 && Y > -20) { let y = Y; for (const q of puestos) if (Math.abs(q[0] - X) < 74 && Math.abs(q[1] - y) < 20) y = q[1] - 21; puestos.push([X, y]); this.text(f.s, X, y, 19, f.col, 'center', 700); } c.globalAlpha = 1; return f.t < 1.4; });
     // flechas de borde
     this.arrows = this.arrows.filter((q) => { q.t -= dt; this.edge(q.x, q.z, q.col || RE, q.label, T); return q.t > 0; }); if (hint) { if (st.onScreen(hint.x, hint.z, 0.85)) { const [X, Y] = st.screen(hint.x, 0, hint.z), b = Math.abs(Math.sin(T * 4)) * 14; c.fillStyle = OR; c.beginPath(); c.moveTo(X, Y - 14 - b); c.lineTo(X - 15, Y - 40 - b); c.lineTo(X + 15, Y - 40 - b); c.fill(); this.ring(hint.x, hint.z, 3 + (T % 1) * 3, `rgba(255,154,46,${1 - T % 1})`, 3); } else this.edge(hint.x, hint.z, OR, '', T); }
   }

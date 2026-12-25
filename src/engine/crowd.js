@@ -53,13 +53,13 @@ const SURF = {
  * Malla de lejos: junta los vértices del mismo hueso que caen en la misma casilla y tira los triángulos que se quedan planos. Usa los vértices que ya hay,
  * así que solo hace falta otro índice: unas diez veces menos triángulos para un cuerpo que mide treinta píxeles.
  */
-function basta(c) {
-  if (c.idxL) return c.idxL; const M = new Map(), rep = new Uint16Array(c.V), n = c.zombie ? c.soft * 3 : c.idx.length, K = 1 / 0.085; for (let q = 0; q < n; q++) { const i = c.idx[q]; if (rep[i]) continue; const k = `${c.skin[i * 3]}|${Math.round(c.pos[i * 3] * K)}|${Math.round(c.pos[i * 3 + 1] * K * 0.72)}|${Math.round(c.pos[i * 3 + 2] * K)}`; let v = M.get(k); if (v === undefined) M.set(k, v = i + 1); rep[i] = v; }
-  const L = [], ya = new Set(); for (let q = 0; q < n; q += 3) { const [a, b, d] = [rep[c.idx[q]] - 1, rep[c.idx[q + 1]] - 1, rep[c.idx[q + 2]] - 1]; if (a === b || b === d || a === d) continue; const k = [a, b, d].sort((x, y) => x - y).join(); if (ya.has(k)) continue; ya.add(k); L.push(a, b, d); } return (c.idxL = new Uint16Array(L));
+function basta(c, casilla = 0.085, k0 = 'idxL') {
+  if (c[k0]) return c[k0]; const M = new Map(), rep = new Uint16Array(c.V), n = c.zombie ? c.soft * 3 : c.idx.length, K = 1 / casilla; for (let q = 0; q < n; q++) { const i = c.idx[q]; if (rep[i]) continue; const k = `${c.skin[i * 3]}|${Math.round(c.pos[i * 3] * K)}|${Math.round(c.pos[i * 3 + 1] * K * 0.72)}|${Math.round(c.pos[i * 3 + 2] * K)}`; let v = M.get(k); if (v === undefined) M.set(k, v = i + 1); rep[i] = v; }
+  const L = [], ya = new Set(); for (let q = 0; q < n; q += 3) { const [a, b, d] = [rep[c.idx[q]] - 1, rep[c.idx[q + 1]] - 1, rep[c.idx[q + 2]] - 1]; if (a === b || b === d || a === d) continue; const k = [a, b, d].sort((x, y) => x - y).join(); if (ya.has(k)) continue; ya.add(k); L.push(a, b, d); } return (c[k0] = new Uint16Array(L));
 }
 /** Desde dónde se mira: decide quién se dibuja entero y quién con la malla de lejos. */
 export const VISTA = { per: false, x: 0, y: 0, z: 0, dx: 0, dz: 0, d2: 0, lejos: false,
-  pon(st) { this.per = !!st.per; if (st.per) { const p = st.pc.position, e = st.pc.matrixWorld.elements, h = Math.hypot(e[8], e[10]) || 1; this.x = p.x; this.y = p.y; this.z = p.z; this.alto = Math.abs(e[9]) > 0.8; this.dx = -e[8] / h; this.dz = -e[10] / h; this.d2 = (st.q === 'low' ? 22 : st.q === 'mid' ? 32 : 44) ** 2; } else this.lejos = st.zoom > (st.q === 'low' ? 30 : 52); } };
+  pon(st) { this.per = !!st.per; if (st.per) { const p = st.pc.position, e = st.pc.matrixWorld.elements, h = Math.hypot(e[8], e[10]) || 1; this.x = p.x; this.y = p.y; this.z = p.z; this.alto = Math.abs(e[9]) > 0.8; this.dx = -e[8] / h; this.dz = -e[10] / h; this.d2 = (st.q === 'low' ? 22 : st.q === 'mid' ? 32 : 44) ** 2; } else { this.lejos = st.zoom > (st.q === 'low' ? 30 : 52); } this.mini = !st.per && st.zoom > (st.q === 'high' ? 92 : 74); } };
 export class CrowdType {
   constructor(scene, name, max, pocos) {
     const c = this.c = A.char[name]; this.max = max; this.n = 0; if (!pocos) { this.L = new CrowdType(scene, name, /^z_(man|woman)$/.test(name) ? max * 5 : max, true); }
@@ -81,7 +81,7 @@ export class CrowdType {
   }
   /** De lejos basta la malla principal, sin dedos, dientes ni jirones. */
   lod(far) { this.g.setDrawRange(0, far && this.c.zombie ? this.c.soft * 3 : Infinity); }
-  begin() { this.n = 0; if (this.L) this.L.n = 0; }
+  begin() { this.n = 0; if (this.L) { const l = this.L; l.n = 0; if (l.mini !== VISTA.mini) { l.mini = VISTA.mini; l.iL ||= l.g.index; l.iM ||= new THREE.BufferAttribute(basta(this.c, 0.16, 'idxM'), 1); l.g.setIndex(l.mini ? l.iM : l.iL); } } }
   push(x, y, z, yaw, an, scale, r, g, b, flash, mask = 0, seed = 0, gib = 0, spin = 0) {
     if (this.L) { const V = VISTA; if (V.per) { const ax = x - V.x, az = z - V.z, d = ax * ax + az * az; if (d > 180 && !V.alto && ax * V.dx + az * V.dz < -9) return; if (d + (y - V.y) ** 2 > V.d2) return this.L.push(x, y, z, yaw, an, scale, r, g, b, flash, mask, seed, gib, spin); } else if (V.lejos) return this.L.push(x, y, z, yaw, an, scale, r, g, b, flash, mask, seed, gib, spin); }
     if (this.n >= this.max) return; const i = this.n++ * 4, P = this.p.array, Q = this.a.array, T = this.t.array, E = this.e.array, B = this.b.array, D = this.d.array, V = this.v.array;

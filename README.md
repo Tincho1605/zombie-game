@@ -25,9 +25,20 @@ npm start
 - **Supervivencia**: una persona, una casa y una historia propia por capítulos. En solitario o en cooperativo.
 - **Horda**: todo un ejército, tu base y el proyecto Aurora. En solitario o en cooperativo.
 
+En cualquiera de ellos, **F2** abre el modo película, que también está en el menú.
+
 Cada modo guarda su partida por separado, y las de cooperativo aparte de las tuyas. De Partida rápida solo se guarda el nivel.
 
 La primera vez sale un tutorial de imágenes: seis escenas del propio juego en bucle, con el gesto del ratón y dos o tres palabras. Supervivencia tiene cuatro más al estrenarla. Se salta cuando quieras y se repasa desde **Cómo se juega**, en el menú. Dentro de la partida, una flecha señala dónde pulsar.
+
+## Modo película
+
+Sirve para rodar escenas con el propio juego. Desde el menú se elige un plató (Zona Cero, Ciudad tomada, Noche en la base, Asalto, Frente del hielo, La selva o La huida); con **F2** se rueda la partida que tengas en marcha.
+
+- **Planos**: veinte, repartidos en cinco grupos. En primera persona, el casco del soldado enseña balas, pulso, compañeros, brújula y minimapa; bandidos, supervivientes e infectados tienen su propia mirada.
+- **Automático**: un director busca lo más interesante, corta entre planos según el estilo (guerra, terror, documental o épica) y procura no repetir. En cuanto eliges un plano o un protagonista, se aparta.
+- **Una película entera**: se eligen título, estilo y duración, y se rueda sola.
+- **Montaje**: las tomas se ordenan, se recortan y llevan títulos, transiciones y música. El resultado se guarda como vídeo. Las tomas quedan en tu ordenador.
 
 ## Supervivencia
 
@@ -186,7 +197,9 @@ Lo que dejas de usar, lo olvida. Destruir un nido le borra parte de la memoria y
 | Seleccionar | Clic o recuadro; doble clic, todas las del mismo tipo |
 | Mover, atacar nido o campamento, guarnecer edificio | Clic derecho |
 | Disparar artillería | Seleccionarla y clic |
-| Cámara | WASD, flechas, borde de la pantalla, botón central, rueda |
+| Cámara | WASD, flechas, borde de la pantalla, botón central |
+| Zoom | Rueda, o los botones + y −: de la cara de un soldado a la ciudad entera |
+| Modo película | F2 |
 | Reclutar, poner una defensa o pedir un avión | 1 – 9; Tab cambia de pestaña: infantería, vehículos, aire y defensas |
 | Embarcar en un Black Hawk | Seleccionar infantería y clic derecho sobre él, o seleccionar el helicóptero y pulsar G |
 | Desembarcar | Clic derecho en el destino, o G para bajar a la tropa donde esté |
@@ -223,6 +236,18 @@ Lo que dejas de usar, lo olvida. Destruir un nido le borra parte de la memoria y
 | Inventario, fabricar, salud | I o Tab, B, O |
 | Mapa | M |
 
+### Modo película
+
+| Acción | Control |
+|---|---|
+| Otro plano, otro protagonista | Espacio, flechas izquierda y derecha |
+| Elegir plano, cambiar de grupo | 1 – 9, G |
+| Director automático | X |
+| Grabar y parar | R |
+| Velocidad, color, barras, visor | V, C, B, U |
+| Vuelo libre | WASD, Q y E baja y sube, Mayús corre |
+| Esconder la mesa, salir | H, Escape o F2 |
+
 ## Estructura
 
 - `tools/blender/`: genera modelos, atlas, mallas de los personajes, cráteres y suelo. Requiere `pip install bpy numpy pillow`.
@@ -237,12 +262,13 @@ Lo que dejas de usar, lo olvida. Destruir un nido le borra parte de la memoria y
 - `tools/video/sonido.cjs`: pasa a WAV la pista de una escena grabada con el motor de sonido del juego.
 - `assets/`: resultado de lo anterior, listo para el juego.
 - `src/engine/`: render, multitudes, efectos, suelo y sonido. `relief.js` añade relieve y brillo a los materiales; `synth.js` calcula al arrancar los rotores, los impactos, los rebotes, la tierra y el eco de cada sitio; `disparo.js` dibuja fogonazos, balas, impactos y casquillos.
-- `src/game/`: mapa, navegación, datos y simulación. `frontier.js` contiene exploración, reservas, convoyes y bandidos; `industry.js`, mineros, laboratorio, supervivientes, clima y cohete; `biomes.js`, los biomas; `derribo.js`, los edificios por piezas; `rastro.js`, las huellas; `desembarco.js` y `obras.js`, la llegada y la base; `campo.js`, trincheras y obstáculos; `logistica.js`, munición, combustible y fuego cruzado; `plaga.js`, lo que aprende la horda; `savegame.js`, el guardado; `night.js`, el día y la noche, las luces y los puestos de la muralla; `misil.js`, el misil balístico; `arsenal.js`, helicópteros, misiles, cañones, minas y aviones de apoyo; `gore.js`, heridas, desmembramiento y madrigueras; `ciudad.js`, la ciudad y las autopistas; `tactics.js`, el comportamiento de cada soldado; `mando.js`, el modo automático; `guerrilla.js` y `tunel.js`, los bandidos y el subsuelo; `historia.js`, el motor de misiones, y `misiones.js`, las campañas y el guion del prólogo.
+- `src/game/`: mapa, navegación, datos y simulación. `frontier.js` contiene exploración, reservas, convoyes y bandidos; `industry.js`, mineros, laboratorio, supervivientes, clima y cohete; `biomes.js`, los biomas; `derribo.js`, los edificios por piezas; `rastro.js`, las huellas; `desembarco.js` y `obras.js`, la llegada y la base; `campo.js`, trincheras y obstáculos; `logistica.js`, munición, combustible y fuego cruzado; `plaga.js`, lo que aprende la horda; `savegame.js`, el guardado; `night.js`, el día y la noche, las luces y los puestos de la muralla; `misil.js`, el misil balístico; `arsenal.js`, helicópteros, misiles, cañones, minas y aviones de apoyo; `gentio.js`, los vecinos infectados de la ciudad; `cuerpos.js`, que nadie se meta dentro de nadie; `gore.js`, heridas, desmembramiento y madrigueras; `ciudad.js`, la ciudad y las autopistas; `tactics.js`, el comportamiento de cada soldado; `mando.js`, el modo automático; `guerrilla.js` y `tunel.js`, los bandidos y el subsuelo; `historia.js`, el motor de misiones, y `misiones.js`, las campañas y el guion del prólogo.
 - `src/engine/mueve.js`: cómo se dibuja cada cuerpo en marcha: paso, fundidos, inclinaciones e impactos.
 - `src/net/`: el cooperativo. `red.js`, los turnos y la sala; `canal.js`, la conexión; `orden.js`, las órdenes de cada jugador; `huella.js`, la comprobación de que todos simulan lo mismo.
 - `servidor/sala.cjs`: la sala de encuentro. Solo reúne a los jugadores y pasa mensajes; no guarda nada.
 - `desktop/`: la aplicación de escritorio. `.github/workflows/instaladores.yml` la compila para Windows, Mac y Linux.
-- `src/ui/`: interfaz, controles y tutorial. `menu.js`, los menús y las campañas; `escuadra.js`, el panel de la selección, el mando y el tiempo; `prologo.js`, el prólogo.
+- `src/ui/`: interfaz, controles y tutorial. `menu.js`, los menús y las campañas; `escuadra.js`, el panel de la selección, el mando y el tiempo; `prologo.js`, el prólogo; `charlas.js` y `radio.js`, las conversaciones por radio.
+- `src/ui/peli/`: el modo película. `cine.js`, el director y la mesa; `planos.js`, las cámaras; `casco.js`, los visores; `escenas.js`, los platós; `rodaje.js`, la grabación; `montaje.js`, el montaje.
 - `docs/DISENO.md`: decisiones de diseño y fuentes.
 
 ## Pruebas
@@ -371,6 +397,22 @@ node tests/coop.cjs horda
 
 ```bash
 node tests/sala.cjs wss://horda-cero-sala.onrender.com
+```
+
+```bash
+node tests/solapes.cjs guerra
+```
+
+`solapes.cjs` recorre las pantallas en tres tamaños buscando textos que se pisen, se corten o se salgan. Los casos son `menu`, `guerra`, `rapida`, `vida`, `historia` y `peli`; con `FOTO=carpeta` guarda capturas.
+
+```bash
+node tests/cuerpos.cjs batalla
+```
+
+`cuerpos.cjs` mide quién se mete dentro de quién en una marcha, una batalla o la ciudad (`marcha`, `batalla`, `ciudad`).
+
+```bash
+node tests/peli.cjs
 ```
 
 `sala.cjs` comprueba que la sala de encuentro crea una partida y pasa mensajes. Sin dirección, prueba una en tu equipo. GitHub la ejecuta contra la sala pública cada vez que compila los instaladores.

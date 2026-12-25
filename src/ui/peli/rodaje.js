@@ -26,7 +26,7 @@ export class Rodaje {
   constructor(app, casco) { this.app = app; this.casco = casco; this.on = false; this.t = 0; }
   async cuenta() { return (await almacen.todas()).length; }
   empieza(o = {}) {
-    if (this.on) return false; const gl = this.app.stage.r.domElement, k = Math.min(1, 1920 / gl.width, 1080 / gl.height), cv = this.cv = document.createElement('canvas'); cv.width = Math.round(gl.width * k / 2) * 2; cv.height = Math.round(gl.height * k / 2) * 2; this.x = cv.getContext('2d', { alpha: false }); this.app.audio.unlock(); this.r = graba(cv, this.app.audio.master || null); if (!this.r) return false; this.o = o; this.on = true; this.t = 0; this.t0 = performance.now(); this.cortes = []; this.minis = []; this.sig = 0.6; this.mini = null; this.cuadro(); return true;
+    if (this.on) return false; this.app.stage.render(); const gl = this.app.stage.r.domElement, k = Math.min(1, 1920 / gl.width, 1080 / gl.height), cv = this.cv = document.createElement('canvas'); cv.width = Math.round(gl.width * k / 2) * 2; cv.height = Math.round(gl.height * k / 2) * 2; this.x = cv.getContext('2d', { alpha: false }); this.app.audio.unlock(); this.r = graba(cv, this.app.audio.master || null); if (!this.r) return false; this.o = o; this.on = true; this.t = 0; this.t0 = performance.now(); this.cortes = []; this.minis = []; this.sig = 0.6; this.mini = null; this.cuadro(); return true;
   }
   /** Apunta dónde empieza cada plano, para poder partir la toma por ahí al montar. */
   plano(n) { if (this.on && this.t > 0.3) { this.cortes.push([+this.t.toFixed(2), n]); this.sig = this.t + 0.7; } }

@@ -244,6 +244,24 @@ Seis escenas de cinco segundos, grabadas del propio juego con ratón y clics de 
 
 Dentro de la partida, cada paso de la guía (`src/ui/guia.js`) es un dibujo, dos a cuatro palabras y una flecha sobre el sitio o el botón exacto. Se cumple jugando, no pulsando «siguiente».
 
+## Modo película
+
+La cámara del juego es ortográfica; la de cine es una de perspectiva aparte (`src/engine/libre.js`) que comparte escena. Cada plano es una función que, con un protagonista y un tiempo, dice dónde está la cámara, a dónde mira y con qué objetivo. El director mira lo que ocurre (disparos, choques, explosiones, huidas), elige protagonista y plano, comprueba que nada tape la vista y corta.
+
+El visor del casco solo enseña datos que la partida tiene: munición real del cargador, pulso según el peligro y las heridas, compañeros de la escuadra.
+
+## Conversaciones por radio
+
+Quien habla y de qué depende de lo que pasa: una charla empieza por un hecho (una baja, un nido, la noche, un silencio largo) y las réplicas las dan unidades que existen en ese momento. Lo urgente interrumpe. En calma hay una cada 16 a 50 segundos, para que acompañe sin agobiar. El sonido pasa por un altavoz de walkie calculado: banda estrecha, saturación, siseo y cortes si la señal es mala.
+
+## Vecinos infectados
+
+La ciudad tiene más de diez mil vecinos, muchos más de los que se pueden simular. Cada uno es una fórmula: su sitio en un momento dado sale de su número y del reloj, así que solo cuesta dibujarlo. Cuando alguien se acerca o hace ruido se convierten en infectados de verdad, y si los pierden de vista vuelven a su ronda. De lejos se dibujan con mallas mucho más ligeras.
+
+## Cuerpos que ocupan sitio
+
+Cada vehículo tiene un casco (medio ancho, cola y morro). Dos cascos que se tocan se separan; el que llega frena y se abre a su derecha. La tropa sale por el costado más cercano. Antes de esto, en una marcha con doce unidades el 18 % de los soldados estaba dentro de un vehículo y el 30 % de los vehículos, encajado con otro; ahora, en torno al 1 % y ninguno.
+
 ## Cuatro modos
 
 Partida rápida, Historia, Supervivencia y Horda comparten mundo, motor e infectados, pero no reglas ni partida guardada. Partida rápida es de diez minutos y sin lectura; Horda es de ejército y base; Supervivencia es de una persona, con necesidades, ruido e interiores; Historia lleva guion. Separarlos en el menú evita que quien quiere una cosa tenga que aprender las otras.

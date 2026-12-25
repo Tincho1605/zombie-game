@@ -52,10 +52,22 @@ class Body:
             self.cap('fa'+s, e, h, .046*k*armk*H, .032*k*armk*H, skin)
             if sleeve > .1: self.cap('fa'+s, e, m, .053*k*armk*H, .045*k*armk*H, shirt, cloth=1)
             self.cap('fa'+s, h, h+(h-e).normalized()*.09*H, .042*k*armk*H, .028*k*armk*H, skin)
-            self.cap('th'+s, J['th'+s], J['sh'+s], .092*k*H, .064*k*H, pants, cloth=2); a = J['sh'+s]; f = J['ft'+s]
-            self.cap('sh'+s, a, f, .06*k*H, .04*k*H, skin if shorts else pants, cloth=0 if shorts else 2)
-            self.cap('ft'+s, f+Vector((0, .03, -.035)), f+Vector((0, -.15*H, -.045)), .05*H, .038*H, boots)
+            a = J['sh'+s]; f = J['ft'+s]; piel = shorts or boots == skin; self.cap('th'+s, J['th'+s], a, .092*k*H, (.064 if shorts else .071)*k*H, pants, cloth=2)
+            self.cap('sh'+s, a, f+Vector((0, 0, 0 if shorts else .07*H)), (.06 if shorts else .068)*k*H, (.04 if shorts else .058)*k*H, skin if shorts else pants, cloth=0 if shorts else 2)
+            self.sph('sh'+s, a, (.049 if shorts else .066)*k*H, skin if shorts else pants, cloth=0 if shorts else 2, hard=True); self.sph('fa'+s, e, (.046 if sleeve <= .1 else .050)*k*armk*H, skin if sleeve <= .1 else shirt, cloth=0 if sleeve <= .1 else 1, hard=True)
+            self.cap('ft'+s, f+Vector((0, .03, -.032)), f+Vector((0, -.15*H, -.045)), .053*H, .041*H, boots)
+            if not piel: self.cap('sh'+s, f+Vector((0, .008, .13*H)), f+Vector((0, .008, .0)), .057*H*max(1, k*.96), .053*H, boots); self.box('ft'+s, f+Vector((0, -.052*H, -.076)), (.076*H, .225*H, .022), '#17130f', bevel=.008)
 
+def dobla(w, p, J):
+    """Reparte el peso entre los dos huesos de una articulación según la distancia a ella, para que al doblarse no se rompa la ropa."""
+    H = J['head'].z/1.53
+    for s in ('L', 'R'):
+        for a, b, fin, r in (('th'+s, 'sh'+s, 'ft'+s, .085), ('ua'+s, 'fa'+s, 'ha'+s, .065), ('sh'+s, 'ft'+s, None, .035)):
+            i, j = BONES.index(a), BONES.index(b); t = w[i]+w[j]
+            if t < .75: continue
+            d = (J[b]-J[a]).normalized()+(((J[fin]-J[b]).normalized()) if fin else Vector((0, 0, 0))); d.normalize(); q = min(1, max(0, (p-J[b]).dot(d)/(2*r*H)+.5)); q = q*q*(3-2*q)
+            if b[:2] == 'ft': continue
+            w[i] = t*(1-q); w[j] = t*q
 def finish_mesh(B, name, target, voxel=.026):
     """Une piezas orgánicas con remallado, simplifica y transfiere hueso, peso y color por proximidad."""
     r = B.r; src = []; col = []; cl = []; bone = []
@@ -64,6 +76,9 @@ def finish_mesh(B, name, target, voxel=.026):
         for p in o.data.polygons: src.append(p.center.copy()); col.append(o['col'][:]); cl.append(o['cloth']); bone.append(BONES.index(o['bone']))
     kd = kdtree.KDTree(len(src)); [kd.insert(p, i) for i, p in enumerate(src)]; kd.balance()
     body = join(B.org, 'body'); m = body.modifiers.new('r', 'REMESH'); m.mode = 'VOXEL'; m.voxel_size = voxel; m.use_smooth_shade = True; apply(body)
+    kv = kdtree.KDTree(len(body.data.vertices)); [kv.insert(v.co, v.index) for v in body.data.vertices]; kv.balance(); vis = []
+    for q in src: c, j, d = kv.find(q); vis.append((q-c).dot(body.data.vertices[j].normal) > -.010)
+    kc = kdtree.KDTree(len(src)); [kc.insert(q, i) for i, q in enumerate(src) if vis[i]]; kc.balance()
     m = body.modifiers.new('s', 'SMOOTH'); m.factor = .5; m.iterations = 2; apply(body)
     hard_t = sum(len(o.data.vertices) for o in B.hard); want = max(target*.72, target-hard_t)
     m = body.modifiers.new('d', 'DECIMATE'); m.ratio = min(1, want/len(body.data.vertices)); apply(body)
@@ -72,7 +87,7 @@ def finish_mesh(B, name, target, voxel=.026):
     for v in body.data.vertices:
         w = np.zeros(nb); near = kd.find_n(v.co, 14); d0 = near[0][2]
         for _, i, d in near: w[bone[i]] += 1/(d-d0+.012)**2
-        w[w < w.max()*.12] = 0; w /= w.sum(); i = near[0][1]
+        w[w < w.max()*.12] = 0; w /= w.sum(); i = kc.find(v.co)[1]; dobla(w, v.co, B.J)
         n = v.normal; k = (.72+.28*max(0, n.z*.5+.5))*(1-.22*max(0, noise.noise(v.co*9+Vector((3, 1, 5)))))*(.62+.38*min(1, v.co.z/.5))
         V.append(v.co[:]); Nn.append(n[:]); C.append([x*k for x in col[i]]+[cl[i]]); W.append(w)
     for p in body.data.polygons:
@@ -92,15 +107,22 @@ def finish_mesh(B, name, target, voxel=.026):
 SK = ['#8f9474', '#8a8468', '#7a8268', '#9a9080']; BL = '#4e0f0c'
 def head(B, skin, hair=None, jaw=True, r=.105, blood=True):
     h = B.J['head']; H = h.z/1.53; B.cap('chest', h+Vector((0, .01, -.08))*H, h+Vector((0, 0, .06))*H, .055*H, .05*H, skin); B.sph('head', h+Vector((0, .005, .17))*H, r*H, skin, (.86, 1, 1.12)); B.sph('jaw' if jaw else 'head', h+Vector((0, -.04, .085))*H, .062*H, BL if blood else skin, (1, 1, .8))
-    for s in (-1, 1): B.sph('head', h+Vector((s*.038, -.088, .18))*H, .022*H, '#1a0f0c', hard=True, sub=1)
+    P = lambda x, y, z: h+Vector((x, y, z))*H; ce = hair or '#33251a'
+    if jaw or blood: [B.sph('head', P(s*.038, -.074, .179), .023*H, '#1a0f0c', (1.15, .95, 1.05), hard=True, sub=1) for s in (-1, 1)]
+    else:
+        for s in (-1, 1): B.sph('head', P(s*.035, -.0825, .176), .0132*H, '#aaa08f', (1.2, 1, .62), hard=True, sub=1); B.sph('head', P(s*.034, -.0925, .1755), .0060*H, '#1d130d', hard=True, sub=1); B.box('head', P(s*.037, -.0915, .1955), (.036*H, .012*H, .007*H), ce, (0, s*.12, 0), 0); B.sph('head', P(s*.0905, .010, .162), .024*H, skin, (.42, 1, 1.35), hard=True, sub=1)
+        B.rod('head', P(0, -.090, .182), P(0, -.111, .143), .0065*H, .0145*H, skin, 5); B.box('head', P(0, -.0985, .106), (.040*H, .010*H, .0075*H), '#6e3b2f', bevel=0)
     if hair: B.sph('head', h+Vector((0, .025, .20))*H, r*1.1*H, hair, (.9, 1, 1.02))
-def torso(B, shirt, pants, k=1.0, belly=0):
+def torso(B, shirt, pants, k=1.0, belly=0, recto=True):
     J = B.J; H = J['head'].z/1.53; c = J['chest']; s = J['spine']; w = J['uaL'].x
-    B.cap('root', J['thL']+Vector((0, 0, .03)), J['thR']+Vector((0, 0, .03)), .105*k*H, .105*k*H, pants, cloth=2); B.cap('spine', s, c, (.125+belly)*k*H, .135*k*H, shirt, .8, cloth=1)
-    B.cap('chest', (w*.55, 0, J['uaL'].z-.09*H), (-w*.55, 0, J['uaL'].z-.09*H), .135*k*H, .135*k*H, shirt, .8, cloth=1); B.cap('chest', J['uaL'], J['uaR'], .07*k*H, .07*k*H, shirt, cloth=1)
+    B.cap('root', J['thL']+Vector((0, 0, .03)), J['thR']+Vector((0, 0, .03)), .105*k*H, .105*k*H, pants, cloth=2); B.cap('spine', s+Vector((0, 0, (0 if belly else .085)*H)), c, (.125+belly)*k*H, .135*k*H, shirt, .8, cloth=1)
+    B.cap('chest', (w*.55, 0, J['uaL'].z-.09*H), (-w*.55, 0, J['uaL'].z-.09*H), .135*k*H, .135*k*H, shirt, .8, cloth=1); B.cap('chest', J['uaL']+Vector((0, 0, -.012*H)), J['uaR']+Vector((0, 0, -.012*H)), .063*k*H, .063*k*H, shirt, cloth=1); [B.cap('chest', J['head']+Vector((q*.02, .012, -.055))*1, J[b]+Vector((-q*.03, .005, .004)), .052*k*H, .050*k*H, shirt, cloth=1) for q, b in ((1, 'uaL'), (-1, 'uaR'))]
+    if recto: B.cap('spine', s+Vector((0, 0, .20*H)), s+Vector((0, 0, .105*H)), .138*k*H, .146*k*H, shirt, .82, cloth=1)
 def gore(B, n=9):
     for _ in range(n):
-        b = B.r.choice(['chest', 'spine', 'uaL', 'faR', 'thL', 'shR', 'head']); o = B.r.choice([x for x in B.org if x['bone'] == b] or B.org); v = B.r.choice(o.data.vertices).co; B.sph(b, v, B.r.uniform(.03, .065), BL, sub=1)
+        b = B.r.choice(['chest', 'spine', 'uaL', 'faR', 'thL', 'shR', 'head']); o = B.r.choice([x for x in B.org if x['bone'] == b] or B.org); v = B.r.choice(o.data.vertices).co.copy(); f = {'ua': 'fa', 'fa': 'ha', 'th': 'sh', 'sh': 'ft'}.get(b[:2])
+        if f: a = B.J[b]; e = B.J[f+b[2]]-a; v = v.lerp(a+e*min(.9, max(.1, (v-a).dot(e)/e.dot(e))), .45)
+        B.sph(b, v, B.r.uniform(.026, .044 if b[:2] in ('sh', 'fa') else .058), BL, sub=1)
 
 BONE = '#cbbd98'; FL = '#6d1a14'
 def face(B, skin, r=.105, eyes='#d9d2a8', lip=True):
@@ -194,7 +216,7 @@ def weapon(B, kind):
 def soldier(kind):
     global HE, VE, CT
     J = skeleton(); B = Body(J, 7); med = kind == 'medic'; un, ud = (UN, UD) if kind != 'op' else ('#3f4238', '#33362e'); sk = '#a87c58' if kind not in ('mg', 'gren') else '#7d5a40'; h = J['head']; u = J['uaL'].z; r = B.r
-    torso(B, un, ud, 1.02); B.limbs(un, un, ud, CT, 1.10, .92); [o.__setitem__('cloth', 1) for o in B.org if o['bone'][:2] == 'fa']; head(B, sk, jaw=False, blood=False); B.fingers('#5d5238', 1, .75)
+    torso(B, un, ud, 1.02); B.limbs(un, un, ud, CT if kind != 'op' else '#24211c', 1.10, .92); [o.__setitem__('cloth', 1) for o in B.org if o['bone'][:2] == 'fa']; head(B, sk, jaw=False, blood=False); B.fingers('#5d5238', 1, .75)
     for o in B.org:
         if o['cloth']: o['cloth'] = CAMO
     for s in ('L', 'R'): B.sph('fa'+s, J['ha'+s]+(J['ha'+s]-J['fa'+s]).normalized()*.035, .047, '#5d5238')
@@ -224,14 +246,25 @@ def soldier(kind):
         if kind == 'mg': [B.rod('chest', (-.16+.030*i, -.195+.010*abs(i-5), u-.01-.030*i), (-.13+.030*i, -.205+.010*abs(i-5), u-.045-.030*i), .012, .007, '#c9a24a', 4) for i in range(11)]
     return J, B, 0
 
+def mascara(B, col):
+    """Pañuelo que tapa la nariz y la boca, atado detrás, con el pico colgando."""
+    h = B.J['head']; P = lambda x, y, z: h+Vector((x, y, z)); B.sph('head', P(0, -.012, .100), .1, col, (.93, 1.05, .74), hard=True, sub=2); B.flap('head', [P(.075, -.075, .10), P(-.075, -.075, .10), P(0, -.128, -.015)], col, 0); B.sph('head', P(0, .100, .125), .022, col, hard=True, sub=1); [B.flap('head', [P(0, .105, .13), P(s*.012, .105, .11), P(s*.045, .125, .03), P(s*.02, .128, .02)], col, 0) for s in (-1, 1)]
+def panuelo(B, col):
+    """Pañuelo anudado al cuello con su pico delante."""
+    h = B.J['head']; u = B.J['uaL'].z; B.cap('chest', (0, .004, h.z-.030), (0, -.006, h.z-.078), .074, .108, col, .95, hard=True, seg=10); B.flap('chest', [(.090, -.115, u+.020), (-.090, -.115, u+.020), (-.01, -.172, u-.120)], col, 0)
+def chaleco(B, col):
+    """Chaleco con bolsillos y cinturón con funda."""
+    J = B.J; u = J['uaL'].z; [B.box('chest', (s*.085, -.140, u-.215), (.10, .045, .15), col, bevel=.012) for s in (-1, 1)]; B.box('chest', (0, .128, u-.19), (.26, .035, .24), col, bevel=.012); [B.box('chest', (s*.085, -.166, u-.245), (.08, .03, .075), col, bevel=.008) for s in (-1, 1)]; [B.box('chest', (s*.095, -.01, u+.052), (.055, .22, .018), col, bevel=0) for s in (-1, 1)]
+    B.cyl('root', (0, 0, J['root'].z+.075), .158, .045, '#231b14', seg=14); B.box('root', (0, -.155, J['root'].z+.075), (.05, .018, .045), '#8d8468', bevel=0); B.box('thR', J['thR']+Vector((-.098, -.01, -.11)), (.045, .10, .17), '#1f1b17', bevel=.008)
+def bolsillo(B, s, col): B.box('th'+s, B.J['th'+s]+Vector((.088 if s == 'L' else -.088, .01, -.27)), (.035, .13, .13), col, bevel=.01, cloth=2)
 def bandit(kind):
     """Saqueador: cuero, pañuelo rojo, capucha y armas remendadas."""
     J = skeleton(1.02, 1, 1.04); B = Body(J, 21 if kind == 'gun' else 22); sk = '#a57a56'; ch = '#2f2620' if kind == 'gun' else '#4a3524'; pa = '#3f3d36'
-    torso(B, ch, pa, 1.05); B.limbs(sk, ch, pa, '#241c16', 1.04, .35 if kind == 'gun' else .9); head(B, sk, '#8e1f17' if kind == 'gun' else '#1f1a16', jaw=False, blood=False); h = J['head']; u = J['uaL'].z
-    B.cap('head', h+Vector((0, -.045, .10)), h+Vector((0, -.05, .03)), .088, .06, '#8e1f17'); B.cap('chest', (0, 0, u+.03), (0, -.02, u-.05), .12, .16, '#8e1f17', .9, cloth=1)
-    for s in ('L', 'R'): B.box('sh'+s, J['sh'+s]+Vector((0, -.065, -.02)), (.12, .05, .15), '#6b5a4a')
-    B.sph('uaL', J['uaL']+Vector((.04, 0, .02)), .12, '#77706a', (1, 1, .8), hard=True); [B.cyl('uaL', J['uaL']+Vector((.07, y, .11)), .02, .12, '#c9c0aa', (0, .5, 0), 5, .002) for y in (-.05, .05)]
-    B.cap('chest', (.16, -.12, u), (-.14, -.13, u-.36), .028, .028, '#7d5a34'); [B.cyl('chest', (.13-.05*i, -.15, u-.05-.055*i), .011, .06, '#c9a24a', seg=5) for i in range(6)]
+    ch, pa = ('#54402f', '#454a50') if kind == 'gun' else ('#5b5a40', '#3d3a33'); rj = '#8e1f17' if kind == 'gun' else '#a5762c'; torso(B, ch, pa, 1.05); B.limbs(sk, ch, pa, '#2b2118', 1.04, .55 if kind == 'gun' else .9); B.fingers(sk, 1, .75); head(B, sk, '#2a2622' if kind == 'gun' else '#3a352a', jaw=False, blood=False); h = J['head']; u = J['uaL'].z
+    mascara(B, rj); panuelo(B, rj); chaleco(B, '#3b3a2c' if kind == 'gun' else '#4b3b2a')
+    for s in ('L', 'R'): B.box('sh'+s, J['sh'+s]+Vector((0, -.072, -.02)), (.12, .045, .15), '#6b5a4a'); bolsillo(B, s, pa)
+    [B.box('uaL', J['uaL']+Vector((.052-.004*i, 0, .035-.055*i)), (.075-.006*i, .15-.012*i, .062), '#4a4540', (0, .42-.16*i, 0), .016) for i in range(3)]; [B.sph('uaL', J['uaL']+Vector((.086, y, .045)), .011, '#b8ab8c', hard=True, sub=1) for y in (-.05, 0, .05)]
+    B.rod('chest', (.15, -.128, u+.01), (-.14, -.150, u-.34), .024, .024, '#7d5a34', 6); [B.cyl('chest', (.115-.045*i, -.172, u-.045-.054*i), .010, .055, '#c9a24a', seg=5) for i in range(6)]
     g = J['gun']; G = lambda x, y, z: g+Vector((x, y, z)); bk = '#23211e'; wd = '#6d4527'
     if kind == 'gun':
         B.box('gun', G(0, -.08, 0), (.05, .36, .085), bk); B.box('gun', G(0, .2, -.02), (.045, .26, .1), wd); B.box('gun', G(0, 0, -.09), (.035, .05, .12), wd); B.box('gun', G(0, -.34, .0), (.055, .22, .06), wd); B.cyl('gun', G(0, -.55, .012), .014, .3, bk, (pi/2, 0, 0), 6); B.box('gun', G(0, -.15, -.12), (.035, .09, .2), bk, (.35, 0, 0)); B.box('chest', (0, .18, u-.16), (.28, .13, .32), '#5a4630')
@@ -242,20 +275,20 @@ def bandit(kind):
 
 def guer(kind):
     """Guerrilla de los túneles: ametrallador, tirador emboscado y artificiero."""
-    i = ('mg', 'snip', 'sap').index(kind); J = skeleton(1.0, 1, 1.02); B = Body(J, 41+i); ch, pa, sk, sc = [('#4a4632', '#3a3a30', '#8a5f42', '#6a2a1f'), ('#5b5238', '#4a4430', '#a57a56', '#7a6a42'), ('#3a3f46', '#33302b', '#a87c58', '#b0482a')][i]
+    i = ('mg', 'snip', 'sap').index(kind); J = skeleton(1.0, 1, 1.02); B = Body(J, 41+i); ch, pa, sk, sc = [('#4a4632', '#3a3a30', '#8a5f42', '#6a2a1f'), ('#5b5238', '#4a4430', '#a57a56', '#6a6440'), ('#3a3f46', '#33302b', '#a87c58', '#b0482a')][i]
     torso(B, ch, pa, 1.05); B.limbs(sk, ch, pa, '#241c16', 1.04, .9); head(B, sk, '#241d17', jaw=False, blood=False); h = J['head']; u = J['uaL'].z; r = B.r; g = J['gun']; G = lambda x, y, z: g+Vector((x, y, z)); bk = '#23211e'; wd = '#6d4527'; P = (pi/2, 0, 0)
-    B.cap('head', h+Vector((0, -.045, .10)), h+Vector((0, -.05, .03)), .088, .06, sc); B.cap('chest', (0, 0, u+.03), (0, -.02, u-.05), .12, .16, sc, .9, cloth=1); [B.box('sh'+s, J['sh'+s]+Vector((0, -.065, -.02)), (.12, .05, .15), '#5a4a3a') for s in ('L', 'R')]
+    B.fingers(sk, 1, .75); mascara(B, sc); panuelo(B, sc); chaleco(B, ('#54503a', '#5f5638', '#2f2c28')[i]); [(B.box('sh'+s, J['sh'+s]+Vector((0, -.072, -.02)), (.12, .045, .15), '#5a4a3a'), bolsillo(B, s, pa)) for s in ('L', 'R')]
     if kind == 'mg':
         B.box('gun', G(0, -.06, 0), (.055, .42, .10), bk); B.box('gun', G(0, .24, -.02), (.045, .22, .11), wd); B.cyl('gun', G(0, -.50, .015), .018, .55, bk, P, 7); B.cyl('gun', G(0, -.80, .015), .03, .08, bk, P, 7); B.box('gun', G(.09, -.10, -.07), (.12, .16, .15), '#4d5038'); [B.rod('gun', G(0, -.66, 0), G(s*.12, -.72, -.21), .010, .008, bk, 5) for s in (-1, 1)]; B.box('gun', G(0, .04, -.09), (.03, .05, .12), wd)
         for q in (0, 1): [B.cyl('chest', (.15-.05*k-(.3-.1*k)*q*0+(-.02*q), -.155, u-.03-.055*k-.02*q), .012, .06, '#c9a24a', seg=5) for k in range(7)]
-        B.sph('head', h+Vector((0, .012, .205)), .125, '#5a5a48', (.98, 1.12, .85)); B.box('chest', (0, .2, u-.16), (.32, .16, .36), '#5a4630')
+        B.sph('head', h+Vector((0, .016, .212)), .116, '#5a5a48', (.98, 1.12, .86)); B.box('chest', (0, .2, u-.16), (.32, .16, .36), '#5a4630')
     elif kind == 'snip':
-        B.box('gun', G(0, -.05, 0), (.04, .5, .07), wd); B.box('gun', G(0, .27, -.02), (.04, .2, .11), wd); B.cyl('gun', G(0, -.62, .014), .014, .55, bk, P, 7); B.cyl('gun', G(0, -.05, .085), .02, .3, bk, P, 8); B.cyl('gun', G(0, -.22, .085), .03, .06, bk, P, 8); B.box('gun', G(0, .06, -.08), (.03, .05, .1), wd)
+        B.box('gun', G(0, -.05, 0), (.04, .5, .07), wd); B.box('gun', G(0, .27, -.02), (.04, .2, .11), wd); B.cyl('gun', G(0, -.57, .014), .014, .66, bk, P, 7); B.box('gun', G(0, -.34, -.004), (.046, .16, .055), wd); [B.box('gun', G(0, y, .055), (.02, .03, .05), bk, bevel=0) for y in (-.14, .04)]; B.cyl('gun', G(0, -.05, .085), .02, .3, bk, P, 8); B.cyl('gun', G(0, -.22, .085), .03, .06, bk, P, 8); B.box('gun', G(0, .06, -.08), (.03, .05, .1), wd)
         for _ in range(60):
             v = r.choice([o for o in B.org if o['bone'] in ('chest', 'head', 'uaL', 'uaR', 'spine', 'faL', 'faR')]); q = r.choice(v.data.vertices).co
             if v['bone'] == 'head' and q.y < h.y-.03: continue
             d = Vector((r.uniform(-.05, .05), r.uniform(-.01, .06), -r.uniform(.09, .22))); w = Vector((r.uniform(-.035, .035), r.uniform(-.02, .02), 0)); B.flap(v['bone'], [q-w, q+w, q+w*.6+d*.7, q+d], r.choice(['#7a6a42', '#6b6a42', '#8a7a52', '#4f4a30']), 0)
-        B.cap('head', h+Vector((0, .03, .22)), h+Vector((0, .08, .05)), .125, .10, '#7a6a42')
+        B.cap('head', h+Vector((0, .022, .215)), h+Vector((0, .065, .06)), .120, .092, '#4f4c30', cloth=1); B.cap('chest', h+Vector((0, .05, .0)), h+Vector((0, .035, -.07)), .095, .135, '#4f4c30', .9, cloth=1)
     else:
         B.box('gun', G(0, -.06, 0), (.045, .26, .075), bk); B.box('gun', G(0, .14, -.03), (.03, .16, .05), bk); B.cyl('gun', G(0, -.30, .01), .016, .24, bk, P, 6); B.box('gun', G(0, -.10, -.13), (.03, .06, .2), bk, (.1, 0, 0)); [B.cyl('chest', (-.11+.055*k, -.165, u-.20), .024, .20, '#a5432e' if k % 2 else '#8d7a4a', seg=8) for k in range(5)]; B.box('chest', (0, -.175, u-.16), (.30, .02, .035), '#2a2a26', bevel=0); B.rod('chest', (-.11, -.19, u-.09), (.02, -.205, u-.06), .006, .006, '#d8c23a', 4); B.rod('chest', (.02, -.205, u-.06), (.11, -.19, u-.09), .006, .006, '#c43a2a', 4); B.box('chest', (.05, -.19, u-.30), (.07, .03, .05), '#3b3b32', bevel=0); B.box('chest', (0, .2, u-.16), (.30, .17, .36), '#5a4630'); B.cyl('chest', (0, .21, u+.10), .07, .30, '#7a7668', (0, pi/2, 0), 9); [B.cyl('head', h+Vector((s*.045, -.115, .185)), .034, .03, '#2a2a26', P, 9) for s in (-1, 1)]
     return J, B, 0
@@ -264,15 +297,15 @@ def civil(kind):
     """Gente del refugio: minero con casco y pico, científica con bata y tableta, supervivientes."""
     J = skeleton(.98 if kind != 'sci' else .97, 1, .98); B = Body(J, 31+['miner', 'sci', 'civ', 'civ2'].index(kind)); h = J['head']; u = J['uaL'].z; g = J['gun']; G = lambda x, y, z: g+Vector((x, y, z)); bk = '#23211e'; wd = '#7d5530'
     sk, sh, pa, bo, hair = {'miner': ('#a87c58', '#d9772a', '#3c4a5a', '#3a2c1e', '#2a2018'), 'sci': ('#c49a74', '#e4e6e2', '#4a5058', '#26282a', '#4a2c1a'), 'civ': ('#8a5f42', '#7a3f3a', '#4d5a6a', '#33261c', '#1d1712'), 'civ2': ('#c79c78', '#4f7a5a', '#6a5a44', '#33261c', '#8a5a2a')}[kind]
-    torso(B, sh, pa, 1.0); B.limbs(sk, sh, pa, bo, 1.0, .55 if kind != 'sci' else .95); head(B, sk, None if kind == 'miner' else hair, jaw=False, blood=False)
+    torso(B, sh, pa, 1.0); B.limbs(sk, sh, pa, bo, 1.0, .55 if kind != 'sci' else .95); B.fingers(sk, .95, .7); head(B, sk, None if kind == 'miner' else hair, jaw=False, blood=False); B.cyl('root', (0, 0, J['root'].z+.075), .150, .035, '#2a2018', seg=14)
     if kind == 'miner':
-        B.sph('head', h+Vector((0, .01, .205)), .125, '#f0c030', (.98, 1.1, .85)); B.cyl('head', h+Vector((0, .0, .2)), .155, .018, '#f0c030', seg=14); B.box('head', h+Vector((0, -.13, .24)), (.06, .05, .05), '#fff6c8'); B.cap('chest', (0, 0, u-.08), (0, 0, u-.27), .158, .15, '#d9772a', .92)
+        B.sph('head', h+Vector((0, .01, .205)), .125, '#f0c030', (.98, 1.1, .85), hard=True); B.cyl('head', h+Vector((0, .0, .2)), .155, .018, '#f0c030', seg=14); B.box('head', h+Vector((0, -.13, .24)), (.06, .05, .05), '#fff6c8'); B.cap('chest', (0, 0, u-.08), (0, 0, u-.27), .158, .15, '#d9772a', .92)
         for z in (-.1, -.24): B.box('chest', (0, -.135, u+z), (.27, .012, .035), '#e9f0a0', bevel=0); B.box('chest', (0, .135, u+z), (.27, .012, .035), '#e9f0a0', bevel=0)
         B.cyl('gun', G(0, -.1, 0), .018, .95, wd, (pi/2, 0, 0), 6); B.box('gun', G(0, -.55, -.0), (.04, .06, .12), '#6a6d70'); B.cyl('gun', G(0, -.54, -.19), .012, .3, '#8a8d90', (-.18, 0, 0), 6, .032); B.cyl('gun', G(0, -.54, .19), .032, .3, '#8a8d90', (.18, 0, 0), 6, .012)
     elif kind == 'sci':
-        B.cap('spine', (0, .0, J['spine'].z+.06), (0, .0, J['th'+'L'].z-.32), .15, .205, '#e4e6e2', .85, cloth=1); B.cap('head', h+Vector((0, .07, .19)), h+Vector((0, .11, .02)), .075, .05, hair); B.box('head', h+Vector((0, -.1, .185)), (.17, .02, .045), '#2a5a66'); B.box('gun', G(0, -.2, .0), (.24, .32, .025), bk); B.box('gun', G(0, -.2, .015), (.2, .27, .01), '#7fe6ee', bevel=0); B.box('chest', (.07, -.14, u-.18), (.06, .012, .08), '#3f8fd0', bevel=0)
+        B.cap('spine', (0, .0, J['spine'].z+.06), (0, .0, J['th'+'L'].z-.235), .212, .236, '#e4e6e2', .94, cloth=1); B.cap('head', h+Vector((0, .07, .19)), h+Vector((0, .11, .02)), .075, .05, hair); B.box('head', h+Vector((0, -.1, .185)), (.17, .02, .045), '#2a5a66'); B.box('gun', G(0, -.2, .0), (.24, .32, .025), bk); B.box('gun', G(0, -.2, .015), (.2, .27, .01), '#7fe6ee', bevel=0); B.box('chest', (.07, -.14, u-.18), (.06, .012, .08), '#3f8fd0', bevel=0)
     else:
-        B.box('chest', (0, .2, u-.15), (.30, .19, .40), '#6a5a3a' if kind == 'civ' else '#7a4a5a'); B.cyl('chest', (0, .2, u+.1), .075, .36, '#8f8a70', (0, pi/2, 0), 8); B.cap('chest', (0, 0, u+.03), (0, -.01, u-.03), .1, .13, '#c9a24a' if kind == 'civ' else '#b0483a', .95, cloth=1)
+        B.box('chest', (0, .2, u-.15), (.30, .19, .40), '#6a5a3a' if kind == 'civ' else '#7a4a5a'); [B.rod('chest', (s*.100, -.112, u+.035), (s*.120, -.128, u-.24), .016, .013, '#3f3526', 6) for s in (-1, 1)]; B.cyl('chest', (0, .2, u+.1), .075, .36, '#8f8a70', (0, pi/2, 0), 8); panuelo(B, '#b9913c' if kind == 'civ' else '#a03f32')
         if kind == 'civ2': B.cap('head', h+Vector((0, .08, .17)), h+Vector((0, .12, -.1)), .06, .035, hair)
         B.cyl('gun', G(0, -.12, 0), .02, .8, wd, (pi/2, 0, 0), 6); B.box('gun', G(0, -.5, 0), (.05, .14, .1), '#6a6d70')
     return J, B, 0
@@ -282,11 +315,11 @@ def vivo(body, kind):
     """Ropa de calle gastada, capucha o coleta, mochila con manta; el color de la ropa lo pone el juego para distinguir a cada jugador."""
     w = body == 'w'; J = skeleton(.965 if w else 1.0, 1, .92 if w else 1.0); B = Body(J, 61+w); h = J['head']; u = J['uaL'].z; g = J['gun']; G = lambda x, y, z: g+Vector((x, y, z)); bk = '#262421'; wd = '#8a6238'; me = '#7d8084'; P = (pi/2, 0, 0)
     sk, ch, pa, bo, ha = ('#c0906c', '#b9b4a6', '#47536a', '#3a2c20', '#4b2a18') if w else ('#a87c58', '#b4b0a4', '#4f5058', '#33271d', '#231a14')
-    torso(B, ch, pa, .95 if w else 1.02); B.limbs(sk, ch, pa, bo, .94 if w else 1.03, .8); head(B, sk, ha, jaw=False, blood=False)
+    torso(B, ch, pa, .95 if w else 1.02); B.limbs(sk, ch, pa, bo, .94 if w else 1.03, .8); head(B, sk, ha, jaw=False, blood=False); B.fingers(sk, .95, .55)
     if w: B.cap('head', h+Vector((0, .09, .20)), h+Vector((0, .15, .0)), .055, .03, ha); B.cap('head', h+Vector((0, -.02, .245)), h+Vector((0, .03, .245)), .098, .098, '#8e2f26', .95)
     else: B.sph('head', h+Vector((0, .012, .215)), .118, '#3d4038', (.94, 1.05, .82)); B.cyl('head', h+Vector((0, .008, .19)), .116, .035, '#33362f', seg=14)
-    B.cap('chest', (0, .035, u+.05), (0, .01, u-.01), .105, .135, '#8b877a', .95, cloth=1); B.cap('chest', (0, -.05, u+.0), (0, -.09, u-.10), .045, .03, '#7a6a3c', 1)   # capucha caída y pañuelo
-    B.box('chest', (0, .205, u-.17), (.29, .17, .38), '#5c5136', bevel=.04); B.box('chest', (0, .305, u-.22), (.20, .05, .20), '#6d6142', bevel=.02); B.cyl('chest', (0, .21, u+.06), .072, .36, '#7c3f34', (0, pi/2, 0), 10); [B.cyl('chest', (x, .21, u+.06), .076, .02, '#2c2720', (0, pi/2, 0), 10) for x in (-.1, .1)]; B.cyl('chest', (.165, .20, u-.22), .036, .17, '#5f86a0', seg=9); [B.cap('chest', (s*.115, -.125, u-.02), (s*.125, -.10, u-.30), .021, .021, '#4a4230') for s in (-1, 1)]
+    B.cap('chest', (0, .035, u+.05), (0, .01, u-.01), .105, .135, '#8b877a', .95, cloth=1); panuelo(B, '#7a6a3c')   # capucha caída y pañuelo
+    B.box('chest', (0, .205, u-.17), (.29, .17, .38), '#5c5136', bevel=.04); B.box('chest', (0, .305, u-.22), (.20, .05, .20), '#6d6142', bevel=.02); B.cyl('chest', (0, .21, u+.06), .072, .36, '#7c3f34', (0, pi/2, 0), 10); [B.cyl('chest', (x, .21, u+.06), .076, .02, '#2c2720', (0, pi/2, 0), 10) for x in (-.1, .1)]; B.cyl('chest', (.165, .20, u-.22), .036, .17, '#5f86a0', seg=9); [B.rod('chest', (s*.105, -.118, u+.035), (s*.118, -.142, u-.16), .017, .017, '#4a4230', 6) for s in (-1, 1)]; [B.rod('chest', (s*.118, -.142, u-.16), (s*.135, -.105, u-.33), .017, .013, '#4a4230', 6) for s in (-1, 1)]
     for s in ('L', 'R'): B.box('sh'+s, J['sh'+s]+Vector((0, -.062, -.02)), (.11, .045, .13), '#5a5348', bevel=.02); B.cap('fa'+s, J['fa'+s].lerp(J['ha'+s], .25), J['fa'+s].lerp(J['ha'+s], .75), .052, .046, '#8f8a7c')
     B.box('root', (0, -.005, J['root'].z+.07), (.29, .22, .045), '#2d251c', bevel=.01); B.box('root', (.13, -.06, J['root'].z+.02), (.06, .10, .12), '#54492f', bevel=.015)
     if kind == 'palo': B.cyl('gun', G(0, -.22, 0), .020, .92, wd, P, 8, .034); B.cyl('gun', G(0, .19, 0), .023, .20, '#4b3a2a', P, 8); [B.rod('gun', G(0, -.58+.07*i, 0), G(.075*cos(i*2.1), -.58+.07*i, .075*sin(i*2.1)), .006, .003, '#b8b4aa', 4) for i in range(5)]
@@ -294,12 +327,12 @@ def vivo(body, kind):
     elif kind == 'fusil': B.box('gun', G(0, -.06, .0), (.045, .26, .075), me, bevel=.006); B.box('gun', G(0, .22, -.030), (.040, .30, .095), wd, (.10, 0, 0), .012); B.box('gun', G(0, .04, -.075), (.032, .05, .10), wd, (-.4, 0, 0)); B.cyl('gun', G(0, -.46, .020), .015, .56, bk, P, 8); B.cyl('gun', G(0, -.40, -.018), .013, .40, bk, P, 8); B.box('gun', G(0, -.36, -.018), (.050, .17, .050), wd, bevel=.012); [B.cyl('gun', G(.028, -.12+.035*i, .03), .010, .030, '#a5322a', P, 6) for i in range(4)]
     return J, B, 0
 
-MODELS = {**{f'{b}_{k}': ((lambda b=b, k=k: vivo(b, k)), 1700) for b in ('v', 'w') for k in ('mano', 'palo', 'pist', 'fusil')}, **{'c_'+k: ((lambda k=k: civil(k)), 1300) for k in ('miner', 'sci', 'civ', 'civ2')}, **{'b_'+k: ((lambda k=k: bandit(k)), 1500) for k in ('gun', 'rpg')}, **{'b_'+k: ((lambda k=k: guer(k)), 1600) for k in ('mg', 'snip', 'sap')},
-          'z_man': (z_man, 1150), 'z_woman': (z_woman, 1100), 'z_runner': (z_runner, 1100), 'z_bloat': (z_bloat, 1300), 'z_brute': (z_brute, 1500), 'z_scream': (z_scr, 1250), **{'s_'+k: ((lambda k=k: soldier(k)), 2300) for k in ('rifle', 'mg', 'sniper', 'flame', 'medic', 'gren', 'at', 'op', 'sap')}}
+MODELS = {**{f'{b}_{k}': ((lambda b=b, k=k: vivo(b, k)), 2600) for b in ('v', 'w') for k in ('mano', 'palo', 'pist', 'fusil')}, **{'c_'+k: ((lambda k=k: civil(k)), 2400) for k in ('miner', 'sci', 'civ', 'civ2')}, **{'b_'+k: ((lambda k=k: bandit(k)), 2700) for k in ('gun', 'rpg')}, **{'b_'+k: ((lambda k=k: guer(k)), 2700) for k in ('mg', 'snip', 'sap')},
+          'z_man': (z_man, 1750), 'z_woman': (z_woman, 1650), 'z_runner': (z_runner, 1650), 'z_bloat': (z_bloat, 1900), 'z_brute': (z_brute, 2300), 'z_scream': (z_scr, 1850), **{'s_'+k: ((lambda k=k: soldier(k)), 3300) for k in ('rifle', 'mg', 'sniper', 'flame', 'medic', 'gren', 'at', 'op', 'sap')}}
 
 def build(name):
     """Malla en reposo con dos huesos por vértice."""
-    fn, target = MODELS[name]; J, B, _ = fn(); V, Nn, F, C, W = finish_mesh(B, name, target, .036 if name == 'z_brute' else .024)
+    fn, target = MODELS[name]; J, B, _ = fn(); V, Nn, F, C, W = finish_mesh(B, name, target, .036 if name == 'z_brute' else .021)
     top = np.argsort(-W, axis=1)[:, :2]; w2 = np.take_along_axis(W, top, 1); w2 /= w2.sum(1, keepdims=True); return V, Nn, F, C, top, w2, [J[b] for b in BONES]
 
 def write(name):

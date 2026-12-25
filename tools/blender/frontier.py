@@ -97,19 +97,25 @@ def container(name, col, seed):
 # ---------- paisaje ----------
 def butte(b, seed, R, H, m, sx=1., rubble=20, crown=.12):
     """Peñasco erosionado: cárcavas verticales, estratos en voladizo, cima irregular y talud de derrubios."""
-    r = b.r; o = Vector((seed*7.3, seed*3.1, 0)); nu, nv, nt = 104, 26, 7; led = sorted(r.uniform(.2, .94) for _ in range(5))
+    r = b.r; o = Vector((seed*7.3, seed*3.1, 0)); nu, nv, nt = 104, 26, 15; led = sorted(r.uniform(.2, .94) for _ in range(5))
     def ridge(p): return 1-abs(noise.noise(p))*2
     def pt(i, j):
         a = 2*math.pi*i/nu; t = j/nv; d = Vector((math.cos(a), math.sin(a), 0)); base = R*(1+.30*noise.noise(d*1.3+o)+.12*noise.noise(d*3.1+o))
         gul = .085*ridge(d*3.4+o*2+Vector((0, 0, t*.5)))+.05*ridge(d*8.5+o+Vector((0, 0, t*1.4))); cut = sum(.055 for z in led if t > z)+sum(.05*math.exp(-((t-z+.018)/.016)**2) for z in led)
         q = base*((1.17-.45*(t/.2)**.6 if t < .2 else .72-.13*(t-.2))-cut*(.4+.6*t)+gul*(1.2 if t > .16 else .35)+.03*noise.noise(d*14+o+Vector((0, 0, t*6)))); h = H*(1+.16*noise.noise(d*1.7+o*2)); return (d.x*q*sx, d.y*q, h*t**1.06+.10*noise.noise(d*9+Vector((0, 0, t*9))+o))
     V = [pt(i, j) for j in range(nv+1) for i in range(nu)]; F = [(j*nu+i, j*nu+(i+1) % nu, (j+1)*nu+(i+1) % nu, (j+1)*nu+i) for j in range(nv) for i in range(nu)]; T = V[nv*nu:]; cz = sum(v[2] for v in T)/nu; mr = [sum(math.hypot(T[(i+q) % nu][0], T[(i+q) % nu][1]) for q in range(-9, 10))/19 for i in range(nu)]
+    # la cima: una meseta gastada, no un cono. Las cárcavas del borde se pierden a los pocos pasos y mandan lomas y escalones sin centro
+    zs = [sum(T[(i+q) % nu][2] for q in range(-12, 13))/25 for i in range(nu)]
     for k in range(1, nt):
-        f = 1-k/nt
-        for i in range(nu): g = f**2; an = math.atan2(T[i][1], T[i][0]); x, y = (T[i][0]*g+math.cos(an)*mr[i]*(1-g))*f, (T[i][1]*g+math.sin(an)*mr[i]*(1-g))*f; V.append((x, y, T[i][2]*f**2+cz*(1-f**2)+(1-f)*H*crown*(.6+noise.noise(Vector((x*.35, y*.35, seed))))+.22*noise.noise(Vector((x*1.1, y*1.1, seed+3)))))
+        f = 1-k/nt; u = 1-f; g = f**9; dentro = min(1, u*3.2)
+        for i in range(nu):
+            an = math.atan2(T[i][1], T[i][0]); w = f*(1+.16*noise.noise(Vector((math.cos(an)*1.6+seed, math.sin(an)*1.6, u*2.4)))*dentro)
+            x, y = (T[i][0]*g+math.cos(an)*mr[i]*(1-g))*w, (T[i][1]*g+math.sin(an)*mr[i]*(1-g))*w
+            loma = noise.noise(Vector((x*.42, y*.42, seed)))+.5*noise.noise(Vector((x*.95, y*.95, seed+3))); esc = max(0, min(1, (noise.noise(Vector((x*.3+9, y*.3, seed+7)))+.06)*7))
+            V.append((x, y, cz+(T[i][2]-zs[i])*f**10+(zs[i]-cz)*f**3+(1-f**2.6)*H*crown*.8+dentro*(.085*H*loma+.075*H*esc+.05*noise.noise(Vector((x*3, y*3, seed))))))
         j = nv+k; F += [((j-1)*nu+i, (j-1)*nu+(i+1) % nu, j*nu+(i+1) % nu, j*nu+i) for i in range(nu)]
-    V.append((0, 0, cz+H*crown*.7)); F += [((nv+nt-1)*nu+i, (nv+nt-1)*nu+(i+1) % nu, len(V)-1) for i in range(nu)]; b.poly(V, F, m, smooth=True) if 'smooth' in b.poly.__code__.co_varnames else b.poly(V, F, m)
-    for k in range(rubble): a = r.uniform(0, 6.28); d = R*r.uniform(1.12, 1.45); s = r.uniform(.25, .7) if k % 5 else r.uniform(.9, 1.4); b.sph((math.cos(a)*d*sx, math.sin(a)*d, s*.12), s, m, (1, .85, .72), 2, rough=.55, freq=1.5, smooth=False)
+    V.append((0, 0, sum(v[2] for v in V[-nu:])/nu)); F += [((nv+nt-1)*nu+i, (nv+nt-1)*nu+(i+1) % nu, len(V)-1) for i in range(nu)]; b.poly(V, F, m, smooth=True) if 'smooth' in b.poly.__code__.co_varnames else b.poly(V, F, m)
+    for k in range(rubble): a = r.uniform(0, 6.28); d = R*(r.uniform(1.06, 1.4) if k % 5 else r.uniform(.93, 1.06)); s = r.uniform(.16, .42) if k % 5 else r.uniform(.9, 1.5); b.sph((math.cos(a)*d*sx, math.sin(a)*d, s*.12), s, m, (1, .85, .72), 2, rough=.55, freq=1.5, smooth=False)
 def mesa(name, seed, R, H, sx=1.0):
     """Peñasco del desierto con estratos y pie de escombros."""
     b = Build(name, seed); r = b.r; o = Vector((seed*7.3, seed*3.1, 0))

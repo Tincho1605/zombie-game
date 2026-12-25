@@ -6,6 +6,34 @@ Versión de escritorio de Horda Cero, con cuatro modos y cooperativo.
 - **Linux**: `HordaCero-Linux.AppImage`. Dale permiso de ejecución y ábrelo.
 - **Mac**: `HordaCero-Mac.dmg`. Puede tardar un poco más en aparecer aquí. Como no está firmado, la primera vez el Mac lo bloquea: intenta abrirlo, ve a **Ajustes del Sistema > Privacidad y seguridad** y pulsa **Abrir igualmente**. En versiones antiguas de macOS basta con clic derecho y **Abrir**.
 
+## Novedades de la 3.4
+
+**Modo Película.** Arma tus propias películas con el juego: botón **Película** en el menú, o **F2** en mitad de una partida.
+
+- **Veinte planos**: cámara de casco, ojos de infectado, mira telescópica, al hombro, desde abajo, a ras de suelo, desde arriba, dron, cámara de vigilancia, a bordo, con el misil, vuelo libre y más.
+- **El casco informa**: balas del cargador, pulso, estado de los compañeros, brújula y un minimapa. Cada bando ve lo suyo: el soldado, su visor; el bandido y el superviviente, su mirada; el infectado, el hambre.
+- **Director automático**: sigue la acción y elige los planos solo, con cuatro estilos (guerra, terror, documental y épica). Cuando quieras, el mando es tuyo.
+- **Siete platós** con tropa, infectados, hora y clima a tu gusto.
+- **Rueda, monta y guarda**: graba tomas, recórtalas, ordénalas, ponles títulos, música y fundidos, y guarda el vídeo. O pide la película entera con un botón.
+
+**Zoom de verdad.** Con la rueda pasas de ver la cara de un soldado a ver la ciudad entera desde el aire.
+
+**La ciudad está habitada.** Miles de vecinos infectados llenan las calles. Si haces ruido o te acercas, despiertan.
+
+**La radio está viva.** Los pitidos han desaparecido. Ahora las unidades hablan entre ellas: más de doscientas conversaciones con turnos, interferencias y subtítulo, según lo que pasa.
+
+**Personajes nuevos**: caras, manos y botas, ropa con pliegues, rodillas y codos que doblan bien, y bandidos que se distinguen unos de otros.
+
+**Repaso general**
+
+- Los soldados rodean los vehículos y los vehículos ya no se encajan unos con otros.
+- Los textos y paneles no se pisan en ninguna pantalla, tampoco con la letra grande. El mapa coloca los nombres por importancia.
+- Las montañas tienen cima de meseta y las piedras grandes estorban de verdad.
+- Suenan el dron y las bengalas, que estaban mudos. Cada región tiene su viento y las calles, su murmullo.
+- Partida rápida trae muchos más infectados, más débiles.
+
+Las partidas guardadas de la 3.0 en adelante siguen valiendo. En cooperativo, todos necesitan la 3.4.
+
 ## Novedades de la 3.3
 
 **Las armas suenan y se ven de verdad.**

@@ -10,9 +10,9 @@ export const TROPA = [
 ];
 /** Los tres botones de ataque. */
 export const ATAQUES = [{ id: 'mortar', n: 'Morteros', cd: 24 }, { id: 'air', n: 'Bombardeo', cd: 46 }, { id: 'misil', n: 'Misil', cd: 62 }];
-const PAGA = { man: 1, woman: 1, runner: 1.2, bloat: 3, scream: 6, brute: 26 };
+const PAGA = { man: 0.66, woman: 0.66, runner: 0.8, bloat: 2, scream: 4, brute: 26 };
 /** Tamaño de cada horda, brutos que trae, por cuántos lados llega y durante cuántos segundos sigue llegando. */
-const OLA = [[50, 0, 1, 11], [80, 0, 1, 15], [120, 0, 1, 18], [166, 1, 1, 21], [215, 2, 2, 24], [272, 4, 2, 27], [340, 6, 2, 30], [415, 8, 2, 33], [500, 10, 3, 37], [630, 16, 3, 42]];
+const OLA = [[75, 0, 1, 11], [125, 0, 1, 15], [185, 0, 1, 18], [255, 1, 1, 21], [330, 2, 2, 24], [415, 4, 2, 27], [515, 6, 2, 30], [630, 8, 2, 33], [760, 10, 3, 37], [950, 16, 3, 42]];
 const lista = (g, t) => g.squads.filter((s) => s.type === t).length, sobra = (g, t) => TROPA.find((q) => q.id === t).max - lista(g, t), regala = (t, n) => (m, g) => { for (let i = 0; i < n; i++) g.llega(t, i); };
 /** Cartas entre horda y horda. `v`: lo único que se lee además del nombre. `si`: cuándo tiene sentido ofrecerla. */
 export const CARTAS = [
@@ -59,7 +59,7 @@ export const Rapida = {
     R.lados = out; R.ult = out.map((s) => s.a);
   },
   mix() { const w = this.wave, m = ['man', 'woman', 'man', 'woman', 'man', 'woman']; if (w >= 2) m.push('runner'); if (w >= 3) m.push('runner', 'bloat'); if (w >= 6) m.push('runner', 'runner'); if (w === 6 || w >= 8) m.push('scream'); return m; },
-  zed(type, x, z, hunt = true) { const q = G.zed.call(this, type, x, z, hunt); if (q) { const w = this.wave; q.sp *= (type === 'runner' ? 0.92 : 1.32) * (1 + w * 0.035); q.max = q.hp = ZOMBIES[type].hp * (type === 'brute' ? 0.7 : 1) * (1 + w * 0.1) * (1.5 + w * 0.3) * (0.7 + 0.3 * this.rap.k); } return q; },
+  zed(type, x, z, hunt = true) { const q = G.zed.call(this, type, x, z, hunt); if (q) { const w = this.wave; q.sp *= (type === 'runner' ? 0.92 : 1.32) * (1 + w * 0.035); q.max = q.hp = ZOMBIES[type].hp * (type === 'brute' ? 0.7 : 0.67) * (1 + w * 0.1) * (1.5 + w * 0.3) * (0.7 + 0.3 * this.rap.k); } return q; },
   oleada() {
     const R = this.rap, i = this.wave++, [n, br, , dur] = OLA[i], tot = Math.round(n * Math.min(1.7, R.k)), S = R.lados; R.est = 'horda'; R.t = 0; R.tot = tot + Math.round(br * Math.max(1, R.k * 0.85)); R.sale = R.tot; const B = R.tot - tot;
     S.forEach((s, j) => { const k = Math.floor(tot / S.length) + (j < tot % S.length ? 1 : 0), P = Math.max(2, Math.ceil(k / 16)); for (let p = 0; p < P; p++) { const m = Math.floor(k / P) + (p < k % P ? 1 : 0), w = (rnd() - 0.5) * 26, x = s.x + Math.cos(s.a) * w, z = s.z - Math.sin(s.a) * w; this.after(0.2 + p / P * dur, () => { R.sale -= m; if (!this.over) this.spawnPack(x, z, m, 8, { rise: 0.22 }); }); } });

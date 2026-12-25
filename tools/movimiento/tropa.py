@@ -46,7 +46,13 @@ def garrotazo(t):
     a = dict(DOS, gunpos=(-.16, -.26, -.10), gun=(-.9, 0, .2), root=(0, 0, .1), pos=(0, 0, -.03), spine=(.08, 0, 0), chest=(0, 0, 0), head=(0, 0, 0), **PASOS); b = dict(a, gunpos=(-.24, -.06, .12), gun=(-1.85, .25, .6), root=(-.05, 0, -.50), pos=(0, .09, -.05), spine=(-.12, 0, -.36), chest=(-.10, 0, -.48), head=(.05, 0, 1.05)); c = dict(a, gunpos=(.02, -.46, -.12), gun=(.10, .2, -.35), root=(.10, 0, .45), pos=(0, -.12, -.06), spine=(.32, 0, .26), chest=(.20, 0, .42), head=(-.2, 0, -.75)); d = dict(a, gunpos=(.18, -.32, -.34), gun=(.75, .2, -1.25), root=(.12, 0, .60), pos=(0, -.13, -.08), spine=(.40, 0, .34), chest=(.22, 0, .52), head=(-.25, 0, -.95)); return claves([(0, a), (.30, b), (.36, b), (.52, c), (.66, d), (1, a)], t)
 def tajo(t):
     a = dict(handR=GRIP['R'], gunpos=(-.22, -.24, -.18), gun=(.2, 0, .1), uaL=(-.9, 0, -.1), faL=(-1.1, 0, 0), root=(0, 0, .15), pos=(0, 0, -.03), spine=(.10, 0, 0), chest=(0, 0, 0), head=(0, 0, 0), **PASOS); b = dict(a, gunpos=(-.25, -.08, .16), gun=(-.6, 0, .2), root=(-.03, 0, -.12), pos=(0, .06, -.03), chest=(-.05, 0, -.45), spine=(-.04, 0, -.28), head=(0, 0, .7)); c = dict(a, gunpos=(-.04, -.48, -.10), gun=(.55, 0, -.2), root=(.08, 0, .38), pos=(0, -.12, -.06), chest=(.22, 0, .38), spine=(.34, 0, .2), head=(-.2, 0, -.7), uaL=(-.2, 0, .2)); return claves([(0, a), (.30, b), (.50, c), (.64, c), (1, a)], t)
-def empellon(t): a = dict(uaL=(-.7, 0, -.1), faL=(-1.7, 0, 0), uaR=(-.7, 0, .1), faR=(-1.7, 0, 0), pos=(0, .04, -.05), root=(-.03, 0, 0), spine=(-.05, 0, 0), chest=(0, 0, 0), head=(0, 0, 0), **PASOS); b = dict(a, uaL=(-1.45, 0, .05), faL=(-.10, 0, 0), uaR=(-1.45, 0, -.05), faR=(-.10, 0, 0), pos=(0, -.14, -.06), root=(.14, 0, 0), spine=(.30, 0, 0), chest=(.14, 0, 0), head=(-.35, 0, 0)); return claves([(0, a), (.26, b), (.48, b), (1, a)], t)
+def empellon(kind):
+    """Empujar con el cuerpo: las dos palmas, el fusil atravesado o la mano libre si la otra lleva algo."""
+    M = {'mano': (dict(handR=(-.10, 0, 0), handL=(.10, 0, 0)), (0, -.20, -.06), (0, -.43, -.01), (0, 0, 0), (0, 0, 0)), 'fusil': (dict(handR=GRIP['R'], handL=GRIP['L']), (-.12, -.19, -.14), (-.12, -.37, -.03), (.25, 0, 1.15), (.05, 0, 1.30)),
+         'pist': (dict(handR=GRIP['R'], handL=(.24, .02, .02)), (-.13, -.22, -.06), (-.13, -.42, -.01), (-.5, 0, .1), (-.25, 0, .1)), 'palo': (dict(handR=(0, .20, 0), handL=(.25, .20, 0)), (-.13, -.34, .04), (-.13, -.50, .08), (-1.15, 0, .1), (-.75, 0, .1))}[kind]
+    def f(t):
+        a = dict(M[0], gunpos=M[1], gun=M[3], pos=(0, .04, -.05), root=(-.03, 0, 0), spine=(-.05, 0, 0), chest=(0, 0, 0), head=(0, 0, 0), **PASOS); b = dict(a, gunpos=M[2], gun=M[4], pos=(0, -.14, -.06), root=(.14, 0, 0), spine=(.26, 0, 0), chest=(.10, 0, 0), head=(-.35, 0, 0)); return claves([(0, a), (.26, b), (.48, b), (1, a)], t)
+    return f
 def pistola(t): return dict(handR=GRIP['R'], handL=(.03, .01, -.075), gunpos=(-.05+onda(t, .004, 81), -.44, .02+onda(t, .005, 82)), gun=(onda(t, .012, 83), 0, onda(t, .012, 84)), root=(.03, 0, .15), pos=(onda(t, .008, 85), -.03, -.055), spine=(.17+onda(t, .012, 86, 2), 0, -.05), chest=(.05, 0, -.08), head=(.0, .05, 0), **PASOS)
 
 # ---------- sobre captura ----------
@@ -121,8 +127,8 @@ def supervivientes(nombre, C, m):
         p.update(uaL=(-.75, 0, .1), faL=(-.95, 0, -.2), uaR=(-.55, 0, -.1), faR=(-.85, 0, .1))
         if kind != 'mano': p.update(handR=(-.02, 0, -.05) if kind == 'pist' else (0, .20, 0), gunpos=(-.20, -.30, -.30), gun=(.75, 0, .1) if kind == 'pist' else (-.6, 0, .25))
         return p
-    pon('low', 0, dicta(C, bajo, 40, 4.2, True, 'libre', malla_=m), 4.2, 1); da = {'mano': (empellon, .62), 'palo': (garrotazo, .70), 'pist': (tajo, .62), 'fusil': (empellon, .62)}[kind]; adel = dict(L=lambda t: (0, -.12*ease(np.clip((t-.24)/.2, 0, 1))*(1-ease(np.clip((t-.7)/.3, 0, 1))), .05*sin(pi*np.clip((t-.24)/.2, 0, 1))+.04*sin(pi*np.clip((t-.7)/.3, 0, 1))))
-    pon('attack', 0, dicta(C, da[0], 24, da[1], False, 'planta', brio=1.7, paso=adel), da[1], 0); pon('push', 0, dicta(C, empellon, 20, .5, False, 'planta', brio=1.9, paso=adel), .5, 0)
+    pon('low', 0, dicta(C, bajo, 40, 4.2, True, 'libre', malla_=m), 4.2, 1); da = {'mano': (empellon('mano'), .62), 'palo': (garrotazo, .70), 'pist': (tajo, .62), 'fusil': (empellon('fusil'), .62)}[kind]; adel = dict(L=lambda t: (0, -.12*ease(np.clip((t-.24)/.2, 0, 1))*(1-ease(np.clip((t-.7)/.3, 0, 1))), .05*sin(pi*np.clip((t-.24)/.2, 0, 1))+.04*sin(pi*np.clip((t-.7)/.3, 0, 1))))
+    pon('attack', 0, dicta(C, da[0], 24, da[1], False, 'planta', brio=1.7, paso=adel), da[1], 0); pon('push', 0, dicta(C, empellon(kind), 20, .5, False, 'planta', brio=1.9, paso=adel), .5, 0)
     f = pistola if kind == 'pist' else apunta; pon('fire', 0, dicta(C, f, 20, 2.6, True, 'planta'), 2.6, 1)
     if kind == 'pist': P = anda(C, 'decidido', zancada=.95, baja=.04, estilo=soldado(.12, firme=.6)); P = empuna(P, (-.05, -.44, .01), (0, 0, 0), dict(R=GRIP['R'], L=(.03, .01, -.075)), .9, 0, .75, .8)
     else: P = armado(C, 'decidido', MIRA, .95, .14, .6, mundo=.9, cabeza=.75, baja=.05, retraso=.8)

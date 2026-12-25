@@ -7,7 +7,7 @@ export async function synth(c) {
   const noise = () => Math.random() * 2 - 1;
   /** Ruido filtrado: a = corte paso bajo, h = corte paso alto (Hz). */
   const band = (a, h = 0) => { let y = 0, z = 0, l = 0; const A = 1 - Math.exp(-TAU * a / R), H = h ? 1 - Math.exp(-TAU * h / R) : 0; return () => { y += (noise() - y) * A; z += (y - z) * A; if (!H) return z; l += (z - l) * H; return z - l; }; };
-  const sat = (v, k) => Math.tanh(v * k);
+  const sat = (v, k = 1) => Math.tanh(v * k);
   // disparo o estallido: golpe grave que cae de tono, chasquido y cola
   const bang = (d, { f0, f1, body, tail, lp, crack = 1, low = 1, k = 2 }) => { const n = band(lp), t2 = band(lp * 0.25), cr = band(9000, 1500); let ph = 0; for (let i = 0; i < d.length; i++) { const t = i / R; ph += TAU * (f1 + (f0 - f1) * Math.exp(-t * 26)) / R; d[i] += sat(Math.sin(ph) * Math.exp(-t / body) * low + n() * 3 * Math.exp(-t / (body * 0.7)) + t2() * 5 * Math.exp(-t / tail) * 0.6 + cr() * 2.4 * crack * Math.exp(-t * 90), k); } };
   // rotor de cuatro palas: golpes graves con soplo; dura dos vueltas y se encadena
@@ -21,6 +21,10 @@ export async function synth(c) {
   make('burst', 0.95, (d, n) => { bang(d, { f0: 120, f1: 42, body: 0.1, tail: 0.2, lp: 700, crack: 0.15, low: 1, k: 1.5 }); earth(d, n, 110, 0.3, 3000); });
   make('squelch', 0.3, (d, n) => { const w = band(1500, 260); let g = 0, f = 300, ph = 0; for (let i = 0; i < n; i++) { const t = i / R, k = Math.exp(-t * 15); if (Math.random() < 70 * k / R) { g = 1; f = 160 + Math.random() * 480; } g *= Math.exp(-1 / (R * 0.009)); ph += TAU * f * (1 + g) / R; d[i] = w() * (k + g) * 3 + Math.sin(ph) * g * 0.45; } });
   make('arm', 0.26, (d, n) => { for (const [o, f, k] of [[0, 1900, 1], [0.012, 3100, 0.6], [0.13, 1300, 1.1], [0.14, 2500, 0.6]]) { const w = band(6000, 1200); for (let i = o * R | 0; i < n; i++) { const t = i / R - o; d[i] += (Math.sin(TAU * f * t) * 0.6 + w() * 2) * Math.exp(-t * 130) * k; } } });
+  // bengala: chispazo y siseo del magnesio que arde
+  make('flare', 1.6, (d, n) => { const h = band(6500, 1800), m = band(1400, 300), s = band(2600, 500); let g = 0; for (let i = 0; i < n; i++) { const t = i / R, e = Math.min(1, t / 0.05) * Math.exp(-t * 1.7); if (Math.random() < 70 / R) g = Math.random(); g *= Math.exp(-1 / (R * 0.006)); d[i] = m() * 6 * Math.exp(-t * 40) + (h() * 1.5 + s() * g * 3) * e * Math.min(1, (1.6 - t) / 0.4); } });
+  // torre o tubo que gira: engranaje y aceite a presión, sin zumbido musical
+  make('servo', 0.9, (d, n) => { const h = band(2600, 700), l = band(210, 45), c2 = band(1200, 220); let g = 0, p = 0; for (let i = 0; i < n; i++) { const t = i / R, e = Math.min(1, t / 0.12) * Math.min(1, (0.9 - t) / 0.18); p += (34 + 16 * Math.min(1, t / 0.4)) / R; if (p > 1) { p -= 1; g = 0.6 + Math.random() * 0.4; } g *= Math.exp(-1 / (R * 0.005)); d[i] = (h() * 0.7 + l() * 6 + c2() * g * 3) * e + c2() * 5 * Math.exp(-Math.abs(t - 0.78) * 90); } });
   // botón o pestillo: dos golpecitos secos de plástico, sin nota
   make('click', 0.07, (d, n) => { const a = band(2300, 500), b = band(900, 160); for (let i = 0; i < n; i++) { const t = i / R, u = t - 0.032; d[i] = a() * 3 * Math.exp(-t * 420) + b() * 3 * Math.exp(-t * 260) + (u > 0 ? a() * 1.5 * Math.exp(-u * 520) : 0); } });
   // proyectil que cae: aire rasgado que baja de tono, no un silbato
