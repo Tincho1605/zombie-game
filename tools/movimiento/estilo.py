@@ -43,7 +43,17 @@ def al_frente(P, F=(), pol=(), tronco=True, pie=.24):
         recto('root', ['root']); recto('spine', ['spine']); recto('chest', ['chest', 'uaL', 'faL', 'uaR', 'faR', 'gun']); recto('head', ['head', 'jaw'])
         for q, sg in (('ftL', 1), ('ftR', -1)): a = rum(med(q)); P.W[:, B[q]] = rz(np.clip(a*sg, .02, pie)*sg-a)@P.W[:, B[q]]
     return P
-def anda(C, k, zancada=1., baja=0., estilo=None, abre=0., rapido=1., arrastra=(0, 0), sosten=0., mira=0., frente=False):
+def sereno(P, F, pol, giro=(9, 12, 14), lado=.09):
+    """Un cuerpo pesado no culebrea: limita cuánto giran la cadera, el pecho y la cabeza en cada paso (grados) y cuánto se va a los lados (metros). El ritmo queda igual."""
+    med = P.p[:, 0].mean(); k = min(1, lado/max(np.ptp(P.p[:, 0])/2, 1e-6)); P.p[:, 0] = med+(P.p[:, 0]-med)*k   # la misma escala en los pies: el que pisa sigue quieto
+    for q in F: m = F[q][:, 0].mean(); F[q][:, 0] = m+(F[q][:, 0]-m)*k
+    for hijos, g in ((['root'], giro[0]), (['chest', 'uaL', 'faL', 'uaR', 'faR', 'gun'], giro[1]), (['head', 'jaw'], giro[2]), (['spine'], sum(giro[:2])/2)):
+        f = P.W[:, B[hijos[0]]]@np.array([0, -1., 0]); a = np.arctan2(f[:, 0], -f[:, 1]); G = rz(-a*(1-min(1, np.radians(g)/max(np.ptp(a)/2, 1e-6))))
+        for h in hijos: P.W[:, B[h]] = G@P.W[:, B[h]]
+        if hijos[0] == 'root':
+            for q in pol: pol[q] = ap(G, pol[q])
+    return P
+def anda(C, k, zancada=1., baja=0., estilo=None, abre=0., rapido=1., arrastra=(0, 0), sosten=0., mira=0., frente=False, calma=False):
     """Ciclo de marcha listo para el juego: la pose con sus metros por ciclo, su duración y el rumbo del paso (de lado o hacia atrás). `mira` gira el cuerpo entero sin cambiar por dónde va."""
     X, R, X0, R0 = lee_toma(k); N = datos(k); rum = float(N[k+'_r'][0]) if k+'_r' in N else 0.; P, _ = pasa(C, X, R, X0, R0); l = P.T-1
     frente = (frente or k in DE_LADO) and not rum
@@ -62,6 +72,7 @@ def anda(C, k, zancada=1., baja=0., estilo=None, abre=0., rapido=1., arrastra=(0
     if sosten: P.p[:, 2] = P.p[:, 2]*(1-sosten)+P.p[:, 2].mean()*sosten
     if estilo: L = P.local(); estilo(P, L); P.deLocal(L)
     if frente: al_frente(P, F, pol)
+    if calma: sereno(P, F, pol)
     for q in 'LR': dos_huesos(P, q, F[q], pol[q])
     P = clava(P, v*n, A)
     if not quieto:   # el ciclo empieza siempre al apoyar el pie izquierdo: así se puede pasar de andar a correr sin cruzar las piernas

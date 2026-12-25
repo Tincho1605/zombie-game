@@ -20,6 +20,9 @@ const nav = require('./navegador.cjs'), parte = process.argv[2] || 'todo'; let m
     // hacia dónde miran, de media, cadera, pecho y cabeza en cada andar: ha de ser hacia donde se avanza
     const r = await ev(() => { const q = g.zed('brute', X, Z, true); app.tick(1 / 60); const K = q.an.vis.k, M = K.mat, o = {}; for (const m of ['walk', 'roam', 'run']) for (const i of K.alt[m]) { const c = K.clips[i], f0 = c.start; o[c.name] = Math.round(Math.max(...[0, 2, 3].map((b) => { let x = 0, z = 0; for (let f = f0; f < f0 + c.n; f++) { const e = (f * 16 + b) * 12; x += M[e + 2]; z += M[e + 10]; } return Math.abs(Math.atan2(x, z)) * 57.3; }))); } return o; });
     ok('el bruto anda y corre de frente, no de costado (grados)', Object.keys(r).length > 8 && Object.values(r).every((a) => a < 8), r);
+    // y en ningún momento del paso se tuerce tanto que parezca que va de lado
+    const u = await ev(() => { const K = g.zeds.at(-1).an.vis.k, M = K.mat, o = {}; for (const m of ['walk', 'roam', 'run']) for (const i of K.alt[m]) { const c = K.clips[i]; let p = 0; for (let f = c.start; f < c.start + c.n; f++) for (const b of [0, 2, 3]) { const e = (f * 16 + b) * 12; p = Math.max(p, Math.abs(Math.atan2(M[e + 2], M[e + 10])) * 57.3); } o[c.name] = Math.round(p); } return o; });
+    ok('el bruto no se tuerce al andar (grados, lo máximo)', Object.values(u).every((a) => a < 26), u);
   }
   if (hay('caidas')) {
     console.log('CAÍDAS');

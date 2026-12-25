@@ -105,7 +105,7 @@ def infectado(nombre, C, m):
     for i, (tk, e, c) in enumerate((('quieto', k+.05, .2), ('mira', k*.2, -.1), ('otea', k+.1, .05))[:2 if bruto else 3]): P = anda(C, tk, estilo=zombi(e*(1-erg*.6), c-erg, (.0, .1, -.12)[i], ((-.4, .05, -.35), (-.9, .1, -.6), (-.2, .05, -.25))[i], ((-.15, .05, -.3), (-.6, .1, -.9), (-1.1, .1, -.5))[i], .6, .6, sem=sem0+i), abre=ab); ref.setdefault('pie', P); pon('idle', i, P, P.dur, 1, .085)
     for j, q in enumerate(MAS[nombre]['idle']): P = anda(C, q[0], estilo=est((q[0], 1)+q[1:], 40+j), abre=ab); pon('idle', i+1+j, P, P.dur, 1, .085)
     for n, dt in (('walk', .045), ('roam', .055), ('run', .034)):
-        for i, q in enumerate(G[n]+MAS[nombre][n]): P = anda(C, q[0], zancada=q[1], estilo=est(q, i+len(n)), abre=ab, frente=bruto, arrastra=(-.45*bruto,)*2); ref.setdefault(n, P); ref[n+str(i)] = P; pon(n, i, P, P.dur, 1, dt)
+        for i, q in enumerate(G[n]+MAS[nombre][n]): P = anda(C, q[0], zancada=q[1], estilo=est(q, i+len(n)), abre=ab, frente=bruto, calma=bruto, arrastra=(-.45*bruto,)*2); ref.setdefault(n, P); ref[n+str(i)] = P; pon(n, i, P, P.dur, 1, dt)
     paso = {'L': lambda t: (0, -.20*ease(np.clip((t-.12)/.22, 0, 1))*(1-ease(np.clip((t-.70)/.28, 0, 1))), .07*sin(pi*np.clip((t-.12)/.22, 0, 1))+.05*sin(pi*np.clip((t-.70)/.28, 0, 1)))}; pd = {'R': paso['L']}
     dA = 1.2 if bruto else 1.; suelta_ = (-1.0, .1, -.7) if not bruto else (-.7, .2, -.7)
     for i, (tk, tr, otra) in enumerate(ZARPAS[nombre]):   # golpes captados: la mano libre queda tendida, no en guardia
