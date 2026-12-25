@@ -6,6 +6,22 @@ Versión de escritorio de Horda Cero, con cuatro modos y cooperativo.
 - **Linux**: `HordaCero-Linux.AppImage`. Dale permiso de ejecución y ábrelo.
 - **Mac**: `HordaCero-Mac.dmg`. Puede tardar un poco más en aparecer aquí. Como no está firmado, la primera vez el Mac lo bloquea: intenta abrirlo, ve a **Ajustes del Sistema > Privacidad y seguridad** y pulsa **Abrir igualmente**. En versiones antiguas de macOS basta con clic derecho y **Abrir**.
 
+## Novedades de la 3.5
+
+**Caras nuevas.** Las de antes eran esferas y cajas; ahora son personas.
+
+- **29 rostros distintos** para soldados, supervivientes, bandidos, mineros, científicos e infectados, con su edad, su barba, sus ojos y su peinado.
+- **Están vivos**: parpadean, miran a un lado y a otro, entornan los ojos al disparar y mueven la boca al hablar.
+- **Los infectados dan miedo**: carne hundida, heridas, venas, ojos velados y dientes a la vista.
+- **Cascos, gorros, pañuelos, gafas y máscaras** rehechos para ajustarse a cada cabeza.
+- Se ven al acercar el zoom, en Supervivencia y en el modo Película. De lejos se usa una versión sencilla para no frenar el juego.
+
+**Movimientos nuevos con captura real.**
+
+- La tropa anda de lado y hacia atrás sin dar la espalda, y avanza agachada.
+- La cabeza busca lo que tiene delante, el arma apunta arriba y abajo y el cuerpo acusa cada disparo.
+- Más formas de andar, de golpear y de tambalearse para los infectados.
+
 ## Novedades de la 3.4
 
 **Modo Película.** Arma tus propias películas con el juego: botón **Película** en el menú, o **F2** en mitad de una partida.

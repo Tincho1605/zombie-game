@@ -98,7 +98,7 @@ def finish_mesh(B, name, target, voxel=.026):
         q = p.vertices; [F.append((q[0], q[a], q[a+1])) for a in range(1, len(q)-1)]
     W = [np.asarray(w) for w in W]
     if getattr(B, 'cabeza', None):
-        k = caras.TIPOS[name][0]; v, vn, f, vc, vj, vp, vk = caras.baja(k, 560 if not B.cabeza['tapa'] else 430, not any(name == t or name[0] == t for t in caras.SIN_PELO), B.cabeza['tapa']); h = B.J['head']; H = h.z/1.53; o = np.argsort(np.where(vk[f[:, 0]] > .17, 0, 1), kind='stable'); f = f[o]; b0 = len(V); li = lambda x: np.where(x < .04045, x/12.92, ((x+.055)/1.055)**2.4)
+        k = caras.TIPOS[name][0]; v, vn, f, vc, vj, vp, vk = caras.baja(k, 230 if name[0] == 'z' else 300, not any(name == t or name[0] == t for t in caras.SIN_PELO), B.cabeza['tapa']); h = B.J['head']; H = h.z/1.53; o = np.argsort(np.where(vk[f[:, 0]] > .17, 0, 1), kind='stable'); f = f[o]; b0 = len(V); li = lambda x: np.where(x < .04045, x/12.92, ((x+.055)/1.055)**2.4)
         for a, nn, cc, wj, wp, kk in zip(v, vn, li(vc), vj, vp, vk):
             w = np.zeros(nb); w[BONES.index('jaw')] = wj; w[BONES.index('chest')] = wp; w[BONES.index('head')] = max(0, 1-wj-wp); V.append((h.x+a[0]*H, h.y-a[2]*H, h.z+a[1]*H)); Nn.append((nn[0], -nn[2], nn[1])); C.append([*cc, kk]); W.append(w)
         F += [(b0+a, b0+b, b0+c) for a, b, c in f]
