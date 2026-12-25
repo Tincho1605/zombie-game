@@ -23,10 +23,6 @@ def herido(t):
 def dolido(t):
     """Sigue en pie, pero encogido: una mano en el costado, el peso en una pierna y la respiración a tirones."""
     s = sin(t*4*pi); v = onda(t, 1, 61); return dict(root=(.10, .05+.015*v, .10), pos=(.05+.012*v, .02, -.075+.006*s), spine=(.30+.035*s, .10, .06), chest=(.16+.03*s, .04, -.06), head=(.12+.08*onda(t, 1, 62), -.06, .12*onda(t, 1, 63)), uaL=(.05-.03*s, 0, -.95), faL=(-1.55, 0, 0), uaR=(-.22-.04*s, 0, .10), faR=(-.32+.05*v, 0, 0), thL=(-.16, 0, .10), shL=(.34, 0, 0), thR=(-.02, 0, -.12), shR=(.16, 0, 0), gunpos=(-.24, -.10, -.36), gun=(1.05, 0, .15))
-def granada(t):
-    """Arranca de atrás: pie, cadera, hombro y por último la mano, como un lanzamiento de verdad."""
-    st = dict(thL=(-.42, 0, .05), shL=(.45, 0, 0), thR=(.28, 0, -.1), shR=(.40, 0, 0), ftR=(-.3, 0, -.4)); g = dict(gunpos=(.02, -.18, -.26), gun=(.6, 0, .9)); a = dict(g, root=(0, 0, .2), pos=(0, 0, -.03), spine=(.10, 0, 0), chest=(0, 0, 0), head=(0, 0, 0), uaL=(-.5, 0, -.2), faL=(-1.0, 0, 0), uaR=(-.6, 0, .1), faR=(-1.5, 0, 0), **st)
-    b = dict(a, root=(-.10, 0, -.62), pos=(0, .11, -.07), spine=(-.18, -.10, -.32), chest=(-.12, 0, -.42), head=(.05, 0, 1.15), uaR=(.55, 0, -1.05), faR=(-1.30, 0, 0), uaL=(-1.50, 0, .10), faL=(-.20, 0, 0)); c1 = dict(b, root=(.05, 0, .10), pos=(0, -.03, -.05), chest=(-.05, 0, -.25), uaR=(-1.0, 0, -1.2), faR=(-1.7, 0, 0), uaL=(-.8, 0, .25), head=(0, 0, .35)); c = dict(a, root=(.12, 0, .52), pos=(0, -.12, -.05), spine=(.34, .06, .22), chest=(.24, 0, .34), head=(-.35, 0, -.75), uaR=(-2.35, 0, .05), faR=(-.15, 0, 0), uaL=(.15, 0, .15), faL=(-1.0, 0, 0)); e = dict(c, uaR=(-.95, 0, .30), faR=(-.35, 0, 0), pos=(0, -.14, -.07)); return claves([(0, a), (.36, b), (.46, c1), (.56, c), (.70, e), (1, a)], t)
 def cargador(base, gp=(-.05, -.22, -.14)):
     """Saca el cargador vacío, lo tira, busca otro en el chaleco, lo encaja de un golpe y monta el arma."""
     def f(t):
@@ -42,10 +38,6 @@ def anota(t): a = 2*pi*t; return G_((onda(t, .02, 61), -.36, -.20+onda(t, .015, 
 def rebusca(t): a = t*2*pi; return dict(pos=(0, .05, -.44), root=(.04, 0, .05*sin(a)), spine=(.42+.06*sin(a+1), 0, .12*sin(a)), chest=(.22, 0, .08*sin(a*2)), head=(.10+onda(t, .10, 71), 0, .30*sin(a+.4)), uaL=(-.95+.30*sin(a*2), 0, -.05), faL=(-.75+.30*sin(a*2+1), 0, 0), uaR=(-.95+.30*sin(a*2+2.4), 0, .05), faR=(-.75+.30*sin(a*2+3), 0, 0), thL=(-1.4, 0, .1), shL=(1.5, 0, 0), thR=(-.1, 0, -.15), shR=(1.75, 0, 0), ftR=(.5, 0, 0))
 def duerme(t): s = sin(t*2*pi); return dict(root=(-1.50, 0, 0), pos=(0, .15, -.86), spine=(.04+.025*s, 0, 0), chest=(.03+.025*s, 0, 0), head=(.10, 0, .25), uaL=(.08, 0, -1.35), faL=(-1.55, 0, 0), uaR=(-.05, 0, .22), faR=(-.2, 0, 0), thL=(-.25, 0, .1), shL=(.5, 0, 0), thR=(-.05, 0, -.1), shR=(.1, 0, 0), gunpos=(-.44, .06, -.20), gun=(1.5, .1, 0))
 DOS = dict(handR=(0, .20, 0), handL=(0, .06, 0))
-def garrotazo(t):
-    a = dict(DOS, gunpos=(-.16, -.26, -.10), gun=(-.9, 0, .2), root=(0, 0, .1), pos=(0, 0, -.03), spine=(.08, 0, 0), chest=(0, 0, 0), head=(0, 0, 0), **PASOS); b = dict(a, gunpos=(-.24, -.06, .12), gun=(-1.85, .25, .6), root=(-.05, 0, -.50), pos=(0, .09, -.05), spine=(-.12, 0, -.36), chest=(-.10, 0, -.48), head=(.05, 0, 1.05)); c = dict(a, gunpos=(.02, -.46, -.12), gun=(.10, .2, -.35), root=(.10, 0, .45), pos=(0, -.12, -.06), spine=(.32, 0, .26), chest=(.20, 0, .42), head=(-.2, 0, -.75)); d = dict(a, gunpos=(.18, -.32, -.34), gun=(.75, .2, -1.25), root=(.12, 0, .60), pos=(0, -.13, -.08), spine=(.40, 0, .34), chest=(.22, 0, .52), head=(-.25, 0, -.95)); return claves([(0, a), (.30, b), (.36, b), (.52, c), (.66, d), (1, a)], t)
-def tajo(t):
-    a = dict(handR=GRIP['R'], gunpos=(-.22, -.24, -.18), gun=(.2, 0, .1), uaL=(-.9, 0, -.1), faL=(-1.1, 0, 0), root=(0, 0, .15), pos=(0, 0, -.03), spine=(.10, 0, 0), chest=(0, 0, 0), head=(0, 0, 0), **PASOS); b = dict(a, gunpos=(-.25, -.08, .16), gun=(-.6, 0, .2), root=(-.03, 0, -.12), pos=(0, .06, -.03), chest=(-.05, 0, -.45), spine=(-.04, 0, -.28), head=(0, 0, .7)); c = dict(a, gunpos=(-.04, -.48, -.10), gun=(.55, 0, -.2), root=(.08, 0, .38), pos=(0, -.12, -.06), chest=(.22, 0, .38), spine=(.34, 0, .2), head=(-.2, 0, -.7), uaL=(-.2, 0, .2)); return claves([(0, a), (.30, b), (.50, c), (.64, c), (1, a)], t)
 def empellon(kind):
     """Empujar con el cuerpo: las dos palmas, el fusil atravesado o la mano libre si la otra lleva algo."""
     M = {'mano': (dict(handR=(-.10, 0, 0), handL=(.10, 0, 0)), (0, -.20, -.06), (0, -.43, -.01), (0, 0, 0), (0, 0, 0)), 'fusil': (dict(handR=GRIP['R'], handL=GRIP['L']), (-.12, -.19, -.14), (-.12, -.37, -.03), (.25, 0, 1.15), (.05, 0, 1.30)),
@@ -56,9 +48,17 @@ def empellon(kind):
 def pistola(t): return dict(handR=GRIP['R'], handL=(.03, .01, -.075), gunpos=(-.05+onda(t, .004, 81), -.44, .02+onda(t, .005, 82)), gun=(onda(t, .012, 83), 0, onda(t, .012, 84)), root=(.03, 0, .15), pos=(onda(t, .008, 85), -.03, -.055), spine=(.17+onda(t, .012, 86, 2), 0, -.05), chest=(.05, 0, -.08), head=(.0, .05, 0), **PASOS)
 
 # ---------- sobre captura ----------
-ALTA = dict(gunpos=(-.05, -.27, -.20), gun=(.35, 0, .75)); BAJA = dict(gunpos=(-.08, -.26, -.24), gun=(.45, 0, .55)); MIRA = dict(gunpos=(-.09, -.24, -.02), gun=(0, 0, 0))
-def armado(C, tk, hold, z=1., tronco=.05, firme=.35, mundo=0., cabeza=.5, retraso=1.2, giro=0., rapido=1., **k):
-    P = anda(C, tk, zancada=z, estilo=soldado(tronco, 0, giro, 0, firme), rapido=rapido, **k); return empuna(P, hold['gunpos'], hold['gun'], hold.get('manos', GRIP), mundo, 0, cabeza, retraso)
+ALTA = dict(gunpos=(-.05, -.27, -.20), gun=(.35, 0, .75)); BAJA = dict(gunpos=(-.08, -.26, -.24), gun=(.45, 0, .55)); MIRA = dict(gunpos=(-.09, -.24, -.02), gun=(0, 0, 0)); RASA = dict(gunpos=(-.09, -.24, -.07), gun=(.08, 0, .05))
+def de_frente(P, a=.12, w=.8):
+    """Gira cintura y pecho para que el tronco mire adelante aunque la cadera vaya sesgada; `a` es el sesgo que conserva, hombro izquierdo por delante."""
+    v = P.W[:, 2]@np.array([0, -1., 0]); d = (np.arctan2(v[:, 0].mean(), -v[:, 1].mean())+a)*w; L = P.local(); gira(P, L, 'spine', z=-d*.5); gira(P, L, 'chest', z=-d*.5); return P.deLocal(L)
+def cuelga(C, tk, z=1., tronco=0., **k):
+    """Con las manos libres: lo que lleve va a la espalda y los brazos hacen lo que hacía la persona captada."""
+    P = anda(C, tk, zancada=z, estilo=suelto(tronco), **k); return empuna(P, ESPALDA['gunpos'], ESPALDA['gun'], {}, 0, 0, 0, .8)
+def armado(C, tk, hold, z=1., tronco=.05, firme=.35, mundo=0., cabeza=.5, retraso=1.2, giro=0., rapido=1., frente=None, **k):
+    P = anda(C, tk, zancada=z, estilo=soldado(tronco, 0, giro, 0, firme), rapido=rapido, **k)
+    if frente is not None: de_frente(P, frente)
+    return empuna(P, hold['gunpos'], hold['gun'], hold.get('manos', GRIP), mundo, 0, cabeza, retraso)
 def suelto(tronco=.03, baja=0.):
     def f(P, L):
         gira(P, L, 'spine', tronco); gira(P, L, 'head', -tronco); lleva(P, L, 'jaw', 0); lleva(P, L, 'gun', 0)
@@ -71,7 +71,7 @@ def paso_giro(f, n=2):
 def lanzador(O, C, m, arma):
     def pon(n, i, P, dur, loop, dt=None, **ex):
         if dt: P = remuestra(P, dt, loop)
-        O.append((n if i == 0 else f'{n}~{i+1}', P, dur, loop, dict(ex, **({'dist': round(float(P.dist), 3), 'cic': getattr(P, 'cic', 1) or 1} if P.dist else {}))))
+        O.append((n if i == 0 else f'{n}~{i+1}', P, dur, loop, dict(ex, **medidas_(P))))
     def muere(n, i, P0, f0, dur, corta, **kw): P = tumba(cae(C, P0, int(f0*P0.T), dur, arma=arma, **kw), m, 0.); pon(n, i, P, corta, 0, .045, fin=[round(float(P.p[-1, 0]), 3), round(float(-P.p[-1, 1]), 3)]); return P
     return pon, muere
 def muertes(muere, Q, R, A, civil=False):
@@ -85,17 +85,22 @@ def soldados(nombre, C, m):
     O = []; pon, muere = lanzador(O, C, m, True); pesado = nombre in ('s_mg', 's_at', 's_flame', 'b_mg', 'b_rpg'); lanza = nombre in ('s_at', 'b_rpg'); bandido = nombre[0] == 'b'; tr = .10 if pesado else .06
     I = []
     for i, tk in enumerate(('quieto', 'mira', 'otea')): P = armado(C, tk, BAJA, tronco=(.05, -.62, .06)[i], firme=.5, cabeza=.0, retraso=0); I.append(P); pon('idle', i, P, P.dur, 1, .11)
+    for i, tk in enumerate(('descansa', 'inquieto')): P = armado(C, tk, BAJA, tronco=.04, firme=.15, cabeza=0, retraso=1.5, abre=.02); pon('idle', 3+i, P, P.dur, 1, .11)
     pon('march', 0, armado(C, 'paseo', BAJA, 1.15, tr), 0, 1, .045); pon('march', 1, armado(C, 'normal', BAJA, 1.15, tr+.03), 0, 1, .045)
     J = armado(C, 'trota', ALTA, 1.08, tr+.05, baja=.01); pon('jog', 0, J, 0, 1, .032); J2 = armado(C, 'trota2', ALTA, 1.0, tr, cabeza=.4); pon('jog', 1, J2, 0, 1, .034)
     R1 = armado(C, 'corre', ALTA, 1.22, tr+.08, baja=.015, rapido=1.12); pon('run', 0, R1, 0, 1, .030); R2 = armado(C, 'corre2', ALTA, 1.26, tr+.10, baja=.02, rapido=1.12); pon('run', 1, R2, 0, 1, .030)
     A = armado(C, 'decidido', MIRA, 1.16, .16, .6, mundo=.9, cabeza=.75, baja=.055, retraso=.8); pon('walk', 0, A, 0, 1, .040); pon('walk', 1, armado(C, 'firme', MIRA, 1.30, .18, .6, mundo=.9, cabeza=.75, baja=.06, retraso=.8), 0, 1, .040)
-    A0 = dicta(C, apunta, 20, 2.6, True, 'planta', abre=.03); pon('fire', 0, A0, 2.6, 1); pon('fire', 1, dicta(C, apunta2, 20, 2.9, True, 'planta', abre=.045), 2.9, 1)
+    # apuntando: cada dirección tiene su propio paso, y lo mismo agachado
+    ap_ = dict(mundo=.9, cabeza=.75, retraso=.8, firme=.4, frente=.12); T_ = .04 if pesado else 0; SUF = dict(A='_a', I='_i', D='_d')
+    pon('walk', 2, armado(C, 'asalta', MIRA, 1.22, .02+T_, baja=.02, **ap_), 0, 1, .040); pon('walk', 3, armado(C, 'asalta2', MIRA, 1.30, .02+T_, baja=.02, **ap_), 0, 1, .040)
+    for q, z in (('A', 1.35), ('I', 1.25), ('D', 1.25)): pon('walk'+q, 0, armado(C, 'asalta'+SUF[q], MIRA, z, .02+T_, baja=.03, **ap_), 0, 1, .036)
+    for q, z in (('', 1.15), ('A', 1.3), ('I', 1.12), ('D', 1.12)): pon('sneak'+q, 0, armado(C, 'agacha'+SUF.get(q, ''), RASA, z, .06, baja=.10, **ap_), 0, 1, .036)
+    A0 = dicta(C, apunta, 20, 2.6, True, 'planta', abre=.03); pon('fire', 0, A0, 2.6, 1); pon('fire', 1, dicta(C, apunta2, 20, 2.9, True, 'planta', abre=.045), 2.9, 1); V_ = armado(C, 'vigila', MIRA, 1, .10+T_, baja=.035, abre=.05, **dict(ap_, frente=.22)); pon('fire', 2, V_, V_.dur, 1, .11)
     for n, f, d in (('kneel', rodilla, 2.7), ('prone', cuerpo_a_tierra, 2.8), ('low', agazapa, 4.2), ('low~2', agazapa2, 5.0), ('heal', cura, 2.4), ('hurt', herido, 3.4)): O.append((n, dicta(C, f, max(20, int(d*11)), d, True, 'libre', malla_=m), d, 1, {}))
     P = dicta(C, reptar, 24, 1.3, True, 'libre', malla_=m); P.dist = .98*C.H; pon('crawl', 0, P, 1.3, 1)
     def arrastra_(P, L): gira(P, L, 'spine', .55); gira(P, L, 'chest', .32); gira(P, L, 'head', -.55); lleva(P, L, 'uaL', -.98, 0, -.02, .9); lleva(P, L, 'faL', -.22, 0, 0, .9); lleva(P, L, 'uaR', -.98, 0, .02, .9); lleva(P, L, 'faR', -.22, 0, 0, .9); lleva(P, L, 'jaw', 0)
     D = anda(C, 'paseo', zancada=1.0, baja=.13, estilo=arrastra_); D = empuna(D, ESPALDA['gunpos'], ESPALDA['gun'], {}, 0, 0, 0, .8); pon('drag', 0, D, 0, 1, .05)
-    paso = dict(L=lambda t: (0, -.16*ease(np.clip((t-.34)/.14, 0, 1))*(1-ease(np.clip((t-.78)/.22, 0, 1))), .07*sin(pi*np.clip((t-.34)/.14, 0, 1))+.04*sin(pi*np.clip((t-.78)/.22, 0, 1))))
-    pon('throw', 0, dicta(C, granada, 30, 1.0, False, 'planta', brio=1.25, paso=paso), 1.0, 0)
+    P = golpea(C, 'hachazo', 1.0, (.12, .72), estilo=soldado(.04, firme=0.)); P = empuna(P, BAJA['gunpos'], BAJA['gun'], dict(L=GRIP['L']), 0, 0, 0, 1., bucle=False); pon('throw', 0, P, 1.0, 0)
     pon('reload', 0, dicta(C, cargador(rodilla), 40, 1.9, False, 'libre', brio=1.3, malla_=m), 1.9, 0); pon('reload', 1, dicta(C, cargador(apunta), 40, 1.9, False, 'planta', brio=1.3), 1.9, 0)
     pon('giro', 0, dicta(C, lambda t: dict(apunta(t), pos=(.02*sin(2*pi*t), -.03, -.06)), 14, .62, True, 'planta', **paso_giro(0)), .62, 1)
     muertes(muere, I[0], R1, A0); [O.__setitem__(k, (o[0], o[1], o[2] or o[1].dur, o[3], o[4])) for k, o in enumerate(O)]; return O
@@ -103,7 +108,11 @@ def soldados(nombre, C, m):
 def civiles(nombre, C, m):
     O = []; pon, muere = lanzador(O, C, m, True); I = []; tabla = nombre == 'c_sci'; H = dict(gunpos=(-.0, -.33, -.24), gun=(.25, 0, 1.3)) if tabla else BAJA
     for i, tk in enumerate(('quieto', 'mira', 'otea')): P = armado(C, tk, H, tronco=(.04, -.60, .04)[i], firme=.3, cabeza=0, retraso=0); I.append(P); pon('idle', i, P, P.dur, 1, .11)
+    for i, tk in enumerate(('descansa', 'inquieto') if tabla else ('brazos_c', 'bolsas', 'abatido', 'jarras', 'inquieto')): P = armado(C, tk, H, tronco=.03, firme=.1, cabeza=0, retraso=1.) if tabla else cuelga(C, tk); pon('idle', 3+i, P, P.dur, 1, .11)
     for i, tk in enumerate(('normal', 'tranquilo')): pon('walk', i, armado(C, tk, H, 1.1, .05, cabeza=.3), 0, 1, .045)
+    if not tabla:
+        for i, (tk, z) in enumerate((('bolsillos', 1.1), ('receloso', 1.1), ('apura', 1.0))): pon('walk', 2+i, cuelga(C, tk, z), 0, 1, .045)
+        for i, (tk, z) in enumerate((('vuelve', 1.35), ('cubre', 1.4))): pon('jog', 1+i, cuelga(C, tk, z), 0, 1, .034)
     J = armado(C, 'trota', H if tabla else ALTA, 1.05, .08); pon('jog', 0, J, 0, 1, .032); R = armado(C, 'corre', H if tabla else ALTA, 1.1, .12, rapido=1.05); pon('run', 0, R, 0, 1, .030)
     pon('mine', 0, dicta(C, pico, 34, 1.35, True, 'planta', brio=.95), 1.35, 1); pon('work', 0, dicta(C, anota, 34, 4.2, True, 'planta'), 4.2, 1); pon('hurt', 0, dicta(C, herido, 34, 3.4, True, 'libre', malla_=m), 3.4, 1); pon('low', 0, dicta(C, agazapa, 34, 4.2, True, 'libre', malla_=m), 4.2, 1)
     muertes(muere, I[0], R, I[0], True); [O.__setitem__(k, (o[0], o[1], o[2] or o[1].dur, o[3], o[4])) for k, o in enumerate(O)]; return O
@@ -119,7 +128,8 @@ def supervivientes(nombre, C, m):
     def mov(tk, z, tronco, corre=False, **k): return coge(anda(C, tk, zancada=z, estilo=soldado(tronco, firme=.25) if fus else suelto(tronco), **k), corre)
     for i, tk in enumerate(('quieto', 'mira', 'otea')): P = coge(anda(C, tk, estilo=soldado((.04, -.60, .04)[i]) if fus else suelto((.04, -.60, .04)[i], (0, .85, .3)[i]))); I.append(P); pon('idle', i, P, P.dur, 1, .11)
     pon('walk', 0, mov('paseo' if nombre[0] == 'v' else 'normal', 1.18, .04), 0, 1, .042); pon('jog', 0, mov('trota', 1.02, .06, True), 0, 1, .032); R = mov('corre' if nombre[0] == 'v' else 'corre2', 1.14, .08, True, rapido=1.05); pon('run', 0, R, 0, 1, .030)
-    S = anda(C, 'acecho', zancada=1.0, baja=.02, estilo=(soldado(.02, -.1, firme=.4) if fus else suelto(.0))); pon('sneak', 0, coge(S), 0, 1, .05)
+    S = anda(C, 'agacha', zancada=1.0, baja=.06, estilo=(soldado(.02, -.05, firme=.4) if fus else suelto(.0))); pon('sneak', 0, coge(S), 0, 1, .05); SUF = dict(A='_a', I='_i', D='_d')
+    for q, z in (('A', 1.1), ('I', 1.), ('D', 1.)): pon('sneak'+q, 0, coge(anda(C, 'agacha'+SUF[q], zancada=z, baja=.06, estilo=(soldado(.02, -.05, firme=.4) if fus else suelto(0.)))), 0, 1, .040)
     def bajo(t):
         p = agazapa(t)
         if fus: return p
@@ -127,12 +137,20 @@ def supervivientes(nombre, C, m):
         p.update(uaL=(-.75, 0, .1), faL=(-.95, 0, -.2), uaR=(-.55, 0, -.1), faR=(-.85, 0, .1))
         if kind != 'mano': p.update(handR=(-.02, 0, -.05) if kind == 'pist' else (0, .20, 0), gunpos=(-.20, -.30, -.30), gun=(.75, 0, .1) if kind == 'pist' else (-.6, 0, .25))
         return p
-    pon('low', 0, dicta(C, bajo, 40, 4.2, True, 'libre', malla_=m), 4.2, 1); da = {'mano': (empellon('mano'), .62), 'palo': (garrotazo, .70), 'pist': (tajo, .62), 'fusil': (empellon('fusil'), .62)}[kind]; adel = dict(L=lambda t: (0, -.12*ease(np.clip((t-.24)/.2, 0, 1))*(1-ease(np.clip((t-.7)/.3, 0, 1))), .05*sin(pi*np.clip((t-.24)/.2, 0, 1))+.04*sin(pi*np.clip((t-.7)/.3, 0, 1))))
-    pon('attack', 0, dicta(C, da[0], 24, da[1], False, 'planta', brio=1.7, paso=adel), da[1], 0); pon('push', 0, dicta(C, empellon(kind), 20, .5, False, 'planta', brio=1.9, paso=adel), .5, 0)
+    pon('low', 0, dicta(C, bajo, 40, 4.2, True, 'libre', malla_=m), 4.2, 1); da = .70 if kind == 'palo' else .62; adel = dict(L=lambda t: (0, -.12*ease(np.clip((t-.24)/.2, 0, 1))*(1-ease(np.clip((t-.7)/.3, 0, 1))), .05*sin(pi*np.clip((t-.24)/.2, 0, 1))+.04*sin(pi*np.clip((t-.7)/.3, 0, 1))))
+    if fus: pon('attack', 0, dicta(C, empellon('fusil'), 24, da, False, 'planta', brio=1.7, paso=adel), da, 0)
+    for i, (tk, tr, otra) in enumerate(dict(mano=(('directo', (.32, .95), 0), ('gancho', (.28, .86), 1), ('directo2', (.36, .95), 0)), palo=(('hachazo', (.24, .64), 0), ('manotazo', (.13, .42), 0)), pist=(('gancho', (.28, .86), 1),)).get(kind, ())): P = coge(golpea(C, tk, da, tr, bool(otra), suelto(.03), n=22)); pon('attack', i, P, da, 0)
+    pon('push', 0, dicta(C, empellon(kind), 20, .5, False, 'planta', brio=1.9, paso=adel), .5, 0)
     f = pistola if kind == 'pist' else apunta; pon('fire', 0, dicta(C, f, 20, 2.6, True, 'planta'), 2.6, 1)
     if kind == 'pist': P = anda(C, 'decidido', zancada=.95, baja=.04, estilo=soldado(.12, firme=.6)); P = empuna(P, (-.05, -.44, .01), (0, 0, 0), dict(R=GRIP['R'], L=(.03, .01, -.075)), .9, 0, .75, .8)
     else: P = armado(C, 'decidido', MIRA, .95, .14, .6, mundo=.9, cabeza=.75, baja=.05, retraso=.8)
-    pon('aimwalk', 0, P, 0, 1, .040); pon('reload', 0, dicta(C, cargador_corto if kind == 'pist' else cargador(apunta), 40, 1.9, False, 'planta', brio=1.3), 1.9, 0)
+    pon('aimwalk', 0, P, 0, 1, .040)
+    if kind in ('pist', 'fusil'):   # apuntando de lado y hacia atrás
+        for q in 'AID':
+            if fus: P = armado(C, 'asalta'+SUF[q], MIRA, 1.1, .02, .4, mundo=.9, cabeza=.75, baja=.02, retraso=.8, frente=.12)
+            else: P = empuna(de_frente(anda(C, 'asalta'+SUF[q], zancada=1.1, baja=.02, estilo=soldado(.02, firme=.5)), 0.), (-.05, -.44, .01), (0, 0, 0), dict(R=GRIP['R'], L=(.03, .01, -.075)), .9, 0, .75, .8)
+            pon('aimwalk'+q, 0, P, 0, 1, .040)
+    pon('reload', 0, dicta(C, cargador_corto if kind == 'pist' else cargador(apunta), 40, 1.9, False, 'planta', brio=1.3), 1.9, 0)
     pon('work', 0, dicta(C, rebusca, 34, 2.6, True, 'libre', malla_=m), 2.6, 1); pon('sleep', 0, dicta(C, duerme, 10, 4, True, 'libre', malla_=m), 4, 1); pon('hurt', 0, dicta(C, dolido, 34, 3.4, True, 'planta'), 3.4, 1)
     pon('giro', 0, dicta(C, lambda t: dict(f(t), pos=(.02*sin(2*pi*t), -.03, -.06)), 14, .62, True, 'planta', **paso_giro(0)), .62, 1)
     muertes(muere, I[0], R, I[0]); [O.__setitem__(k, (o[0], o[1], o[2] or o[1].dur, o[3], o[4])) for k, o in enumerate(O)]; return O

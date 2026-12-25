@@ -1,13 +1,15 @@
 """Capas que convierten una captura en un personaje: zancada, peso, brazos con inercia, arma a dos manos y claves con muelle."""
 import os
 from captura import *
-_N = None
-def datos():
-    global _N
-    if _N is None: _N = np.load(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'cmu.npz'))
-    return _N
+_N = {}
+def datos(k):
+    """La toma está en la captura de Carnegie Mellon o en la de 100STYLE; cada una trae su propia postura de reposo."""
+    for f in ('cmu', 'estilos'):
+        if f not in _N: _N[f] = np.load(os.path.join(os.path.dirname(os.path.abspath(__file__)), f+'.npz'))
+        if k+'_x' in _N[f]: return _N[f]
+    raise KeyError(k)
 def lee_toma(k):
-    N = datos(); e, dt = N[k+'_e']; x = N[k+'_x']/e; q = N[k+'_q']/32767; T = len(x); X = np.zeros((T, 31, 3)); R = ident(T*31).reshape(T, 31, 3, 3)
+    N = datos(k); e, dt = N[k+'_e']; x = N[k+'_x']/e; q = N[k+'_q']/32767; T = len(x); X = np.zeros((T, 31, 3)); R = ident(T*31).reshape(T, 31, 3, 3)
     for i, p in enumerate(('root', 'lfemur', 'rfemur', 'ltibia', 'lfoot')): X[:, I[p]] = x[:, i]
     for i, b in enumerate(BONES[:14]): R[:, I[MAPA[b][0]]] = Rot.from_quat(q[:, i]).as_matrix()
     return X, R, N['X0'], N['R0']
@@ -28,23 +30,25 @@ def lleva(P, L, b, x, y=0, z=0, w=1.):
     """Acerca un hueso a una postura (respecto a su padre) conservando parte del movimiento real."""
     G = eul(*(np.broadcast_to(np.asarray(q, float), (P.T,)) for q in (x, y, z))); L[:, B[b]] = slerp(L[:, B[b]], G, np.broadcast_to(np.asarray(w, float), (P.T,)))
 
-def anda(C, k, zancada=1., baja=0., estilo=None, abre=0., rapido=1., arrastra=(0, 0), sosten=0.):
-    """Ciclo de marcha listo para el juego. Devuelve la pose, los metros por ciclo y la duración."""
-    X, R, X0, R0 = lee_toma(k); P, _ = pasa(C, X, R, X0, R0); l = P.T-1; v = -(P.p[-1, 1]-P.p[0, 1])/l; quieto = v < .1*DT; v = 0 if quieto else v; P = cierra(P, v, l)
-    avance = np.c_[np.zeros(l), -v*np.arange(l), np.zeros(l)]; Q = Pose(C, P.W, P.p+avance)
+def anda(C, k, zancada=1., baja=0., estilo=None, abre=0., rapido=1., arrastra=(0, 0), sosten=0., mira=0.):
+    """Ciclo de marcha listo para el juego: la pose con sus metros por ciclo, su duración y el rumbo del paso (de lado o hacia atrás). `mira` gira el cuerpo entero sin cambiar por dónde va."""
+    X, R, X0, R0 = lee_toma(k); N = datos(k); rum = float(N[k+'_r'][0]) if k+'_r' in N else 0.; P, _ = pasa(C, X, R, X0, R0); l = P.T-1
+    if mira: G = rz(np.array([mira]))[0]; P.W = G@P.W; P.p = ap(G, P.p-P.p[:1]*[1, 1, 0]); rum = rum+mira
+    n = np.array([np.sin(rum), -np.cos(rum), 0]) if rum else np.array([0, -1., 0]); v = float((P.p[-1]-P.p[0])@n)/l; quieto = v < .1*DT; v = 0 if quieto else v; P = cierra(P, v*n, l)
+    avance = v*n*np.arange(l)[:, None]; Q = Pose(C, P.W, P.p+avance)
     A = {q: np.ones(l, bool) for q in 'LR'} if quieto else apoyos(Q, v, C.H, v); P = alinea_pies(P, A)
     F = {q: P.pos()[:, B['ft'+q]].copy() for q in 'LR'}; pol = {q: P.pos()[:, B['sh'+q]]-(P.pos()[:, B['th'+q]]+F[q])/2 for q in 'LR'}
     for q, sg, ar in (('L', 1, arrastra[0]), ('R', -1, arrastra[1])):
-        F[q][:, 1] *= zancada; F[q][:, 0] += sg*abre*C.H; z0 = np.percentile(F[q][:, 2], 5); F[q][:, 2] = z0+(F[q][:, 2]-z0)*(1-ar)
-    v *= zancada; P.p[:, 1] *= 1+(zancada-1)*.5; P.p[:, 2] -= baja*C.H
+        F[q] += (zancada-1)*(F[q]@n)[:, None]*n; F[q][:, 0] += sg*abre*C.H; z0 = np.percentile(F[q][:, 2], 5); F[q][:, 2] = z0+(F[q][:, 2]-z0)*(1-ar)
+    v *= zancada; P.p += (zancada-1)*.5*(P.p@n)[:, None]*n; P.p[:, 2] -= baja*C.H
     if sosten: P.p[:, 2] = P.p[:, 2]*(1-sosten)+P.p[:, 2].mean()*sosten
     if estilo: L = P.local(); estilo(P, L); P.deLocal(L)
     for q in 'LR': dos_huesos(P, q, F[q], pol[q])
-    P = clava(P, v, A)
+    P = clava(P, v*n, A)
     if not quieto:   # el ciclo empieza siempre al apoyar el pie izquierdo: así se puede pasar de andar a correr sin cruzar las piernas
         a = A['L']; e = [i for i in range(l) if a[i] and not a[i-1]]
-        if e: P = P.gira(e[0]); P.cic = len(e)
-    P.dur = l*DT/rapido; P.dist = v*l; return P
+        if e: P = P.gira(e[0]); P.cic = len(e) if k+'_r' not in N else int(N[k+'_r'][1])
+    P.dur = l*DT/rapido; P.dist = v*l; P.rum = rum; return P
 
 def zombi(encorva=.25, cabeza=.1, ladea=0., izq=None, der=None, wi=.7, wd=.7, boca=.35, sem=1, tics=1., torsion=0., hombro=0.):
     """Postura de infectado: tronco vencido, cabeza que cuelga, brazos tendidos o muertos y espasmos."""
@@ -58,6 +62,23 @@ def zombi(encorva=.25, cabeza=.1, ladea=0., izq=None, der=None, wi=.7, wd=.7, bo
         if hombro: gira(P, L, 'chest', 0, hombro, 0)
         lleva(P, L, 'jaw', boca+np.abs(n(.2, 9, 5)), 0, 0, 1.); lleva(P, L, 'gun', 0, 0, 0, 1.)
     return f
+
+def espejo(P):
+    """La misma toma con la otra mano."""
+    M = np.diag([-1., 1, 1]); o = [i if b[-1] not in 'LR' else B[b[:-1]+('R' if b[-1] == 'L' else 'L')] for i, b in enumerate(BONES)]; P.W = M@P.W[:, o]@M; P.p = P.p*[-1, 1, 1]; return P
+def golpea(C, k, dur, tramo=(0, 1), otra=False, estilo=None, guardia=None, entra=.16, sale=.24, n=None, gira_=0.):
+    """Un golpe captado de una persona: los pies se quedan donde los puso y el tronco sale y vuelve a la postura de `guardia` (giros locales de cintura para arriba)."""
+    X, R, X0, R0 = lee_toma(k); P, _ = pasa(C, X, R, X0, R0); i, j = int(tramo[0]*(P.T-1)), int(np.ceil(tramo[1]*(P.T-1)))+1; P = Pose(C, P.W[i:j], P.p[i:j])
+    if gira_: G = rz(np.array([gira_]))[0]; P.W = G@P.W; P.p = ap(G, P.p)
+    if otra: P = espejo(P)
+    T = n or max(12, int(round(dur/.04))); t = np.linspace(0, P.T-1, T); a = np.minimum(t.astype(int), P.T-2); f = (t-a)[:, None]; W = np.stack([slerp(P.W[a, b], P.W[a+1, b], f[:, 0]) for b in range(16)], 1); P = Pose(C, W, P.p[a]*(1-f)+P.p[a+1]*f)
+    P.p[:, :2] -= P.p[[0, -1], :2].mean(0)
+    if estilo: L = P.local(); estilo(P, L); P.deLocal(L)
+    if guardia is not None:
+        u = np.linspace(0, 1, T); w = np.maximum(1-ease(np.clip(u/entra, 0, 1)), ease(np.clip((u-1+sale)/sale, 0, 1))); L = P.local()
+        for b in (1, 2, 3, 4, 5, 6, 7, 15): L[:, b] = slerp(L[:, b], np.broadcast_to(guardia[b], (T, 3, 3)), w)
+        P.deLocal(L)
+    q = sueno_pie(P); z = np.minimum(q['L'][:, :, 2].min(1), q['R'][:, :, 2].min(1)); P.p[:, 2] -= suave(z, 1., mode='nearest'); P.g = P.pos()[:, 2]+ap(P.W[:, 2], C.J[14]-C.J[2]); P.dur = dur; P.dist = 0; return P
 
 # ---------- arma larga ----------
 GRIP = dict(R=(-.02, .0, -.05), L=(.0, -.36, .01))

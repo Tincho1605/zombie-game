@@ -14,8 +14,9 @@ export const CUTS = {
 
 /* iAnim: fotogramas del movimiento actual y escala; iBl: los del movimiento que se apaga y cuánto queda de él
    iDy: giro del tronco respecto a las piernas, inclinación lateral y frontal, altura de la cintura; iPv: cintura (x, z) y golpe (x, z)
+   iMi: cabeza respecto al cuerpo (giro, alza, ladeo) y culatazo del arma
    iEx: x máscara de huesos cortados; y 0 cuerpo, >0 trozo suelto (hueso raíz + 1); z giro del trozo; w semilla propia de cada individuo */
-const VS_HEAD = `attribute vec4 iPos,iAnim,iTint,iEx,iBl,iDy,iPv; attribute vec4 vcol; attribute vec3 aSkin; uniform sampler2D tB; uniform vec3 uJ[16];
+const VS_HEAD = `attribute vec4 iPos,iAnim,iTint,iEx,iBl,iDy,iPv,iMi; attribute vec4 vcol; attribute vec3 aSkin; uniform sampler2D tB; uniform vec3 uJ[16];
   varying vec4 vC; varying float vFl,vGo,vSd; varying vec3 vR;
   vec3 rotY(vec3 p, float a){ float c=cos(a),s=sin(a); return vec3(p.x*c+p.z*s,p.y,-p.x*s+p.z*c); }
   vec3 rotA(vec3 p, vec3 k, float a){ float c=cos(a),s=sin(a); return p*c+cross(k,p)*s+k*dot(k,p)*(1.-c); }
@@ -24,18 +25,25 @@ const VS_HEAD = `attribute vec4 iPos,iAnim,iTint,iEx,iBl,iDy,iPv; attribute vec4
   void suma(int c, float f, float a){ if(a>.002){ int r=int(f); K0+=texelFetch(tB,ivec2(c,r),0)*a; K1+=texelFetch(tB,ivec2(c+1,r),0)*a; K2+=texelFetch(tB,ivec2(c+2,r),0)*a; } }
   void bone(int b, float w){ int c=b*3; float u=w*(1.-iBl.w), v=w*iBl.w; suma(c,iAnim.x,u*(1.-iAnim.z)); suma(c,iAnim.y,u*iAnim.z); if(v>.002){ suma(c,iBl.x,v*(1.-iBl.z)); suma(c,iBl.y,v*iBl.z); } }
   float alto(int b){ return b==1?.5:(b==0||(b>7&&b<14))?0.:1.; }
-  float kT;
+  float kT,kC;
+  float deC(int b){ return b==3||b==15?1.:0.; }
+  float deA(int b){ return b==14||b==5||b==7?1.:b==4||b==6?.55:b==3||b==15?.22:b==2?.12:0.; }
   vec3 dina(vec3 p){ if(abs(iDy.x)>.004){ vec3 o=vec3(iPv.x,0.,iPv.y); p=o+rotY(p-o,-iDy.x*kT); } float h=max(0.,p.y-iDy.w); p.xz+=iPv.zw*h*(1.+.7*h); p.y-=dot(iPv.zw,iPv.zw)*h*.6; float y=max(0.,p.y); p.x+=iDy.y*y; p.z+=iDy.z*y; return p; }
   vec3 joint(int b){ K0=K1=K2=vec4(0.); bone(b,1.); vec4 j=vec4(uJ[b],1.); return vec3(dot(K0,j),dot(K1,j),dot(K2,j)); }
+  // la cabeza busca lo que mira y el arma empuja hombro y brazos hacia atrás en cada tiro
+  vec3 vivo(vec3 p, int a){ int b=int(aSkin.y); float w=aSkin.z; kC=mix(deC(b),deC(a),w);
+    if(kC>.01&&dot(iMi.xyz,iMi.xyz)>1e-5){ vec3 o=joint(3), q=p-o; vec3 m=iMi.xyz*kC; float c=cos(m.y),s=sin(m.y); q=vec3(q.x,q.y*c+q.z*s,q.z*c-q.y*s); c=cos(m.z); s=sin(m.z); q=vec3(q.x*c-q.y*s,q.y*c+q.x*s,q.z); p=o+rotY(q,m.x); }
+    if(iMi.w>.004){ float k=mix(deA(b),deA(a),w)*iMi.w; p.z-=.05*k; if(k>0.) p.y+=k*.035*max(0.,p.z-.1); } return p; }
   bool cut(int b){ return ((int(iEx.x)>>b)&1)==1; }
   vec3 pose(){ int a=int(aSkin.x); vGo=0.; kT=mix(alto(int(aSkin.y)),alto(a),aSkin.z); vec3 p, o=vec3(0.); bool gib=iEx.y>.5; int top=int(iEx.y)-1;
     if(gib) o=joint(top);
     if(iEx.x>.5 && cut(a)!=gib){ int b=a; vGo=iEx.x<65535.?1.:0.; if(gib) p=o; else { for(int i=0;i<5;i++){ int q=par(b); if(q<0||!cut(q)) break; b=q; } p=joint(b==0?1:b); kT=alto(b); } K0=vec4(1.,0.,0.,0.);K1=vec4(0.,1.,0.,0.);K2=vec4(0.,0.,1.,0.); }
     else { K0=K1=K2=vec4(0.); bone(a,aSkin.z); if(aSkin.z<.997) bone(int(aSkin.y),1.-aSkin.z); vec4 v=vec4(position,1.); p=vec3(dot(K0,v),dot(K1,v),dot(K2,v)); }
+    kC=0.; if(!gib&&vGo<=0.&&(iMi.w>.004||dot(iMi.xyz,iMi.xyz)>1e-5)){ vec4 a0=K0,a1=K1,a2=K2; p=vivo(p,a); K0=a0;K1=a1;K2=a2; }
     if(!gib) p=dina(p);
     if(gib) p=rotA(p-o,normalize(vec3(sin(iEx.w*40.),.35,cos(iEx.w*40.))),iEx.z);
     return p*iAnim.w; }
-  vec3 poseN(){ vec3 n=vec3(dot(K0.xyz,normal),dot(K1.xyz,normal),dot(K2.xyz,normal)); if(iEx.y<.5&&abs(iDy.x)>.004) n=rotY(n,-iDy.x*kT); if(iEx.y>.5) n=rotA(n,normalize(vec3(sin(iEx.w*40.),.35,cos(iEx.w*40.))),iEx.z); return normalize(n); }\n`;
+  vec3 poseN(){ vec3 n=vec3(dot(K0.xyz,normal),dot(K1.xyz,normal),dot(K2.xyz,normal)); if(kC>.01) n=rotY(n,iMi.x*kC); if(iEx.y<.5&&abs(iDy.x)>.004) n=rotY(n,-iDy.x*kT); if(iEx.y>.5) n=rotA(n,normalize(vec3(sin(iEx.w*40.),.35,cos(iEx.w*40.))),iEx.z); return normalize(n); }\n`;
 const FS_HEAD = `varying vec4 vC; varying float vFl,vGo,vSd; varying vec3 vR;
   float h3(vec3 p){ p=fract(p*.3183099+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
   float wet = 0.;
@@ -68,7 +76,7 @@ export class CrowdType {
     const g = this.g = new THREE.InstancedBufferGeometry(); g.setIndex(new THREE.BufferAttribute(pocos ? basta(c) : c.idx, 1));
     g.setAttribute('position', new THREE.BufferAttribute(c.pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(c.nor, 3, true)); g.setAttribute('aSkin', new THREE.BufferAttribute(c.skin, 3)); g.setAttribute('vcol', new THREE.BufferAttribute(c.col, 4, true));
     const at = (k) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); return a; };
-    this.p = at('iPos'); this.a = at('iAnim'); this.t = at('iTint'); this.e = at('iEx'); this.b = at('iBl'); this.d = at('iDy'); this.v = at('iPv'); g.instanceCount = 0; const uJ = { value: c.J.map((j) => new THREE.Vector3(...j)) };
+    this.p = at('iPos'); this.a = at('iAnim'); this.t = at('iTint'); this.e = at('iEx'); this.b = at('iBl'); this.d = at('iDy'); this.v = at('iPv'); this.m4 = at('iMi'); this.pocos = !!pocos; g.instanceCount = 0; const uJ = { value: c.J.map((j) => new THREE.Vector3(...j)) };
     const patch = (s, depth) => {
       s.uniforms.tB = { value: c.bones }; s.uniforms.uJ = uJ;
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + (depth ? VS_HEAD.replace('if(iEx.x>.5 &&', 'if(iEx.x>.5 && iEx.x<65535. &&') : VS_HEAD)).replace('#include <begin_vertex>', `${depth ? 'vec3 pz = pose();' : ''} vC = vcol; vR = position; vSd = iEx.w; vFl = iTint.w; vC.rgb = pow(vC.rgb, vec3(2.2)); vC.rgb *= mix(vec3(1.), iTint.rgb, .25+.75*step(.2,vC.a)); vec3 transformed = rotY(pz, iPos.w)+iPos.xyz;`);
@@ -87,15 +95,16 @@ export class CrowdType {
   push(x, y, z, yaw, an, scale, r, g, b, flash, mask = 0, seed = 0, gib = 0, spin = 0) {
     if (VISTA.mio && an === VISTA.mio) mask |= SIN_CARA;
     if (this.L) { const V = VISTA; if (V.per) { const ax = x - V.x, az = z - V.z, d = ax * ax + az * az; if (V.mio && d < 0.9 && an !== V.mio && Math.abs(y + 1.9 - V.y) < 2.4) return; if (d > 180 && !V.alto && ax * V.dx + az * V.dz < -9) return; if (d + (y - V.y) ** 2 > V.d2) return this.L.push(x, y, z, yaw, an, scale, r, g, b, flash, mask, seed, gib, spin); } else if (V.lejos) return this.L.push(x, y, z, yaw, an, scale, r, g, b, flash, mask, seed, gib, spin); }
-    if (this.n >= this.max) return; const i = this.n++ * 4, P = this.p.array, Q = this.a.array, T = this.t.array, E = this.e.array, B = this.b.array, D = this.d.array, V = this.v.array;
+    if (this.n >= this.max) return; const i = this.n++ * 4, P = this.p.array, Q = this.a.array, T = this.t.array, E = this.e.array, B = this.b.array, D = this.d.array, V = this.v.array, H = this.m4.array;
     P[i] = x; P[i + 1] = y; P[i + 2] = z; P[i + 3] = yaw; T[i] = r; T[i + 1] = g; T[i + 2] = b; T[i + 3] = flash; E[i] = mask; E[i + 1] = gib; E[i + 2] = spin; E[i + 3] = seed; Q[i + 3] = scale;
-    if (an.play) { const m = an.vis ||= new Cuerpo(this.c, an.sem); m.ve(an, x, z, yaw, scale); P[i + 3] = yaw + m.tw; Q[i] = m.fa; Q[i + 1] = m.fb; Q[i + 2] = m.mix; B[i] = m.fc; B[i + 1] = m.fd; B[i + 2] = m.mix2; B[i + 3] = m.peso; D[i] = m.tw; D[i + 1] = m.li; D[i + 2] = m.lf; D[i + 3] = m.py; V[i] = m.px; V[i + 1] = m.pz; V[i + 2] = m.gx; V[i + 3] = m.gz; }
-    else { Q[i] = an.fa; Q[i + 1] = an.fb; Q[i + 2] = an.mix; B[i + 3] = D[i] = D[i + 1] = D[i + 2] = V[i + 2] = V[i + 3] = 0; }
+    if (an.play) { const m = an.vis ||= new Cuerpo(this.c, an.sem); m.ve(an, x, z, yaw, scale); P[i + 3] = yaw + m.tw; Q[i] = m.fa; Q[i + 1] = m.fb; Q[i + 2] = m.mix; B[i] = m.fc; B[i + 1] = m.fd; B[i + 2] = m.mix2; B[i + 3] = m.peso; D[i] = m.tw; D[i + 1] = m.li; D[i + 2] = m.lf; D[i + 3] = m.py; V[i] = m.px; V[i + 1] = m.pz; V[i + 2] = m.gx; V[i + 3] = m.gz;
+      if (this.pocos) H[i] = H[i + 1] = H[i + 2] = H[i + 3] = 0; else { m.mira(an, x, y, z, yaw, mask); H[i] = m.oy; H[i + 1] = m.op; H[i + 2] = m.ol; H[i + 3] = m.ko; } }
+    else { H[i] = H[i + 1] = H[i + 2] = H[i + 3] = 0; Q[i] = an.fa; Q[i + 1] = an.fb; Q[i + 2] = an.mix; B[i + 3] = D[i] = D[i + 1] = D[i + 2] = V[i + 2] = V[i + 3] = 0; }
   }
   end() {
     this.L?.end();
     this.g.instanceCount = this.n; this.m.visible = this.n > 0; if (!this.n) return;
-    for (const a of [this.p, this.a, this.t, this.e, this.b, this.d, this.v]) { a.clearUpdateRanges(); a.addUpdateRange(0, this.n * 4); a.needsUpdate = true; }
+    for (const a of [this.p, this.a, this.t, this.e, this.b, this.d, this.v, this.m4]) { a.clearUpdateRanges(); a.addUpdateRange(0, this.n * 4); a.needsUpdate = true; }
   }
 }
 /** Posición de una articulación en el mundo: de ahí salen los trozos y los chorros de sangre. */

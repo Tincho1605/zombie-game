@@ -365,9 +365,9 @@ export class Game {
     this.drawLamps();
     const C = this.crowd, st = this.stage, R = st.reach + 6, on = (q) => Math.abs(q.x - st.target.x) < R && Math.abs(q.z - st.target.z) < R; const far = !st.per && st.zoom > (st.q === 'low' ? 24 : 40); VISTA.pon(st); for (const k in C) { C[k].begin(); C[k].lod(far); }
     this.drawIndustry(C, on); for (const q of this.guards) if (on(q)) { q.an.step(this.dt); C[q.ch].push(q.x, 0, q.z, q.yaw, q.an, SC, 1, 1, 1, 0); }
-    const V = this.vida; for (const q of this.zeds) if (!q.dead && q.d.ch && on(q) && (!V || st.per || this.seVe(q))) C[q.d.ch].push(q.x, q.y, q.z, q.yaw, q.an, q.s, q.r + (q.rage > 0 ? 0.35 : 0), q.g, q.b, q.fl * 0.35 + (q.burn > 0 ? 0.25 : 0), q.mask, q.seed);
+    const V = this.vida; for (const q of this.zeds) if (!q.dead && q.d.ch && on(q) && (!V || st.per || this.seVe(q))) q.an.ojo = q.hit || q.tgt || null, C[q.d.ch].push(q.x, q.y, q.z, q.yaw, q.an, q.s, q.r + (q.rage > 0 ? 0.35 : 0), q.g, q.b, q.fl * 0.35 + (q.burn > 0 ? 0.25 : 0), q.mask, q.seed);
     if (!V || st.per) this.dibujaGentio(C); const mio = VISTA.mio; VISTA.mio = null; for (const q of this.corpses) { if (!on(q) || (V && !st.per && !this.seVe(q))) continue; const k = q.char ? 0.28 : 0.85; C[q.d.ch].push(q.x, q.y, q.z, q.yaw, q.an, q.s, q.r * k, q.g * k, q.b * k, q.fl * 0.3, q.mask, q.seed); } this.drawGibs(C, on); VISTA.mio = mio;
-    if (V) this.pintaVivos(C, on); else for (const s of this.squads) if (!s.veh) for (const m of s.members) if (!m.inside && on(m)) C[s.d.ch].push(m.x, m.y, m.z, m.yaw, m.an, SC, 1, 1, 1, m.fl * 0.4);
+    if (V) this.pintaVivos(C, on); else for (const s of this.squads) if (!s.veh) for (const m of s.members) if (!m.inside && on(m)) m.an.ojo = m.tgt || s.foe || m.aid || null, C[s.d.ch].push(m.x, m.y, m.z, m.yaw, m.an, SC, 1, 1, 1, m.fl * 0.4);
     for (const k in C) C[k].end();
   }
 }

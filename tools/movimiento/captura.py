@@ -14,11 +14,11 @@ def rasante(X):
     r = X[:, I['lfemur']]-X[:, I['rfemur']]; return np.unwrap(np.arctan2(r[:, 1], r[:, 0]))
 def rz(a): a = np.asarray(a, float); c, s = np.cos(a), np.sin(a); M = np.zeros(a.shape+(3, 3)); M[..., 0, 0] = c; M[..., 0, 1] = -s; M[..., 1, 0] = s; M[..., 1, 1] = c; M[..., 2, 2] = 1; return M
 
-def endereza(X, R, sig):
-    """Quita las curvas del recorrido: el personaje camina recto hacia -Y y conserva el balanceo de cada paso."""
+def endereza(X, R, sig, rumbo=0.):
+    """Quita las curvas del recorrido: el personaje camina recto y conserva el balanceo de cada paso. `rumbo` es hacia dónde se desplaza respecto a -Y: de lado ±90°, hacia atrás 180°."""
     a = rasante(X); am = suave(a, sig, mode='nearest'); U = rz(-am); p = X[:, 0]; v = np.gradient(suave(p[:, :2], .8, axis=0, mode='nearest'), axis=0); v = np.concatenate([v, 0*v[:, :1]], 1); v = ap(U, v)
     # el sentido de la marcha manda: si anda de lado respecto a la cadera se corrige el desvío medio
-    d = np.arctan2(v[:, 0].mean(), -v[:, 1].mean()) if np.hypot(*v[:, :2].mean(0)) > .008 else 0; G = rz(-np.clip(d, -.6, .6)); U = G@U; v = ap(G, v)
+    d = np.arctan2(v[:, 0].mean(), -v[:, 1].mean())-rumbo if np.hypot(*v[:, :2].mean(0)) > .008 else 0; d = (d+np.pi) % (2*np.pi)-np.pi; G = rz(-np.clip(d, -.6, .6) if not rumbo else -d); U = G@U; v = ap(G, v)
     q = np.cumsum(v, 0); q -= q[0]; q[:, 2] = p[:, 2]; Y = ap(U[:, None], X-p[:, None])+q[:, None]; return Y, U[:, None]@R
 
 def pasa(C, X, R, X0, R0):
@@ -71,14 +71,14 @@ def tramos(m, bucle):
     return L
 
 def clava(P, v, A, bucle=True, fun=3, suelo=True):
-    """Fija cada apoyo en el suelo: el pie retrocede justo a la velocidad de avance (v por fotograma) y nunca lo atraviesa."""
-    T = P.T; H = P.C.H; n = np.arange(T); adel = np.zeros((T, 3)); adel[:, 1] = -v*n   # avance en el mundo
+    """Fija cada apoyo en el suelo: el pie retrocede justo a la velocidad de avance (v por fotograma, hacia -Y o en la dirección que diga) y nunca lo atraviesa."""
+    T = P.T; H = P.C.H; n = np.arange(T); v = np.array([0, -v, 0]) if np.ndim(v) == 0 else v
     X = P.pos(); meta = {}
     for k in 'LR':
         f = B['ft'+k]; an = X[:, f].copy(); pts = an[:, None]+np.einsum('tij,nj->tni', P.W[:, f], P.C.suela); bola = pts[:, 0]*.75+pts[:, 1]*.25; D = np.zeros((T, 3)); w = np.zeros(T)
         for t in tramos(A[k], bucle):
             if len(t) < 3: continue
-            u = np.where(t < t[0], T, 0) if bucle else 0*t; avance = np.zeros((len(t), 3)); avance[:, 1] = -v*(t+u); m = bola[t]+avance; c = np.median(m, 0); d = c-m; d[:, 2] = 0
+            u = np.where(t < t[0], T, 0) if bucle else 0*t; avance = v*(t+u)[:, None]; m = bola[t]+avance; c = np.median(m, 0); d = c-m; d[:, 2] = 0
             D[t] = d; w[t] = 1
             # entrada y salida suaves
             for i in range(1, fun+1):
@@ -104,7 +104,7 @@ def cierra(P, v, L):
     Q = P.local(); n = P.T-1; u = np.arange(n+1)/n-.5; W = np.empty_like(Q)
     for i in range(16):
         e = Rot.from_matrix(Q[n, i].T@Q[0, i]).as_rotvec(); W[:, i] = Q[:, i]@Rot.from_rotvec(e[None]*u[:, None]).as_matrix()
-    p = P.p.copy(); p[:, 1] += v*np.arange(n+1); e = p[0]-p[n]; p += e*u[:, None]; p[:, :2] -= p[:n, :2].mean(0); P.W = np.empty_like(P.W); P.deLocal(W); P.p = p; return Pose(P.C, P.W[:n], P.p[:n])
+    p = P.p.copy(); p -= (np.array([0, -v, 0]) if np.ndim(v) == 0 else v)*np.arange(n+1)[:, None]; e = p[0]-p[n]; p += e*u[:, None]; p[:, :2] -= p[:n, :2].mean(0); P.W = np.empty_like(P.W); P.deLocal(W); P.p = p; return Pose(P.C, P.W[:n], P.p[:n])
 
 def busca(X, R, per, ciclos=(2, 3), vmin=None, desde=0, hasta=None, n=1, sep=20):
     """Mejores tramos que empiezan y acaban en la misma postura, con marcha recta y regular."""

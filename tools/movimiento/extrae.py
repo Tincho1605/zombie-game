@@ -15,6 +15,9 @@ BUCLES = dict(
     paseo=('035_08', 1, 1.11, (2,), 0, 0), firme=('016_22', 1, .93, (2,), 0, 0), decidido=('091_62', 2, 1.11, (2,), 0, 0), tranquilo=('139_28', 1, 1.23, (2,), 0, 0), normal=('016_31', 1, 1.08, (2,), 0, 0),
     quieto=('077_02', 2, 8., (1,), 0, 0), mira=('077_03', 2, 8., (1,), 0, 0), otea=('082_08', 1, 3.6, (1,), 0, 0))
 TRAMOS = dict(alza=('139_16', 1, 1.25, 3.9), alza2=('139_17', 1, 1.1, 5.2), alza3=('140_01', 1, 1.5, 4.6), alza4=('140_02', 1, 1.6, 4.9), sienta=('140_08', 1, .9, 5.1), sienta2=('140_09', 1, .7, 4.6), rueda=('139_18', 1, .8, 4.6))
+# golpes y lanzamientos: (toma, salto, desde, hasta, mano que pega y momento en que llega; con eso se sabe hacia dónde iba el golpe)
+GOLPES = dict(directo=('015_05', 1, 171.85, 173.1, 'l', 172.42), directo2=('015_05', 1, 167.65, 168.95, 'l', 168.34), directo3=('015_05', 1, 169.75, 171.0, 'l', 170.36), embiste=('015_05', 1, 176.55, 178.3, 'l', 177.5), gancho=('015_04', 1, 167.4, 168.75, 'l', 168.12), gancho2=('015_04', 1, 169.45, 170.9, 'l', 169.98),
+    manotazo=('056_08', 1, 4.3, 6.9, '', 0), hachazo=('015_12', 1, 26.9, 28.7, '', 0), hachazo2=('015_12', 1, 29.3, 31.3, '', 0), alzamanos=('124_04', 1, 1.0, 5.6, '', 0), martillo=('027_05', 1, 33.9, 35.7, '', 0), martillo2=('027_05', 1, 35.4, 37.4, '', 0))
 PTS = ['root', 'lfemur', 'rfemur', 'ltibia', 'lfoot']; GIR = [MAPA[b][0] for b in BONES[:14]]
 
 def modelo(xml):
@@ -45,5 +48,9 @@ def main(h5, xml):
         guarda(k, Y[i:i+l+1], Q[i:i+l+1], DT); print(k, n, 'e', round(float(b[0]), 3), 'desde', t, 'fotogramas', l, 'v', round(float(np.hypot(*(Y[i+l, 0]-Y[i, 0])[:2])/l/DT), 2), flush=True)
     for k, (n, x2, a, z) in TRAMOS.items():
         X, R = fk(n); a, z = int(a/DT), min(len(X), int(z/DT)); X, R = X[a:z:x2], R[a:z:x2]; U = rz(-rasante(X)[-1]); Y = ap(U, X-X[-1, :1]*[1, 1, 0]); guarda(k, Y, U@R, DT); print(k, n, len(Y))
+    for k, (n, x2, a, z, mano, tp) in GOLPES.items():
+        X, R = fk(n); i, j = int(a/DT), min(len(X), int(z/DT)); q = np.unwrap(rasante(X[i:j])).mean()
+        if mano: d = X[int(tp/DT), I[mano+'wrist']]-X[int(tp/DT), 0]; q = np.arctan2(d[0], -d[1])
+        X, R = X[i:j:x2], R[i:j:x2]; U = rz(np.array([-q]))[0]; guarda(k, ap(U, X-X[:, :1].mean(0)*[1, 1, 0]), U@R, DT); print(k, n, len(X))
     np.savez_compressed(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'cmu.npz'), **sal)
 if __name__ == '__main__': main(*sys.argv[1:3])
