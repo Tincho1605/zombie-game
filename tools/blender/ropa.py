@@ -360,9 +360,9 @@ def f_zraros(lam):
     def bloat(B, J, p):
         c = p.J['spine']+np.array([0, .12, .05]); q = B.r
         for _ in range(34): a, u = q.uniform(-2.2, 2.2), q.uniform(-.75, .95); k = math.sqrt(1-u*u*.8); R = q.uniform(.022, .062); B.sph('spine', (math.sin(a)*.335*k, -(c[2]+math.cos(a)*.355*k)*.98, c[1]+u*.34), R, q.choice(['#a8923c:.8', '#94984a:.8', '#7d4a34:.7', '#8f8a52:.6']), sub=2, cloth=1, hard=True)
-        flecos(B, p, 18, ['#6a6450', '#3a1a16'], .13, ('chest', 'spine'))
+        flecos(B, p, 18, ['#6a6450', '#3a1a16'], .08, ('chest', 'spine'))
     def scream(B, J, p):
-        flecos(B, p, 40, ['#8f8878', '#5a2f2c', '#3a1a16'], .20, ('spine', 'root', 'chest'))
+        flecos(B, p, 26, ['#8f8878', '#5a2f2c', '#3a1a16'], .07, ('spine', 'root', 'chest'))
         for k in 'LR':   # uñas como cuchillas en la punta de cada dedo
             for i in '1234': o = p.T[k+f' Finger{i}2']; a = p.Q[k+f' Finger{i}2']; b = p.Q[k+f' Finger{i}1']; t = o[0]@(a+(a-b)*1.0)+o[1]; d = uni(o[0]@(a-b)); d = uni(d+np.array([0, -.35, .15])); q = lambda v: Vector((v[0], -v[2], v[1])); B.rod('fa'+k, q(t), q(t+d*.09), .0085, .0065, '#3a1a16:.6', 6); B.rod('fa'+k, q(t+d*.09), q(t+d*.21+np.array([0, -.02, 0])), .0065, .001, '#2a1210:.7', 6)
     yield lambda: viste('z_bloat', 'z_bloat', lam, 'Business_Male_07', {'body': 'bloat'}, eb, None, 'garra', bloat, n=1650, **pb); yield lambda: viste('z_scream', 'z_scream', lam, 'Medical_Female_01', {'body': 'scream'}, es, None, 'garra', scream, n=1550, **ps)

@@ -1,5 +1,5 @@
 // Carga de modelos (GLB horneados en Blender), atlas y personajes animados por vértice.
-import * as THREE from 'three'; import { surface } from './relief.js'; import { leeCaras } from './caras.js';
+import * as THREE from 'three'; import { surface } from './relief.js'; import { leeCaras, melena } from './caras.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 const GROUPS = ['apt_a', 'apt_b', 'house_a', 'house_b', 'walls', 'bunker', 'hospital', 'depot', 'radio', 'nest', 'light', 'heavy', 'air', 'armor', 'helo', 'defs', 'flora', 'market', 'cars', 'props', 'convoy', 'camp', 'army', 'mesas', 'field', 'fsnow', 'fjungle', 'fvalley', 'cliffs', 'ores', 'posts', 'industry', 'mining', 'aurora', 'rampart', 'torres1', 'torres2', 'torres3', 'urbano', 'tunel', 'ruinas', 'obras', 'zanjas'];
@@ -64,7 +64,7 @@ async function loadChar(name, base) {
   const hu = base ? base : huesos(take(Uint8Array, F * 140), F, m.J, H, m.patas), { mat, tb } = hu; if (!base && name[0] !== 'z') tiende(hu, m.J, m.clips, H);
   const p = take(Int16Array, V * 3), idx = take(Uint16Array, m.tris * 3), nor = take(Int8Array, V * 3), col = take(Uint8Array, V * 4), bi = take(Uint8Array, V * 2), bw = take(Uint8Array, V);
   const bones = base?.bones || new THREE.DataTexture(tb, B * 3, F, THREE.RGBAFormat, THREE.HalfFloatType); bones.minFilter = bones.magFilter = THREE.NearestFilter; bones.generateMipmaps = false; if (!base) bones.needsUpdate = true;
-  const pos = new Float32Array(V * 3), skin = new Float32Array(V * 3); for (let i = 0; i < V * 3; i++) pos[i] = p[i] / 8192; for (let i = 0; i < V; i++) { skin[i * 3] = bi[i * 2]; skin[i * 3 + 1] = bi[i * 2 + 1]; skin[i * 3 + 2] = bw[i] / 255; }
+  const pos = new Float32Array(V * 3), skin = new Float32Array(V * 3); for (let i = 0; i < V * 3; i++) pos[i] = p[i] / 8192; for (let i = 0; i < V; i++) { skin[i * 3] = bi[i * 2]; skin[i * 3 + 1] = bi[i * 2 + 1]; skin[i * 3 + 2] = bw[i] / 255; } { const h = (base || m).J[3][1]; melena(pos, skin, h, h / 1.53); }
   const lam = (await cast()).ropa?.[name], de = { nombre: name, lam }; if (base) return { ...base, ...de, V, idx, pos, nor, col, skin, soft: m.soft };
   const clips = {}; for (const c of m.clips) clips[c.name] = c;
   // versiones: el juego pide «walk» y hay «walk», «walk~2», «walk~3»…

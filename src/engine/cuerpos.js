@@ -1,6 +1,6 @@
 // Cuerpos de cerca. Desde lejos basta la malla ligera, con un color por vértice; cuando la cámara se acerca, el mismo individuo se dibuja con
 // la malla detallada y su lámina de tela: pliegues, costuras, correas, manchas y roturas. Cada familia (tropa, refugio, infectados…) se baja la primera vez que hace falta.
-import * as THREE from 'three'; import { A, bytes, raw } from './assets.js'; import { relief } from './relief.js';
+import * as THREE from 'three'; import { A, bytes, raw } from './assets.js'; import { relief } from './relief.js'; import { melena } from './caras.js';
 export const ROPA = { umbral: 9, base: 9, tope: 90, n: 0, fam: {}, malla: {} };
 const DATOS = ['iPos', 'iAnim', 'iTint', 'iEx', 'iBl', 'iDy', 'iPv', 'iMi', 'iCa']; let cola = Promise.resolve();
 
@@ -33,7 +33,7 @@ const MANCHAS = {
 /** Los cuerpos detallados de un tipo. Comparte esqueleto y posturas con la multitud a la que sirve. */
 export class Cuerpos {
   constructor(scene, c, VS, FS, max = 64) {
-    const f = ROPA.fam[c.lam], M = ROPA.malla[c.nombre]; this.max = max; this.n = 0; const g = new THREE.InstancedBufferGeometry(); g.setIndex(M.idx); for (const k of ['position', 'uv', 'normal', 'aSkin']) g.setAttribute(k, M[k]);
+    const f = ROPA.fam[c.lam], M = ROPA.malla[c.nombre]; if (!M.peinada) { M.peinada = true; melena(M.position.array, M.aSkin.array, c.J[3][1], c.J[3][1] / 1.53); } this.max = max; this.n = 0; const g = new THREE.InstancedBufferGeometry(); g.setIndex(M.idx); for (const k of ['position', 'uv', 'normal', 'aSkin']) g.setAttribute(k, M[k]);
     this.at = DATOS.map((k) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); return a; }); g.instanceCount = 0; this.g = g;
     const z = c.zombie, bicho = M.h.bicho, im = f.color.image, U = { tB: { value: c.bones }, uJ: { value: c.J.map((j) => new THREE.Vector3(...j)) }, uRopa: { value: f.color }, uReli: { value: f.relieve }, uKp: { value: new THREE.Vector3(...M.h.kp) }, uAl: { value: im.height / im.width } };
     const V = VS.replace('attribute vec4 vcol;', '').replace('varying vec4 vC;', ''), F = FS.replace('varying vec4 vC;', '');

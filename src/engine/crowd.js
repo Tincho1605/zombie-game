@@ -38,7 +38,9 @@ const VS_HEAD = `attribute vec4 iPos,iAnim,iTint,iEx,iBl,iDy,iPv,iMi; attribute 
   vec3 pose(){ int a=int(aSkin.x); vGo=0.; kT=mix(alto(int(aSkin.y)),alto(a),aSkin.z); vec3 p, o=vec3(0.); bool gib=iEx.y>.5; int top=int(iEx.y)-1;
     if(gib) o=joint(top);
     if(iEx.x>.5 && cut(a)!=gib){ int b=a; vGo=iEx.x<65535.?1.:0.; if(gib) p=o; else { for(int i=0;i<5;i++){ int q=par(b); if(q<0||!cut(q)) break; b=q; } p=joint(b==0?1:b); kT=alto(b); } K0=vec4(1.,0.,0.,0.);K1=vec4(0.,1.,0.,0.);K2=vec4(0.,0.,1.,0.); }
-    else { K0=K1=K2=vec4(0.); bone(a,aSkin.z); if(aSkin.z<.997) bone(int(aSkin.y),1.-aSkin.z); vec4 v=vec4(position,1.); p=vec3(dot(K0,v),dot(K1,v),dot(K2,v)); }
+    else { K0=K1=K2=vec4(0.); bone(a,aSkin.z); if(aSkin.z<.997) bone(int(aSkin.y),1.-aSkin.z); vec4 v=vec4(position,1.); p=vec3(dot(K0,v),dot(K1,v),dot(K2,v));
+      // melena: el mechón nace en la nuca y desde ahí cuelga
+      if(aSkin.y>20.){ v.y=uJ[3].y+.03; vec3 r=vec3(dot(K0,v),dot(K1,v),dot(K2,v)), d=p-r; float l=length(d); if(l>.002&&!gib) p=r+normalize(mix(d/l,vec3(0.,-1.,0.),.82*smoothstep(0.,.08,l)))*l; } }
     kC=0.; if(!gib&&vGo<=0.&&(iMi.w>.004||dot(iMi.xyz,iMi.xyz)>1e-5)){ vec4 a0=K0,a1=K1,a2=K2; p=vivo(p,a); K0=a0;K1=a1;K2=a2; }
     if(!gib) p=dina(p);
     if(gib) p=rotA(p-o,normalize(vec3(sin(iEx.w*40.),.35,cos(iEx.w*40.))),iEx.z);

@@ -80,9 +80,20 @@ export class Rostros {
   pon(t, i, k, parpado, habla, mira) { const j = this.n++ * 4, S = [t.p, t.a, t.t, t.e, t.b, t.d, t.v, t.m4], I = this.at, D = [I.iPos, I.iAnim, I.iTint, I.iEx, I.iBl, I.iDy, I.iPv, I.iMi]; for (let q = 0; q < 8; q++) { const a = S[q].array, b = D[q].array; b[j] = a[i]; b[j + 1] = a[i + 1]; b[j + 2] = a[i + 2]; b[j + 3] = a[i + 3]; } const c = I.iCa.array; c[j] = k; c[j + 1] = parpado; c[j + 2] = habla; c[j + 3] = mira; }
   end() { for (const m of [this.m, this.pelo]) if (m) { m.visible = this.n > 0; m.geometry.instanceCount = this.n; } if (this.n) for (const k in this.at) { const a = this.at[k]; a.clearUpdateRanges(); a.addUpdateRange(0, this.n * 4); a.needsUpdate = true; } }
 }
-/** Une los peinados que usa un tipo (la melena larga cae sobre la espalda en vez de girar entera con la cabeza); cada vértice sabe de cuál es y el sombreador esconde los que no tocan. */
+/** La melena larga se queda por los hombros, con mechones desiguales y las puntas más juntas, y cada vértice suelto lleva la marca (segundo hueso 32) que lo hace colgar en el sombreador en vez de girar tieso con la cabeza. */
+const NUCA = 0.03, SUELTO = 32;
+export function melena(pos, sk, y0, H) {
+  let n = 0; const yn = y0 + NUCA * H; for (let i = 0; i < pos.length; i += 3) {
+    if (sk[i] !== 3 || sk[i + 2] < 0.95 || pos[i + 1] >= yn) continue; const m = Math.sin(Math.floor(pos[i] / H * 48) * 12.9898 + (pos[i + 2] < 0 ? 0 : 4)) * 43758.5453, r = m - Math.floor(m), s = 1 - Math.exp(-(yn - pos[i + 1]) / H / 0.17);
+    pos[i + 1] = yn - H * s * (0.15 + 0.11 * r); pos[i] *= 1 - 0.22 * s; pos[i + 2] += 0.045 * H * s; sk[i + 1] = SUELTO; sk[i + 2] = 1; n++;
+  }
+  // el resto de la melena se ciñe al cráneo: suelta hacia los lados, al agacharse parecía una tapa cuadrada
+  if (n) for (let i = 0; i < pos.length; i += 3) { if (sk[i] !== 3 || sk[i + 2] < 0.95) continue; const f = 1 - 0.68 * Math.min(1, Math.max(0, (y0 + 0.24 * H - pos[i + 1]) / (0.17 * H))), x = Math.abs(pos[i]) - 0.082 * H, z = -0.125 * H - pos[i + 2]; if (x > 0) pos[i] = Math.sign(pos[i]) * (0.082 * H + x * f); if (z > 0) pos[i + 2] = -0.125 * H - z * f; }
+  return n;
+}
+/** Une los peinados que usa un tipo (la melena larga cuelga: véase melena); cada vértice sabe de cuál es y el sombreador esconde los que no tocan. */
 function junta(P) {
   let v = 0, t = 0; for (const p of P) { v += CARAS.pelo[p].pos.length / 3; t += CARAS.pelo[p].idx.length; } const pos = new Float32Array(v * 3), no = new Float32Array(v * 3), pe = new Float32Array(v * 3), sk = new Float32Array(v * 3), ix = new Uint32Array(t); let a = 0, b = 0;
-  for (const p of P) { const h = CARAS.pelo[p], n = h.pos.length / 3; for (let i = 0; i < n; i++) { const o = (a + i) * 3; for (let q = 0; q < 3; q++) { pos[o + q] = h.pos[i * 3 + q] * 1e-5; no[o + q] = h.nor[i * 3 + q] / 127; } pe[o] = h.uv[i * 2] / 65535; pe[o + 1] = h.uv[i * 2 + 1] / 65535; pe[o + 2] = p; const y = h.pos[i * 3 + 1] * 1e-5, u = Math.min(1, Math.max(0, (0.06 - y) / 0.16)); sk[o] = 3; sk[o + 1] = 2; sk[o + 2] = 1 - u * u * (3 - 2 * u); } for (let i = 0; i < h.idx.length; i++) ix[b + i] = h.idx[i] + a; a += n; b += h.idx.length; }
+  for (const p of P) { const h = CARAS.pelo[p], n = h.pos.length / 3; for (let i = 0; i < n; i++) { const o = (a + i) * 3; for (let q = 0; q < 3; q++) { pos[o + q] = h.pos[i * 3 + q] * 1e-5; no[o + q] = h.nor[i * 3 + q] / 127; } pe[o] = h.uv[i * 2] / 65535; pe[o + 1] = h.uv[i * 2 + 1] / 65535; pe[o + 2] = p; sk[o] = 3; sk[o + 1] = 2; sk[o + 2] = 1; } for (let i = 0; i < h.idx.length; i++) ix[b + i] = h.idx[i] + a; melena(pos.subarray(a * 3, (a + n) * 3), sk.subarray(a * 3, (a + n) * 3), 0, 1); a += n; b += h.idx.length; }
   const g = new THREE.InstancedBufferGeometry(); g.setIndex(new THREE.BufferAttribute(ix, 1)); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(no, 3)); g.setAttribute('aPe', new THREE.BufferAttribute(pe, 3)); g.setAttribute('aSkin', new THREE.BufferAttribute(sk, 3)); return g;
 }
