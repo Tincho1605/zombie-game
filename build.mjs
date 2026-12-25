@@ -11,6 +11,8 @@ for (const f of fs.readdirSync('dist/assets')) if (/\.glb$/.test(f)) { fs.writeF
 { const D = 'dist/assets/sfx/', o = {}; for (const f of fs.readdirSync(D).filter((q) => q.startsWith('v_'))) { o[f.slice(0, -4)] = fs.readFileSync(D + f).toString('base64'); fs.rmSync(D + f); } fs.writeFileSync('dist/assets/voces.json', JSON.stringify(o)); }
 // las conversaciones de radio, en otro paquete que se baja aparte
 { const D = 'dist/assets/radio/', o = {}; if (fs.existsSync(D)) { for (const f of fs.readdirSync(D)) o[f.slice(0, -4)] = fs.readFileSync(D + f).toString('base64'); fs.rmSync(D, { recursive: true }); } fs.writeFileSync('dist/assets/radio.json', JSON.stringify(o)); }
+// las pieles y peinados de los rostros de cerca, que se bajan cuando hacen falta
+{ const D = 'dist/assets/caras/', o = {}; if (fs.existsSync(D)) { for (const f of fs.readdirSync(D)) o[f.slice(0, -5)] = fs.readFileSync(D + f).toString('base64'); fs.rmSync(D, { recursive: true }); } fs.writeFileSync('dist/assets/caras.json', JSON.stringify(o)); }
 const dev = process.argv.includes('--dev');
 if (fs.existsSync('src/main.js')) { const mates = (await transform(fs.readFileSync('src/engine/mates.js', 'utf8'), { minify: !dev })).code; await build({ entryPoints: ['src/main.js'], bundle: true, minify: !dev, format: 'iife', define: { VERSION: JSON.stringify(JSON.parse(fs.readFileSync('package.json')).version) }, banner: { js: mates }, supported: { 'exponent-operator': false }, outfile: 'dist/game.js', target: 'es2022' }); fs.copyFileSync('src/index.html', 'dist/index.html'); fs.copyFileSync('src/style.css', 'dist/style.css'); }
 if (dev) await build({ entryPoints: ['src/dev-bot.js'], bundle: true, format: 'esm', outfile: 'dist/dev-bot.js' });

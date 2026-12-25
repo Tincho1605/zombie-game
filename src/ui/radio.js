@@ -64,15 +64,17 @@ export class Radio {
     const T = E.T.map(([q, t]) => [q, t || uno(OK[q].filter((x) => A.hay(idVoz(q, x))))]), ch = { pri, id: E.id, T, corta: () => { ch.fin = true; clearTimeout(ch.tm); this.sub(); this.calla = performance.now() / 1000; } }; if (!A.reserva(ch)) return false;
     this.last['#' + sit] = now; this.quieto = 0; this.oidas = this.oidas.filter((q) => q !== E.id); this.oidas.push(E.id); if (this.oidas.length > 190) this.oidas.shift(); try { localStorage.setItem('hc-radio', JSON.stringify(this.oidas)); } catch { /* da igual */ }
     const acaba = () => { if (ch.fin) return; ch.corta(); A.suelta(ch); }, di = (i, B) => {
-      if (ch.fin) return; if (i >= T.length || this.g !== g || !B[i]) return acaba(); const [q, t] = T[i], rad = o.rad ?? this.senal(q); if (!A.voice(idVoz(q, t), pri, { b: B[i], rad, de: ch, corta: ch.corta, fin: () => { if (ch.fin) return; this.sub(); ch.tm = setTimeout(() => di(i + 1, B), 170 + R0() * 260); } })) return acaba(); this.sub(o.lejos ? (i ? VOZ[q] : 'Señal desconocida') : VOZ[q], t, q);
+      if (ch.fin) return; if (i >= T.length || this.g !== g || !B[i]) return acaba(); const [q, t] = T[i], rad = o.rad ?? this.senal(q); if (!A.voice(idVoz(q, t), pri, { b: B[i], rad, de: ch, corta: ch.corta, fin: () => { if (ch.fin) return; this.sub(); ch.tm = setTimeout(() => di(i + 1, B), 170 + R0() * 260); } })) return acaba(); this.labios(q, B[i].duration); this.sub(o.lejos ? (i ? VOZ[q] : 'Señal desconocida') : VOZ[q], t, q);
     };
     Promise.all(T.map(([q, t]) => A.frase(idVoz(q, t)))).then((B) => di(0, B)); return true;
   }
   /** Lo que la tropa grita sobre el terreno, de vez en cuando y solo si se ve. */
   grita(m, k) {
     const now = performance.now() / 1000, A = this.audio; if (!m || !this.g || this.g.over || now - (this.last.grito ?? -99) < 7 || R0() < 0.35 || !A.libre(1) || !this.g.stage.onScreen(m.x, m.z, 0.9)) return; const s = this.g.squads.find((w) => w.members.includes(m)), q = [s?.voice || this.any(), GRITA.get(k)].find((v) => v && A.hay(idVoz(v, k))); if (!q) return;
-    this.last.grito = now; A.frase(idVoz(q, k)).then((b) => { if (b) A.voice(idVoz(q, k), 1, { b, rad: this.senal(q) }); });
+    this.last.grito = now; A.frase(idVoz(q, k)).then((b) => { if (b && A.voice(idVoz(q, k), 1, { b, rad: this.senal(q) })) m.an.habla = performance.now() / 1000 + b.duration; });
   }
+  /** Quien habla por radio mueve la boca si está a la vista. */
+  labios(q, d) { const g = this.g; for (const s of g.squads) if (s.voice === q && s.members?.length && !s.veh && g.stage.onScreen(s.x, s.z, 0.9)) { s.members[0].an.habla = performance.now() / 1000 + d; return; } }
   /** Voz para un mensaje de la historia. Devuelve cuánto dura, o nada si no está grabado. */
   async narra(w, t) { const N = quienNarra(w), A = this.audio, id = N && idVoz(N[1], t); if (!id) return 0; await A.paquete(); const b = A.hay(id) && await A.frase(id); return b && A.voice(id, 8, { b, rad: N[2] }) ? b.duration : 0; }
   /** Otras emisoras que se cuelan: supervivientes lejanos entre mucha estática. */

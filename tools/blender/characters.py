@@ -1,7 +1,7 @@
-"""Personajes: malla remallada en Blender + esqueleto propio. Los movimientos se añaden después con tools/movimiento/anima.py.
-Uso: python tools/blender/characters.py w z_man,s_rifle && python tools/movimiento/anima.py z_man s_rifle"""
+"""Personajes: malla remallada en Blender + esqueleto propio. La cabeza sale de caras.py y los movimientos se añaden después con tools/movimiento/anima.py.
+Uso: MAKEHUMAN=carpeta python tools/blender/characters.py w z_man,s_rifle && python tools/movimiento/anima.py z_man s_rifle"""
 from lib import *
-import numpy as np
+import numpy as np, caras
 from mathutils import kdtree
 sin, cos, pi = math.sin, math.cos, math.pi
 
@@ -13,7 +13,7 @@ def skeleton(H=1.0, arm=1.0, wide=1.0, leg=1.0):
     for s, k in ((1, 'L'), (-1, 'R')):
         J['ua'+k] = (s*.20*wide, 0, sh); J['fa'+k] = (s*(.20*wide+.10*arm), .0, sh-.27*arm); J['ha'+k] = (s*(.20*wide+.17*arm), -.02, sh-.52*arm)
         J['th'+k] = (s*.10*wide, 0, .94*leg); J['sh'+k] = (s*.115*wide, -.01, .50*leg); J['ft'+k] = (s*.12*wide, .015, .09)
-    J['gun'] = (0, 0, sh); J['jaw'] = (0, 0, J['head'][2]+.08)
+    J['gun'] = (0, 0, sh); J['jaw'] = (0, -.004, J['head'][2]+.133*J['head'][2]/1.53)
     return {k: Vector(v)*H for k, v in J.items()}
 PAR = {'root': None, 'spine': 'root', 'chest': 'spine', 'head': 'chest', 'uaL': 'chest', 'faL': 'uaL', 'uaR': 'chest', 'faR': 'uaR', 'thL': 'root', 'shL': 'thL', 'ftL': 'shL', 'thR': 'root', 'shR': 'thR', 'ftR': 'shR', 'gun': 'chest', 'jaw': 'head'}
 
@@ -71,6 +71,10 @@ def dobla(w, p, J):
 def finish_mesh(B, name, target, voxel=.026):
     """Une piezas orgánicas con remallado, simplifica y transfiere hueso, peso y color por proximidad."""
     r = B.r; src = []; col = []; cl = []; bone = []
+    if getattr(B, 'cabeza', None):   # piel desnuda del color de la cara, con su propia marca para que el juego la tiña según quién sea
+        li = lambda x: x/12.92 if x < .04045 else ((x+.055)/1.055)**2.4; t = [li(x)*.92 for x in caras.tono(caras.TIPOS[name][0])]
+        for o in B.org+B.hard:
+            if not o['cloth'] and max(abs(a-b) for a, b in zip(o['col'], B.piel)) < .002: o['col'] = t; o['cloth'] = .08
     for o in B.org:
         for v in o.data.vertices: src.append(v.co.copy()); col.append(o['col'][:]); cl.append(o['cloth']); bone.append(BONES.index(o['bone']))
         for p in o.data.polygons: src.append(p.center.copy()); col.append(o['col'][:]); cl.append(o['cloth']); bone.append(BONES.index(o['bone']))
@@ -92,6 +96,12 @@ def finish_mesh(B, name, target, voxel=.026):
         V.append(v.co[:]); Nn.append(n[:]); C.append([x*k for x in col[i]]+[cl[i]]); W.append(w)
     for p in body.data.polygons:
         q = p.vertices; [F.append((q[0], q[a], q[a+1])) for a in range(1, len(q)-1)]
+    W = [np.asarray(w) for w in W]
+    if getattr(B, 'cabeza', None):
+        k = caras.TIPOS[name][0]; v, vn, f, vc, vj, vp, vk = caras.baja(k, 560 if not B.cabeza['tapa'] else 430, not any(name == t or name[0] == t for t in caras.SIN_PELO), B.cabeza['tapa']); h = B.J['head']; H = h.z/1.53; o = np.argsort(np.where(vk[f[:, 0]] > .17, 0, 1), kind='stable'); f = f[o]; b0 = len(V); li = lambda x: np.where(x < .04045, x/12.92, ((x+.055)/1.055)**2.4)
+        for a, nn, cc, wj, wp, kk in zip(v, vn, li(vc), vj, vp, vk):
+            w = np.zeros(nb); w[BONES.index('jaw')] = wj; w[BONES.index('chest')] = wp; w[BONES.index('head')] = max(0, 1-wj-wp); V.append((h.x+a[0]*H, h.y-a[2]*H, h.z+a[1]*H)); Nn.append((nn[0], -nn[2], nn[1])); C.append([*cc, kk]); W.append(w)
+        F += [(b0+a, b0+b, b0+c) for a, b, c in f]
     finish_mesh.soft = len(F)
     for o in B.hard:
         w = np.zeros(nb); w[BONES.index(o['bone'])] = 1; me = o.data; lim = cos(math.radians(38)); fn = [p.normal.copy() for p in me.polygons]; ar = [p.area for p in me.polygons]; around = {}; cache = {}
@@ -106,13 +116,32 @@ def finish_mesh(B, name, target, voxel=.026):
 # ---------- modelos ----------
 SK = ['#8f9474', '#8a8468', '#7a8268', '#9a9080']; BL = '#4e0f0c'
 def head(B, skin, hair=None, jaw=True, r=.105, blood=True):
-    h = B.J['head']; H = h.z/1.53; B.cap('chest', h+Vector((0, .01, -.08))*H, h+Vector((0, 0, .06))*H, .055*H, .05*H, skin); B.sph('head', h+Vector((0, .005, .17))*H, r*H, skin, (.86, 1, 1.12)); B.sph('jaw' if jaw else 'head', h+Vector((0, -.04, .085))*H, .062*H, BL if blood else skin, (1, 1, .8))
-    P = lambda x, y, z: h+Vector((x, y, z))*H; ce = hair or '#33251a'
-    if jaw or blood: [B.sph('head', P(s*.038, -.074, .179), .023*H, '#1a0f0c', (1.15, .95, 1.05), hard=True, sub=1) for s in (-1, 1)]
-    else:
-        for s in (-1, 1): B.sph('head', P(s*.035, -.0825, .176), .0132*H, '#aaa08f', (1.2, 1, .62), hard=True, sub=1); B.sph('head', P(s*.034, -.0925, .1755), .0060*H, '#1d130d', hard=True, sub=1); B.box('head', P(s*.037, -.0915, .1955), (.036*H, .012*H, .007*H), ce, (0, s*.12, 0), 0); B.sph('head', P(s*.0905, .010, .162), .024*H, skin, (.42, 1, 1.35), hard=True, sub=1)
-        B.rod('head', P(0, -.090, .182), P(0, -.111, .143), .0065*H, .0145*H, skin, 5); B.box('head', P(0, -.0985, .106), (.040*H, .010*H, .0075*H), '#6e3b2f', bevel=0)
-    if hair: B.sph('head', h+Vector((0, .025, .20))*H, r*1.1*H, hair, (.9, 1, 1.02))
+    """Cuello por dentro y encargo de la cabeza: el rostro es el primero de los que caras.py reparte a este personaje. Lo que lleve el color `skin` se tiñe como esa cara."""
+    h = B.J['head']; H = h.z/1.53; B.cap('chest', h+Vector((0, .014, -.10))*H, h+Vector((0, .016, .012))*H, .046*H, .034*H, skin); B.piel = rgba(skin)[:3]; B.cabeza = dict(tapa=None)
+def rejilla(B, bone, P, col, cloth=0, cierra=False):
+    """Tela o chapa a partir de una rejilla de puntos (filas × columnas) en ejes de la cara: x a la izquierda, y arriba, z al frente."""
+    h = B.J['head']; H = h.z/1.53; P = np.asarray(P); n, m = P.shape[:2]; V = [h+Vector((a, -c, b))*H for a, b, c in P.reshape(-1, 3)]; F = [(i*m+j, (i+1)*m+j, (i+1)*m+(j+1) % m, i*m+(j+1) % m) for i in range(n-1) for j in range(m if cierra else m-1)]
+    return B._reg(B.b.poly(V, F, B.m), bone, col, True, cloth)
+giro = lambda a, r, y: (math.sin(a)*r, y, math.cos(a)*r-.005)
+def manta(B, env, abre, alto, grueso, col, cloth=0, filas=5, cols=17, suave=True, bone='head', vuelta=False):
+    """Pieza que se ciñe a la cabeza por encima de cualquiera de sus caras: `abre` grados a cada lado y `alto(t)` da el borde de arriba y el de abajo (t de 0 en el frente a 1 en el extremo)."""
+    A = np.linspace(-1, 1, cols+vuelta)[:cols]; Y = np.array([[alto(abs(t))[0]*(1-f)+alto(abs(t))[1]*f for t in A] for f in np.linspace(0, 1, filas)]); R = np.array([[env(math.radians(t*abre), y) for t, y in zip(A, fila)] for fila in Y])
+    if suave: G = caras.nd.gaussian_filter(R, (1.1, 1.0), mode='nearest'); R = np.maximum(R, G); R = np.maximum(R, caras.nd.gaussian_filter(R, .7, mode='nearest'))
+    P = [[giro(math.radians(t*abre), r+grueso, y) for t, r, y in zip(A, rr, yy)] for rr, yy in zip(R, Y)]; borde = [[giro(math.radians(t*abre), r-.004, y) for t, r, y in zip(A, R[k], Y[k])] for k in (0, -1)]
+    return rejilla(B, bone, [borde[0]]+P+[borde[1]], col, cloth, vuelta)
+def curva(*p): return lambda a: float(np.interp(abs((a+pi) % (2*pi)-pi), [math.radians(x) for x, _ in p], [y for _, y in p]))
+FILO = curva((0, .219), (38, .214), (62, .165), (80, .140), (112, .136), (140, .120), (180, .116))
+def casco(B, col, filo=FILO, r=(.113, .131, .133, .130), y0=.184, cloth=0, filas=7, cols=22, ala=.006):
+    """Casco o gorro: media elipse que acaba donde manda `filo(ángulo)`, con canto hacia dentro. r: ancho, frente, nuca y alto."""
+    A = [i*2*pi/cols for i in range(cols)]; pun = lambda a, f, k=1.: (math.sin(a)*math.sin(f)*r[0]*k, y0+math.cos(f)*r[3]*k, math.cos(a)*math.sin(f)*(r[1] if math.cos(a) > 0 else r[2])*k-.005); P = []; fin = [math.acos(max(-1, min(1, (filo(a)-y0)/r[3]))) for a in A]
+    for i in range(1, filas+1): P.append([pun(a, f*i/filas, 1+(ala/r[0] if i == filas else 0)) for a, f in zip(A, fin)])
+    P.append([pun(a, f, .93) for a, f in zip(A, fin)]); P.insert(0, [pun(a, .02) for a in A]); B.cabeza['tapa'] = (lambda V: (V[:, 1] > np.array([filo(math.atan2(x, z+.005)) for x, _, z in V])+.012) & ((V[:, 0]/r[0])**2+((V[:, 1]-y0)/r[3])**2+((V[:, 2]+.005)/((r[1]+r[2])/2))**2 < 1.0)); return rejilla(B, 'head', P, col, cloth, True)
+_env = {}
+def env(ks, con_pelo=False):
+    k = (tuple(ks), con_pelo)
+    if k not in _env: _env[k] = caras.envoltura(ks, con_pelo)
+    return _env[k]
+def suya(B, con_pelo=False): return env([caras.NOM[i] if isinstance(i, int) else i for i in caras.TIPOS[Body.tipo]], con_pelo)
 def torso(B, shirt, pants, k=1.0, belly=0, recto=True):
     J = B.J; H = J['head'].z/1.53; c = J['chest']; s = J['spine']; w = J['uaL'].x
     B.cap('root', J['thL']+Vector((0, 0, .03)), J['thR']+Vector((0, 0, .03)), .105*k*H, .105*k*H, pants, cloth=2); B.cap('spine', s+Vector((0, 0, (0 if belly else .085)*H)), c, (.125+belly)*k*H, .135*k*H, shirt, .8, cloth=1)
@@ -120,18 +149,13 @@ def torso(B, shirt, pants, k=1.0, belly=0, recto=True):
     if recto: B.cap('spine', s+Vector((0, 0, .20*H)), s+Vector((0, 0, .105*H)), .138*k*H, .146*k*H, shirt, .82, cloth=1)
 def gore(B, n=9):
     for _ in range(n):
-        b = B.r.choice(['chest', 'spine', 'uaL', 'faR', 'thL', 'shR', 'head']); o = B.r.choice([x for x in B.org if x['bone'] == b] or B.org); v = B.r.choice(o.data.vertices).co.copy(); f = {'ua': 'fa', 'fa': 'ha', 'th': 'sh', 'sh': 'ft'}.get(b[:2])
+        b = B.r.choice(['chest', 'spine', 'uaL', 'faR', 'thL', 'shR', 'chest']); o = B.r.choice([x for x in B.org if x['bone'] == b] or B.org); v = B.r.choice(o.data.vertices).co.copy(); f = {'ua': 'fa', 'fa': 'ha', 'th': 'sh', 'sh': 'ft'}.get(b[:2])
         if f: a = B.J[b]; e = B.J[f+b[2]]-a; v = v.lerp(a+e*min(.9, max(.1, (v-a).dot(e)/e.dot(e))), .45)
+        if b == 'chest' and v.z > B.J['head'].z-.09 and abs(v.x) < .14: continue   # el cuello y la cara ya traen sus heridas
         B.sph(b, v, B.r.uniform(.026, .044 if b[:2] in ('sh', 'fa') else .058), BL, sub=1)
 
 BONE = '#cbbd98'; FL = '#6d1a14'
-def face(B, skin, r=.105, eyes='#d9d2a8', lip=True):
-    """Cuencas hundidas, ojos velados, nariz comida y dientes a la vista."""
-    h = B.J['head']; H = h.z/1.53; P = lambda x, y, z: h+Vector((x, y, z))*H
-    for s in (-1, 1): B.sph('head', P(s*.038, -.080, .178), .018*H, eyes, hard=True, sub=1); B.sph('head', P(s*.038, -.095, .178), .007*H, '#3a0f0a', hard=True, sub=1); B.sph('head', P(s*.092, .0, .165), .026*H, skin, (.45, 1, 1.3))
-    B.sph('head', P(0, -.092, .145), .017*H, '#2a100c', (.8, .8, 1.2), hard=True, sub=1)
-    if lip:
-        for i in range(5): B.box('head', P(-.028+.014*i, -.090+abs(i-2)*.004, .112), (.010*H, .010*H, .020*H), '#d8caa0', bevel=0); B.box('jaw', P(-.026+.013*i, -.088+abs(i-2)*.004, .078), (.009*H, .010*H, .016*H), '#c9b98a', bevel=0)
+def face(B, skin, r=.105, eyes='#d9d2a8', lip=True): pass   # la cara del infectado viene entera de caras.py
 def ribs(B, side=1, z=0, n=5, y=-.105):
     """Herida abierta en el costado con las costillas a la vista."""
     c = B.J['chest']; H = B.J['head'].z/1.53; B.sph('chest', c+Vector((side*.085, y+.022, .05+z))*H, .085*H, FL, (1, .55, 1.25))
@@ -147,7 +171,6 @@ def z_man():
     B.flap('chest', [c+Vector((-.012, -.118, .15)), c+Vector((.022, -.118, .15)), c+Vector((.045, -.140, -.02)), c+Vector((.012, -.145, -.09)), c+Vector((-.022, -.138, -.02))], '#6b2320', 0); rags(B, 'spine', J['spine'], .150, sh, 9, .12, -.02); rags(B, 'faL', J['faL'].lerp(J['haL'], .42), .052, sh, 5, .07, sq=1); rags(B, 'faR', J['faR'].lerp(J['haR'], .42), .052, sh, 5, .07, sq=1); B.cyl('root', (0, 0, J['thL'].z+.10), .137, .035, '#2a1c12', seg=12); gore(B, 11); return J, B, .38
 def z_woman():
     J = skeleton(.95, 1, .88); B = Body(J, 2); sk = '#98937e'; dr = '#8f4f4c'; torso(B, dr, dr, .9); B.limbs(sk, dr, sk, '#3a2a22', .86, 0, shorts=True); head(B, sk, '#3a2418'); face(B, sk, eyes='#c8c8b8'); B.fingers(sk, .9, .4); h = J['head']
-    B.cap('head', h+Vector((0, .07, .2)), h+Vector((0, .1, -.14)), .085, .055, '#3a2418'); r = B.r; [B.rod('head', h+Vector((s*r.uniform(.05, .1), r.uniform(-.05, .08), .2)), h+Vector((s*r.uniform(.07, .13), r.uniform(-.08, .1), -.08+r.uniform(-.06, .05))), .02, .003, '#3a2418', 4) for s in (-1, 1) for _ in range(4)]
     B.cap('root', (0, 0, .9), (0, .0, .64), .14, .185, dr, .8, cloth=1); rags(B, 'root', (0, 0, .60), .185, dr, 11, .16); B.sph('thL', J['thL'].lerp(J['shL'], .55)+Vector((.02, -.05, 0)), .05, FL); gore(B, 12); return J, B, .3
 def z_runner():
     """Corredor: torso desnudo, piel tensa y costillas marcadas."""
@@ -161,14 +184,13 @@ def z_bloat():
     for i in range(7): a = -1.9+i*.55; B.rod('spine', c+Vector((cos(a-1.57)*.1, -.40+abs(i-3)*.03, .30-.02*i)), c+Vector((cos(a-1.57)*.30, -.24, -.08)), .008, .004, '#5b3a4a', 4)
     rags(B, 'chest', J['chest']+Vector((0, 0, .02)), .30, '#6a6450', 9, .20); B.sph('spine', c+Vector((.16, -.33, -.02)), .09, FL); gore(B, 8); return J, B, .2
 def z_brute():
-    J = skeleton(1.5, 1.35, 1.75, .85); B = Body(J, 5); sk = '#8b6f62'; torso(B, sk, '#3a3530', 1.9, .05); B.limbs(sk, sk, '#3a3530', '#241e1a', 1.55, 0, 2.0); head(B, sk, r=.1); face(B, sk, eyes='#e8b040'); B.fingers(sk, 2.0, .45, claw='#c9b98a'); u = J['uaL']; r = B.r
+    J = skeleton(1.5, 1.35, 1.75, .85); [J.__setitem__(k, J[k]+Vector((0, -.07, .07))) for k in ('head', 'jaw')]; B = Body(J, 5); sk = '#8b6f62'; torso(B, sk, '#3a3530', 1.9, .05); B.limbs(sk, sk, '#3a3530', '#241e1a', 1.55, 0, 2.0); head(B, sk, r=.1); face(B, sk, eyes='#e8b040'); B.fingers(sk, 2.0, .45, claw='#c9b98a'); u = J['uaL']; r = B.r
     for s in (-1, 1): B.sph('chest', (s*u.x*.8, .06, u.z+.03), .30, '#7a5a50', rough=.4); B.cap('fa'+('L' if s > 0 else 'R'), J['faL' if s > 0 else 'faR'], J['haL' if s > 0 else 'haR'], .16, .2, '#6e4b44'); B.sph('chest', (s*.17, -.24, u.z-.14), .19, '#8f7264', (1, .7, .9)); [B.rod('fa'+('L' if s > 0 else 'R'), J['faL' if s > 0 else 'faR'].lerp(J['haL' if s > 0 else 'haR'], q)+Vector((s*.10, 0, 0)), J['faL' if s > 0 else 'faR'].lerp(J['haL' if s > 0 else 'haR'], q)+Vector((s*.30, r.uniform(-.06, .06), .10)), .035, .004, BONE, 5) for q in (.25, .5, .75)]
     B.sph('chest', (0, .22, u.z), .34, '#7a5a50', rough=.4)
     for i in range(11): a = r.uniform(-1.2, 1.2); B.rod('chest', (sin(a)*.38, .28, u.z+.10+r.uniform(-.15, .1)), (sin(a)*.66, .56, u.z+.38+r.uniform(-.2, .1)), .05, .006, BONE, 6)
     B.cyl('chest', (0, 0, u.z-.42), .335, .06, '#4d4a46', seg=16); [B.box('chest', (cos(a)*.34, sin(a)*.34, u.z-.42), (.07, .07, .09), '#6a6660', (0, 0, a)) for a in [i*.785 for i in range(8)]]; ribs(B, -1, -.02, 4, -.20); gore(B, 16); return J, B, .5
 def z_scr():
     J = skeleton(1.22, 1.35, .85, 1.08); B = Body(J, 6); sk = '#c4b8a8'; torso(B, sk, '#5a2f2c', .78); B.limbs(sk, sk, '#5a2f2c', sk, .74, 0, .9); head(B, sk, '#7c1f1c', r=.1); face(B, sk, eyes='#f4f0e0'); h = J['head']; r = B.r
-    B.cap('jaw', h+Vector((0, -.05, .08)), h+Vector((0, -.09, -.06)), .055, .03, BL); [B.rod('head', h+Vector((s*r.uniform(.03, .11), r.uniform(-.04, .1), .24)), h+Vector((s*r.uniform(.08, .19), r.uniform(-.02, .2), -.12+r.uniform(-.22, .05))), .022, .003, '#6a1a18', 4) for s in (-1, 1) for _ in range(8)]
     for k in ('L', 'R'):
         e, d = J['fa'+k], (J['ha'+k]-J['fa'+k]).normalized()
         for i in (-1.5, -.5, .5, 1.5): p0 = J['ha'+k]+d*.08+Vector((0, i*.026, 0)); p1 = p0+d*.13+Vector((0, i*.022, 0)); B.rod('fa'+k, p0, p1, .013, .011, sk, 5); B.rod('fa'+k, p1, p1+d*.17+Vector((0, i*.01-.03, 0)), .011, .002, '#3a1a16', 5)
@@ -180,11 +202,13 @@ def kit(B, helmet=True, plates=True, pads=True, light=True, white=False):
     """Equipo del soldado: casco con soporte de visor, chaleco portaplacas, portacargadores, radio y rodilleras."""
     J = B.J; h = J['head']; u = J['uaL'].z; bk = '#24231f'; P = lambda x, y, z: h+Vector((x, y, z))
     if helmet:
-        B.sph('head', P(0, .012, .205), .128, HE, (.96, 1.12, .92), cloth=CAMO); B.cap('head', P(0, .055, .17), P(0, .075, .12), .108, .085, HE, cloth=CAMO)
-        for s in (-1, 1): B.box('head', P(s*.121, .015, .20), (.012, .13, .026), bk, bevel=0); B.sph('head', P(s*.108, .01, .145), .040, '#4a4836', (.55, 1, 1.15), hard=True, sub=1); B.rod('head', P(s*.095, -.03, .12), P(s*.035, -.085, .045), .007, .007, '#5a5238', 4)
-        B.box('head', P(0, -.131, .225), (.045, .018, .05), bk, bevel=0); B.box('head', P(0, -.150, .255), (.035, .05, .030), bk, bevel=0); B.box('head', P(0, .150, .215), (.07, .03, .05), VE, bevel=0); B.box('head', P(0, -.096, .176), (.150, .034, .042), '#1a1c1c', bevel=.008); B.box('head', P(0, -.114, .178), (.128, .006, .028), '#4a4326', bevel=0)
-        if light: B.box('head', P(.124, -.055, .205), (.022, .05, .022), '#3a3a34', bevel=0)
-        if white: B.box('head', P(0, -.118, .262), (.075, .012, .055), '#e6e4d8', (-.5, 0, 0), 0); B.box('head', P(0, -.126, .262), (.05, .010, .016), '#1f8a55', (-.5, 0, 0), 0); B.box('head', P(0, -.126, .262), (.016, .010, .044), '#1f8a55', (-.5, 0, 0), 0)
+        casco(B, HE, cloth=CAMO); e = suya(B); q = lambda a, f, k: (math.sin(a)*math.sin(f)*.113*k, .184+math.cos(f)*.130*k, math.cos(a)*math.sin(f)*.131*k-.005)
+        rejilla(B, 'head', [[q(math.radians(a), f, k) for a in np.linspace(-46, 46, 9)] for f, k in ((.86, 1.0), (.90, 1.10), (1.22, 1.13), (1.27, 1.0))], '#15181a'); rejilla(B, 'head', [[q(math.radians(a), f, 1.018) for a in np.linspace(46, 314, 15)] for f in (1.02, 1.14)], bk)   # gafas subidas al casco, con su cinta
+        manta(B, e, 82, lambda t: (.066+.056*t**1.4, .052+.056*t**1.4), .0035, '#4b442f', filas=2, cols=13, suave=False)
+        for s in (-1, 1): B.box('head', P(s*.114, .012, .198), (.010, .075, .020), bk, bevel=0); B.sph('head', P(s*.103, .008, .142), .038, '#4a4836', (.55, 1, 1.15), hard=True, sub=1)
+        B.box('head', P(0, -.134, .262), (.040, .016, .044), bk, bevel=0); B.box('head', P(0, .134, .205), (.07, .022, .05), VE, bevel=0)
+        if light: B.box('head', P(.122, -.050, .205), (.020, .05, .022), '#3a3a34', bevel=0)
+        if white: B.box('head', P(0, .0, .313), (.052, .052, .010), '#e6e4d8', bevel=0); B.box('head', P(0, .0, .315), (.040, .014, .010), '#1f8a55', bevel=0); B.box('head', P(0, .0, .315), (.014, .040, .010), '#1f8a55', bevel=0)
     if plates:
         B.cap('chest', (0, 0, u-.08), (0, 0, u-.30), .160, .152, VE, .90, cloth=CAMO); B.box('chest', (0, -.150, u-.16), (.255, .035, .29), VE, bevel=.012); B.box('chest', (0, .150, u-.15), (.265, .035, .31), VE, bevel=.012); [B.box('chest', (s*.105, 0, u+.045), (.06, .24, .025), VE, bevel=0) for s in (-1, 1)]
         for i in range(3): B.box('chest', (-.082+.082*i, -.188, u-.235), (.070, .045, .125), CT, bevel=.008); B.box('chest', (-.082+.082*i, -.186, u-.155), (.030, .030, .05), bk, bevel=0)
@@ -228,11 +252,11 @@ def soldier(kind):
         B.box('chest', (0, .245, u-.13), (.31, .17, .40), CT, bevel=.03); B.box('chest', (0, .335, u-.10), (.19, .012, .19), '#e6e4d8', bevel=0); B.box('chest', (0, .343, u-.10), (.15, .008, .05), '#1f8a55', bevel=0); B.box('chest', (0, .343, u-.10), (.05, .008, .15), '#1f8a55', bevel=0); [B.box('chest', (s*.17, .24, u-.20), (.05, .12, .18), CT, bevel=.01) for s in (-1, 1)]; B.box('uaL', J['uaL']+Vector((.056, 0, -.17)), (.012, .10, .10), '#e6e4d8', bevel=0); B.box('uaL', J['uaL']+Vector((.062, 0, -.17)), (.008, .08, .025), '#1f8a55', bevel=0); B.box('uaL', J['uaL']+Vector((.062, 0, -.17)), (.008, .025, .08), '#1f8a55', bevel=0)
     elif kind == 'flame':
         for s in (-1, 1): B.cyl('chest', (s*.095, .245, u-.13), .085, .44, '#7a3a26', seg=12); B.sph('chest', (s*.095, .245, u+.09), .085, '#7a3a26', hard=True, sub=2); B.cyl('chest', (s*.095, .245, u-.02), .088, .03, '#2a2a26', seg=12)
-        B.cyl('chest', (0, .33, u-.13), .045, .34, '#5c6046', seg=10); B.box('chest', (0, .19, u-.13), (.30, .04, .42), '#3b3b32', bevel=0); B.sph('head', h+Vector((0, -.085, .125)), .072, '#2a2a26', (1, .8, 1), hard=True); [B.cyl('head', h+Vector((s*.055, -.135, .10)), .026, .05, '#4a4a42', (pi/2, 0, s*.5), 8) for s in (-1, 1)]
+        B.cyl('chest', (0, .33, u-.13), .045, .34, '#5c6046', seg=10); B.box('chest', (0, .19, u-.13), (.30, .04, .42), '#3b3b32', bevel=0); manta(B, suya(B), 78, lambda t: (.150-.012*t, .040+.040*t), .012, '#2a2a26', filas=6, cols=13); B.cyl('head', h+Vector((0, -.150, .105)), .026, .03, '#4a4a42', (pi/2, 0, 0), 9); [B.cyl('head', h+Vector((s*.062, -.120, .085)), .025, .045, '#4a4a42', (pi/2, 0, s*.7), 8) for s in (-1, 1)]
     elif kind == 'op':   # visor nocturno de cuatro tubos bajado, máscara, auriculares y mochila de asalto
-        [B.cyl('head', h+Vector((x, -.185, .185+.008*(1-abs(x)*12))), .021, .085, '#1c1d1a', (pi/2, 0, -x*2.2), 9) for x in (-.066, -.024, .024, .066)]; [B.cyl('head', h+Vector((x*1.08, -.229, .185)), .017, .006, '#56e08a', (pi/2, 0, -x*2.2), 9) for x in (-.066, -.024, .024, .066)]; B.box('head', h+Vector((0, -.145, .235)), (.05, .04, .06), '#1c1d1a', bevel=0); B.cap('head', h+Vector((0, -.055, .10)), h+Vector((0, -.05, .04)), .082, .062, '#23241f'); B.box('chest', (0, .215, u-.14), (.25, .10, .30), '#2b2c26', bevel=.025); B.box('chest', (0, .275, u-.12), (.16, .03, .20), '#34352c', bevel=.01); [B.cyl('chest', (s*.135, -.17, u-.10), .022, .09, '#4a4d42', seg=8) for s in (-1, 1)]; B.box('uaL', J['uaL']+Vector((.058, 0, -.10)), (.008, .07, .045), '#7a7d70', bevel=0)
+        [B.cyl('head', h+Vector((x, -.185, .185+.008*(1-abs(x)*12))), .021, .085, '#1c1d1a', (pi/2, 0, -x*2.2), 9) for x in (-.066, -.024, .024, .066)]; [B.cyl('head', h+Vector((x*1.08, -.229, .185)), .017, .006, '#56e08a', (pi/2, 0, -x*2.2), 9) for x in (-.066, -.024, .024, .066)]; B.box('head', h+Vector((0, -.145, .235)), (.05, .04, .06), '#1c1d1a', bevel=0); manta(B, suya(B), 128, lambda t: (.150-.02*t, .022), .005, '#23241f', filas=7, cols=19); B.box('chest', (0, .215, u-.14), (.25, .10, .30), '#2b2c26', bevel=.025); B.box('chest', (0, .275, u-.12), (.16, .03, .20), '#34352c', bevel=.01); [B.cyl('chest', (s*.135, -.17, u-.10), .022, .09, '#4a4d42', seg=8) for s in (-1, 1)]; B.box('uaL', J['uaL']+Vector((.058, 0, -.10)), (.008, .07, .045), '#7a7d70', bevel=0)
     elif kind == 'sap':  # zapador: pala, detector plegado, rollo de mecha y carga en la mochila
-        B.box('chest', (0, .225, u-.13), (.29, .13, .37), CT, bevel=.03); B.cyl('chest', (.10, .315, u-.06), .017, .62, '#7d5a34', (.05, .18, 0), 7); B.box('chest', (.155, .325, u+.27), (.15, .022, .19), '#3b3d3c', (.05, .18, 0), .02); B.cyl('chest', (-.10, .31, u-.08), .014, .58, '#3a3a34', (.05, -.10, 0), 7); B.cyl('chest', (-.075, .32, u-.38), .105, .028, '#3f4a34', (pi/2-.1, 0, 0), 14); [B.box('chest', (-.05+.05*i, .30, u-.24), (.042, .05, .13), '#a5432e', bevel=.006) for i in range(3)]; B.cyl('spine', (.165, -.03, u-.36), .055, .06, '#c9b23a', (0, pi/2, 0), 12); B.box('head', h+Vector((0, -.135, .15)), (.17, .012, .13), '#5a6a70', bevel=0); [B.box('th'+q, J['th'+q]+Vector((0, -.095, -.18)), (.13, .03, .20), CT, bevel=.012) for q in ('L', 'R')]
+        B.box('chest', (0, .225, u-.13), (.29, .13, .37), CT, bevel=.03); B.cyl('chest', (.10, .315, u-.06), .017, .62, '#7d5a34', (.05, .18, 0), 7); B.box('chest', (.155, .325, u+.27), (.15, .022, .19), '#3b3d3c', (.05, .18, 0), .02); B.cyl('chest', (-.10, .31, u-.08), .014, .58, '#3a3a34', (.05, -.10, 0), 7); B.cyl('chest', (-.075, .32, u-.38), .105, .028, '#3f4a34', (pi/2-.1, 0, 0), 14); [B.box('chest', (-.05+.05*i, .30, u-.24), (.042, .05, .13), '#a5432e', bevel=.006) for i in range(3)]; B.cyl('spine', (.165, -.03, u-.36), .055, .06, '#c9b23a', (0, pi/2, 0), 12); rejilla(B, 'head', [[giro(math.radians(a), r, y) for a in np.linspace(-62, 62, 9)] for r, y in ((.137, .250), (.158, .282), (.166, .322))], '#5a6a70'); [B.box('th'+q, J['th'+q]+Vector((0, -.095, -.18)), (.13, .03, .20), CT, bevel=.012) for q in ('L', 'R')]
     elif kind == 'at': [B.cyl('chest', (.0, .25, u-.10+q), .075, .5, '#5c6046', (0, pi/2, 0), 12) for q in (0,)]; [B.cyl('chest', (s*.26, .25, u-.10), .10, .07, '#3b3c30', (0, pi/2, 0), 12) for s in (-1, 1)]; B.box('chest', (0, .19, u-.24), (.28, .10, .18), CT, bevel=.02)
     elif kind == 'gren':
         B.box('chest', (0, .225, u-.14), (.29, .13, .34), CT, bevel=.03); [B.rod('chest', (.15-.036*i, -.200+.012*abs(i-4), u-.02-.036*i), (.15-.036*i, -.215+.012*abs(i-4), u-.075-.036*i), .019, .017, '#b98a34' if i % 2 else '#5c6a3a', 6) for i in range(9)]
@@ -248,7 +272,7 @@ def soldier(kind):
 
 def mascara(B, col):
     """Pañuelo que tapa la nariz y la boca, atado detrás, con el pico colgando."""
-    h = B.J['head']; P = lambda x, y, z: h+Vector((x, y, z)); B.sph('head', P(0, -.012, .100), .1, col, (.93, 1.05, .74), hard=True, sub=2); B.flap('head', [P(.075, -.075, .10), P(-.075, -.075, .10), P(0, -.128, -.015)], col, 0); B.sph('head', P(0, .100, .125), .022, col, hard=True, sub=1); [B.flap('head', [P(0, .105, .13), P(s*.012, .105, .11), P(s*.045, .125, .03), P(s*.02, .128, .02)], col, 0) for s in (-1, 1)]
+    h = B.J['head']; P = lambda x, y, z: h+Vector((x, y, z)); e = suya(B); manta(B, e, 172, lambda t: (.152-.030*t, .026+.050*t), .005, col, filas=8, cols=25); B.flap('head', [P(.070, -.085, .055), P(-.070, -.085, .055), P(0, -.118, -.040)], col, 0); B.sph('head', P(0, .112, .110), .020, col, hard=True, sub=1); [B.flap('head', [P(0, .115, .12), P(s*.012, .115, .10), P(s*.045, .135, .02), P(s*.02, .138, .01)], col, 0) for s in (-1, 1)]
 def panuelo(B, col):
     """Pañuelo anudado al cuello con su pico delante."""
     h = B.J['head']; u = B.J['uaL'].z; B.cap('chest', (0, .004, h.z-.030), (0, -.006, h.z-.078), .074, .108, col, .95, hard=True, seg=10); B.flap('chest', [(.090, -.115, u+.020), (-.090, -.115, u+.020), (-.01, -.172, u-.120)], col, 0)
@@ -281,32 +305,37 @@ def guer(kind):
     if kind == 'mg':
         B.box('gun', G(0, -.06, 0), (.055, .42, .10), bk); B.box('gun', G(0, .24, -.02), (.045, .22, .11), wd); B.cyl('gun', G(0, -.50, .015), .018, .55, bk, P, 7); B.cyl('gun', G(0, -.80, .015), .03, .08, bk, P, 7); B.box('gun', G(.09, -.10, -.07), (.12, .16, .15), '#4d5038'); [B.rod('gun', G(0, -.66, 0), G(s*.12, -.72, -.21), .010, .008, bk, 5) for s in (-1, 1)]; B.box('gun', G(0, .04, -.09), (.03, .05, .12), wd)
         for q in (0, 1): [B.cyl('chest', (.15-.05*k-(.3-.1*k)*q*0+(-.02*q), -.155, u-.03-.055*k-.02*q), .012, .06, '#c9a24a', seg=5) for k in range(7)]
-        B.sph('head', h+Vector((0, .016, .212)), .116, '#5a5a48', (.98, 1.12, .86)); B.box('chest', (0, .2, u-.16), (.32, .16, .36), '#5a4630')
+        casco(B, '#5a5a48', curva((0, .222), (45, .212), (75, .165), (110, .150), (180, .140)), (.112, .130, .134, .126)); B.box('chest', (0, .2, u-.16), (.32, .16, .36), '#5a4630')
     elif kind == 'snip':
         B.box('gun', G(0, -.05, 0), (.04, .5, .07), wd); B.box('gun', G(0, .27, -.02), (.04, .2, .11), wd); B.cyl('gun', G(0, -.57, .014), .014, .66, bk, P, 7); B.box('gun', G(0, -.34, -.004), (.046, .16, .055), wd); [B.box('gun', G(0, y, .055), (.02, .03, .05), bk, bevel=0) for y in (-.14, .04)]; B.cyl('gun', G(0, -.05, .085), .02, .3, bk, P, 8); B.cyl('gun', G(0, -.22, .085), .03, .06, bk, P, 8); B.box('gun', G(0, .06, -.08), (.03, .05, .1), wd)
         for _ in range(60):
             v = r.choice([o for o in B.org if o['bone'] in ('chest', 'head', 'uaL', 'uaR', 'spine', 'faL', 'faR')]); q = r.choice(v.data.vertices).co
             if v['bone'] == 'head' and q.y < h.y-.03: continue
             d = Vector((r.uniform(-.05, .05), r.uniform(-.01, .06), -r.uniform(.09, .22))); w = Vector((r.uniform(-.035, .035), r.uniform(-.02, .02), 0)); B.flap(v['bone'], [q-w, q+w, q+w*.6+d*.7, q+d], r.choice(['#7a6a42', '#6b6a42', '#8a7a52', '#4f4a30']), 0)
-        B.cap('head', h+Vector((0, .022, .215)), h+Vector((0, .065, .06)), .120, .092, '#4f4c30', cloth=1); B.cap('chest', h+Vector((0, .05, .0)), h+Vector((0, .035, -.07)), .095, .135, '#4f4c30', .9, cloth=1)
+        B.cap('head', h+Vector((0, .048, .205)), h+Vector((0, .072, .06)), .122, .096, '#4f4c30', cloth=1); B.cap('chest', h+Vector((0, .05, .0)), h+Vector((0, .035, -.07)), .095, .135, '#4f4c30', .9, cloth=1)
     else:
-        B.box('gun', G(0, -.06, 0), (.045, .26, .075), bk); B.box('gun', G(0, .14, -.03), (.03, .16, .05), bk); B.cyl('gun', G(0, -.30, .01), .016, .24, bk, P, 6); B.box('gun', G(0, -.10, -.13), (.03, .06, .2), bk, (.1, 0, 0)); [B.cyl('chest', (-.11+.055*k, -.165, u-.20), .024, .20, '#a5432e' if k % 2 else '#8d7a4a', seg=8) for k in range(5)]; B.box('chest', (0, -.175, u-.16), (.30, .02, .035), '#2a2a26', bevel=0); B.rod('chest', (-.11, -.19, u-.09), (.02, -.205, u-.06), .006, .006, '#d8c23a', 4); B.rod('chest', (.02, -.205, u-.06), (.11, -.19, u-.09), .006, .006, '#c43a2a', 4); B.box('chest', (.05, -.19, u-.30), (.07, .03, .05), '#3b3b32', bevel=0); B.box('chest', (0, .2, u-.16), (.30, .17, .36), '#5a4630'); B.cyl('chest', (0, .21, u+.10), .07, .30, '#7a7668', (0, pi/2, 0), 9); [B.cyl('head', h+Vector((s*.045, -.115, .185)), .034, .03, '#2a2a26', P, 9) for s in (-1, 1)]
+        B.box('gun', G(0, -.06, 0), (.045, .26, .075), bk); B.box('gun', G(0, .14, -.03), (.03, .16, .05), bk); B.cyl('gun', G(0, -.30, .01), .016, .24, bk, P, 6); B.box('gun', G(0, -.10, -.13), (.03, .06, .2), bk, (.1, 0, 0)); [B.cyl('chest', (-.11+.055*k, -.165, u-.20), .024, .20, '#a5432e' if k % 2 else '#8d7a4a', seg=8) for k in range(5)]; B.box('chest', (0, -.175, u-.16), (.30, .02, .035), '#2a2a26', bevel=0); B.rod('chest', (-.11, -.19, u-.09), (.02, -.205, u-.06), .006, .006, '#d8c23a', 4); B.rod('chest', (.02, -.205, u-.06), (.11, -.19, u-.09), .006, .006, '#c43a2a', 4); B.box('chest', (.05, -.19, u-.30), (.07, .03, .05), '#3b3b32', bevel=0); B.box('chest', (0, .2, u-.16), (.30, .17, .36), '#5a4630'); B.cyl('chest', (0, .21, u+.10), .07, .30, '#7a7668', (0, pi/2, 0), 9); [B.cyl('head', h+Vector((s*.036, -.112, .232)), .027, .03, '#2a2a26', (pi/2-.35, 0, 0), 9) for s in (-1, 1)]; manta(B, suya(B, True), 180, lambda t: (.238-.03*t, .222-.03*t), .004, '#2a2420', filas=2, cols=20, vuelta=True)
     return J, B, 0
 
+def gafas(B, col='#22262a'):
+    """Gafas de montura fina apoyadas en la nariz y las orejas."""
+    h = B.J['head']; H = h.z/1.53; P = lambda x, y, z: h+Vector((x, y, z))*H
+    for s in (-1, 1):
+        q = [P(s*(.034+a*.0215), -.106+abs(.034+a*.0215)*.22, .168+b*.014) for a, b in ((-1, .8), (1, .8), (1.05, 0), (.8, -1), (-.8, -1), (-1.05, 0))]; [B.rod('head', q[i], q[(i+1) % 6], .0016*H, .0016*H, col, 4) for i in range(6)]; B.rod('head', q[1], P(s*.092, .0, .172), .0016*H, .0016*H, col, 4)
+    B.rod('head', P(-.0125, -.103, .174), P(.0125, -.103, .174), .0016*H, .0016*H, col, 4)
 def civil(kind):
     """Gente del refugio: minero con casco y pico, científica con bata y tableta, supervivientes."""
     J = skeleton(.98 if kind != 'sci' else .97, 1, .98); B = Body(J, 31+['miner', 'sci', 'civ', 'civ2'].index(kind)); h = J['head']; u = J['uaL'].z; g = J['gun']; G = lambda x, y, z: g+Vector((x, y, z)); bk = '#23211e'; wd = '#7d5530'
     sk, sh, pa, bo, hair = {'miner': ('#a87c58', '#d9772a', '#3c4a5a', '#3a2c1e', '#2a2018'), 'sci': ('#c49a74', '#e4e6e2', '#4a5058', '#26282a', '#4a2c1a'), 'civ': ('#8a5f42', '#7a3f3a', '#4d5a6a', '#33261c', '#1d1712'), 'civ2': ('#c79c78', '#4f7a5a', '#6a5a44', '#33261c', '#8a5a2a')}[kind]
     torso(B, sh, pa, 1.0); B.limbs(sk, sh, pa, bo, 1.0, .55 if kind != 'sci' else .95); B.fingers(sk, .95, .7); head(B, sk, None if kind == 'miner' else hair, jaw=False, blood=False); B.cyl('root', (0, 0, J['root'].z+.075), .150, .035, '#2a2018', seg=14)
     if kind == 'miner':
-        B.sph('head', h+Vector((0, .01, .205)), .125, '#f0c030', (.98, 1.1, .85), hard=True); B.cyl('head', h+Vector((0, .0, .2)), .155, .018, '#f0c030', seg=14); B.box('head', h+Vector((0, -.13, .24)), (.06, .05, .05), '#fff6c8'); B.cap('chest', (0, 0, u-.08), (0, 0, u-.27), .158, .15, '#d9772a', .92)
+        casco(B, '#f0c030', curva((0, .226), (60, .216), (100, .196), (180, .186)), (.116, .134, .137, .118), .196); rejilla(B, 'head', [[(math.sin(a)*x, y0+.016*math.cos(a)-.004, math.cos(a)*z-.005) for a in [i*2*pi/20 for i in range(20)]] for x, z, y0 in ((.112, .128, .212), (.146, .168, .206), (.146, .168, .200), (.112, .128, .206))], '#f0c030', 0, True); B.box('head', h+Vector((0, -.135, .262)), (.05, .04, .045), '#fff6c8'); B.cap('chest', (0, 0, u-.08), (0, 0, u-.27), .158, .15, '#d9772a', .92)
         for z in (-.1, -.24): B.box('chest', (0, -.135, u+z), (.27, .012, .035), '#e9f0a0', bevel=0); B.box('chest', (0, .135, u+z), (.27, .012, .035), '#e9f0a0', bevel=0)
         B.cyl('gun', G(0, -.1, 0), .018, .95, wd, (pi/2, 0, 0), 6); B.box('gun', G(0, -.55, -.0), (.04, .06, .12), '#6a6d70'); B.cyl('gun', G(0, -.54, -.19), .012, .3, '#8a8d90', (-.18, 0, 0), 6, .032); B.cyl('gun', G(0, -.54, .19), .032, .3, '#8a8d90', (.18, 0, 0), 6, .012)
     elif kind == 'sci':
-        B.cap('spine', (0, .0, J['spine'].z+.06), (0, .0, J['th'+'L'].z-.235), .212, .236, '#e4e6e2', .94, cloth=1); B.cap('head', h+Vector((0, .07, .19)), h+Vector((0, .11, .02)), .075, .05, hair); B.box('head', h+Vector((0, -.1, .185)), (.17, .02, .045), '#2a5a66'); B.box('gun', G(0, -.2, .0), (.24, .32, .025), bk); B.box('gun', G(0, -.2, .015), (.2, .27, .01), '#7fe6ee', bevel=0); B.box('chest', (.07, -.14, u-.18), (.06, .012, .08), '#3f8fd0', bevel=0)
+        B.cap('spine', (0, .0, J['spine'].z+.06), (0, .0, J['th'+'L'].z-.235), .212, .236, '#e4e6e2', .94, cloth=1); gafas(B); B.box('gun', G(0, -.2, .0), (.24, .32, .025), bk); B.box('gun', G(0, -.2, .015), (.2, .27, .01), '#7fe6ee', bevel=0); B.box('chest', (.07, -.14, u-.18), (.06, .012, .08), '#3f8fd0', bevel=0)
     else:
         B.box('chest', (0, .2, u-.15), (.30, .19, .40), '#6a5a3a' if kind == 'civ' else '#7a4a5a'); [B.rod('chest', (s*.100, -.112, u+.035), (s*.120, -.128, u-.24), .016, .013, '#3f3526', 6) for s in (-1, 1)]; B.cyl('chest', (0, .2, u+.1), .075, .36, '#8f8a70', (0, pi/2, 0), 8); panuelo(B, '#b9913c' if kind == 'civ' else '#a03f32')
-        if kind == 'civ2': B.cap('head', h+Vector((0, .08, .17)), h+Vector((0, .12, -.1)), .06, .035, hair)
         B.cyl('gun', G(0, -.12, 0), .02, .8, wd, (pi/2, 0, 0), 6); B.box('gun', G(0, -.5, 0), (.05, .14, .1), '#6a6d70')
     return J, B, 0
 
@@ -316,8 +345,9 @@ def vivo(body, kind):
     w = body == 'w'; J = skeleton(.965 if w else 1.0, 1, .92 if w else 1.0); B = Body(J, 61+w); h = J['head']; u = J['uaL'].z; g = J['gun']; G = lambda x, y, z: g+Vector((x, y, z)); bk = '#262421'; wd = '#8a6238'; me = '#7d8084'; P = (pi/2, 0, 0)
     sk, ch, pa, bo, ha = ('#c0906c', '#b9b4a6', '#47536a', '#3a2c20', '#4b2a18') if w else ('#a87c58', '#b4b0a4', '#4f5058', '#33271d', '#231a14')
     torso(B, ch, pa, .95 if w else 1.02); B.limbs(sk, ch, pa, bo, .94 if w else 1.03, .8); head(B, sk, ha, jaw=False, blood=False); B.fingers(sk, .95, .55)
-    if w: B.cap('head', h+Vector((0, .09, .20)), h+Vector((0, .15, .0)), .055, .03, ha); B.cap('head', h+Vector((0, -.02, .245)), h+Vector((0, .03, .245)), .098, .098, '#8e2f26', .95)
-    else: B.sph('head', h+Vector((0, .012, .215)), .118, '#3d4038', (.94, 1.05, .82)); B.cyl('head', h+Vector((0, .008, .19)), .116, .035, '#33362f', seg=14)
+    if w: manta(B, suya(B, True), 180, lambda t: (.246-.050*t, .216-.060*t), .003, '#8e2f26', filas=3, cols=24, vuelta=True)
+    else:
+        f = curva((0, .205), (50, .192), (85, .150), (120, .140), (180, .122)); casco(B, '#3d4038', f, (.101, .118, .124, .122), .180, cloth=1); A = [i*2*pi/22 for i in range(22)]; g_ = lambda a, k, d: (math.sin(a)*.101*k, f(a)+d, math.cos(a)*(.118 if math.cos(a) > 0 else .124)*k-.005); rejilla(B, 'head', [[g_(a, k, d) for a in A] for k, d in ((1.0, .040), (1.085, .036), (1.10, .004), (1.0, -.003))], '#33362f', 1, True)   # gorro de punto con vuelta
     B.cap('chest', (0, .035, u+.05), (0, .01, u-.01), .105, .135, '#8b877a', .95, cloth=1); panuelo(B, '#7a6a3c')   # capucha caída y pañuelo
     B.box('chest', (0, .205, u-.17), (.29, .17, .38), '#5c5136', bevel=.04); B.box('chest', (0, .305, u-.22), (.20, .05, .20), '#6d6142', bevel=.02); B.cyl('chest', (0, .21, u+.06), .072, .36, '#7c3f34', (0, pi/2, 0), 10); [B.cyl('chest', (x, .21, u+.06), .076, .02, '#2c2720', (0, pi/2, 0), 10) for x in (-.1, .1)]; B.cyl('chest', (.165, .20, u-.22), .036, .17, '#5f86a0', seg=9); [B.rod('chest', (s*.105, -.118, u+.035), (s*.118, -.142, u-.16), .017, .017, '#4a4230', 6) for s in (-1, 1)]; [B.rod('chest', (s*.118, -.142, u-.16), (s*.135, -.105, u-.33), .017, .013, '#4a4230', 6) for s in (-1, 1)]
     for s in ('L', 'R'): B.box('sh'+s, J['sh'+s]+Vector((0, -.062, -.02)), (.11, .045, .13), '#5a5348', bevel=.02); B.cap('fa'+s, J['fa'+s].lerp(J['ha'+s], .25), J['fa'+s].lerp(J['ha'+s], .75), .052, .046, '#8f8a7c')
@@ -332,7 +362,7 @@ MODELS = {**{f'{b}_{k}': ((lambda b=b, k=k: vivo(b, k)), 2600) for b in ('v', 'w
 
 def build(name):
     """Malla en reposo con dos huesos por vértice."""
-    fn, target = MODELS[name]; J, B, _ = fn(); V, Nn, F, C, W = finish_mesh(B, name, target, .036 if name == 'z_brute' else .021)
+    fn, target = MODELS[name]; Body.tipo = name; J, B, _ = fn(); V, Nn, F, C, W = finish_mesh(B, name, target, .036 if name == 'z_brute' else .021)
     top = np.argsort(-W, axis=1)[:, :2]; w2 = np.take_along_axis(W, top, 1); w2 /= w2.sum(1, keepdims=True); return V, Nn, F, C, top, w2, [J[b] for b in BONES]
 
 def write(name):

@@ -72,9 +72,9 @@ export class Cuerpo {
   mira(an, x, y, z, yaw, mask) {
     const dt = MOV.dt, zo = this.k.zombie; if (this.ko) { this.ko *= Math.exp(-dt * 15); if (this.ko < 0.01) this.ko = 0; }
     let ty = 0, tp = 0, tl = 0; const o = an.ojo, c = this.a.name, puede = !an.fijo && !(mask & 8) && !(zo ? !this.a.loop || /^crawl/.test(c) : VISTA_PUESTA.test(c) || !this.a.loop);
-    if (puede && o && !o.dead) { const dx = o.x - x, dz = o.z - z, d = Math.hypot(dx, dz), a = lado(Math.atan2(dx, dz) - yaw); if (d > 0.4 && d < 60 && Math.abs(a) < 2.3) { ty = cl(a, -1.05, 1.05); tp = cl(Math.atan2((o.y || 0) - y - (o.down || o.crawl ? 1.5 : 0), d), -0.5, 0.45); } }
+    if (puede && o && !o.dead) { const dx = o.x - x, dz = o.z - z, d = Math.hypot(dx, dz), a = lado(Math.atan2(dx, dz) - yaw); if (d > 0.4 && d < 60 && Math.abs(a) < 2.3) { ty = cl(a, -0.88, 0.88); tp = cl(Math.atan2((o.y || 0) - y - (o.down || o.crawl ? 1.5 : 0), d), -0.5, 0.45); } }
     else if (puede) { if ((this.to -= dt) <= 0) { const q = Math.random(); this.to = (zo ? 1.6 : 1) * (0.8 + Math.random() * 3.4); this.ay = q < 0.4 ? 0 : (Math.random() * 2 - 1) * (zo ? 0.5 : 0.85); this.ap = q < 0.4 ? 0 : (Math.random() - 0.6) * 0.3; } ty = this.ay; tp = this.ap; if (zo) tl = this.ay * 0.35; }
-    if (dt < 1e-4) return; const K = zo ? 38 : 85, F = zo ? 6.5 : 16, e = dt / 2; for (let i = 0; i < 2; i++) { this.wy += (K * (ty - this.oy) - F * this.wy) * e; this.wp += (K * (tp - this.op) - F * this.wp) * e; this.wl += (K * (tl - this.ol) - F * this.wl) * e; this.oy = cl(this.oy + this.wy * e, -1.2, 1.2); this.op = cl(this.op + this.wp * e, -0.6, 0.6); this.ol = cl(this.ol + this.wl * e, -0.6, 0.6); }
+    if (dt < 1e-4) return; const K = zo ? 38 : 85, F = zo ? 6.5 : 16, e = dt / 2; for (let i = 0; i < 2; i++) { this.wy += (K * (ty - this.oy) - F * this.wy) * e; this.wp += (K * (tp - this.op) - F * this.wp) * e; this.wl += (K * (tl - this.ol) - F * this.wl) * e; this.oy = cl(this.oy + this.wy * e, -1, 1); this.op = cl(this.op + this.wp * e, -0.6, 0.6); this.ol = cl(this.ol + this.wl * e, -0.6, 0.6); }
   }
   avanza(c, t, d, dt, giro, an) {
     if (!c.loop) { if (!an) return Math.min(c.dur, t + dt); if (!MOV.red) return Math.min(an.t, c.dur); t += dt * an.speed; const e = an.t - t; return cl(Math.abs(e) > 0.12 ? an.t : t + e * 0.15, 0, c.dur); }

@@ -1,6 +1,6 @@
 // Multitudes: cada tipo de personaje se dibuja en una llamada; el esqueleto se lee de una textura en la GPU.
 import { rnd } from '../game/azar.js'; import * as THREE from 'three';
-import { A } from './assets.js'; import { Cuerpo } from './mueve.js'; import { relief } from './relief.js';
+import { A } from './assets.js'; import { Cuerpo } from './mueve.js'; import { relief } from './relief.js'; import { CARAS, Rostros, matices, persona, pideCaras } from './caras.js';
 
 export const BONE = { root: 0, spine: 1, chest: 2, head: 3, uaL: 4, faL: 5, uaR: 6, faR: 7, thL: 8, shL: 9, ftL: 10, thR: 11, shR: 12, ftR: 13, gun: 14, jaw: 15 };
 const bits = (...b) => b.reduce((a, k) => a | 1 << BONE[k], 0);
@@ -17,7 +17,7 @@ export const CUTS = {
    iMi: cabeza respecto al cuerpo (giro, alza, ladeo) y culatazo del arma
    iEx: x máscara de huesos cortados; y 0 cuerpo, >0 trozo suelto (hueso raíz + 1); z giro del trozo; w semilla propia de cada individuo */
 const VS_HEAD = `attribute vec4 iPos,iAnim,iTint,iEx,iBl,iDy,iPv,iMi; attribute vec4 vcol; attribute vec3 aSkin; uniform sampler2D tB; uniform vec3 uJ[16];
-  varying vec4 vC; varying float vFl,vGo,vSd; varying vec3 vR;
+  varying vec4 vC; varying float vFl,vGo,vSd,vPi; varying vec3 vR;
   vec3 rotY(vec3 p, float a){ float c=cos(a),s=sin(a); return vec3(p.x*c+p.z*s,p.y,-p.x*s+p.z*c); }
   vec3 rotA(vec3 p, vec3 k, float a){ float c=cos(a),s=sin(a); return p*c+cross(k,p)*s+k*dot(k,p)*(1.-c); }
   int par(int b){ return b==0?-1:b==1?0:b==2?1:b==3?2:b==4?2:b==5?4:b==6?2:b==7?6:b==8?0:b==9?8:b==10?9:b==11?0:b==12?11:b==13?12:b==14?2:3; }
@@ -44,7 +44,7 @@ const VS_HEAD = `attribute vec4 iPos,iAnim,iTint,iEx,iBl,iDy,iPv,iMi; attribute 
     if(gib) p=rotA(p-o,normalize(vec3(sin(iEx.w*40.),.35,cos(iEx.w*40.))),iEx.z);
     return p*iAnim.w; }
   vec3 poseN(){ vec3 n=vec3(dot(K0.xyz,normal),dot(K1.xyz,normal),dot(K2.xyz,normal)); if(kC>.01) n=rotY(n,iMi.x*kC); if(iEx.y<.5&&abs(iDy.x)>.004) n=rotY(n,-iDy.x*kT); if(iEx.y>.5) n=rotA(n,normalize(vec3(sin(iEx.w*40.),.35,cos(iEx.w*40.))),iEx.z); return normalize(n); }\n`;
-const FS_HEAD = `varying vec4 vC; varying float vFl,vGo,vSd; varying vec3 vR;
+const FS_HEAD = `varying vec4 vC; varying float vFl,vGo,vSd,vPi; varying vec3 vR;
   float h3(vec3 p){ p=fract(p*.3183099+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
   float wet = 0.;
   float n3(vec3 x){ vec3 i=floor(x), f=fract(x); f=f*f*(3.-2.*f); return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z); }\n`;
@@ -68,21 +68,23 @@ function basta(c, casilla = 0.085, k0 = 'idxL') {
 /** Huesos que no se dibujan en quien lleva la cámara: cabeza y mandíbula. El bit 16 avisa de que no es una herida; la sombra sale entera. */
 const SIN_CARA = 1 << 3 | 1 << 15 | 1 << 16;
 /** Desde dónde se mira: decide quién se dibuja entero y quién con la malla de lejos. */
-export const VISTA = { per: false, x: 0, y: 0, z: 0, dx: 0, dz: 0, d2: 0, lejos: false, mio: null,
-  pon(st) { this.per = !!st.per; this.mio = st.per?.mio || null; if (st.per) { const p = st.pc.position, e = st.pc.matrixWorld.elements, h = Math.hypot(e[8], e[10]) || 1; this.x = p.x; this.y = p.y; this.z = p.z; this.alto = Math.abs(e[9]) > 0.8; this.dx = -e[8] / h; this.dz = -e[10] / h; this.d2 = (st.q === 'low' ? 22 : st.q === 'mid' ? 32 : 44) ** 2; } else { this.lejos = st.zoom > (st.q === 'low' ? 30 : 52); } this.mini = !st.per && st.zoom > (st.q === 'high' ? 92 : 74); } };
+export const VISTA = { per: false, x: 0, y: 0, z: 0, dx: 0, dz: 0, d2: 0, lejos: false, mio: null, ya: 0,
+  pon(st) { this.per = !!st.per; this.mio = st.per?.mio || null; if (st.per) { const p = st.pc.position, e = st.pc.matrixWorld.elements, h = Math.hypot(e[8], e[10]) || 1; this.x = p.x; this.y = p.y; this.z = p.z; this.alto = Math.abs(e[9]) > 0.8; this.dx = -e[8] / h; this.dz = -e[10] / h; this.d2 = (st.q === 'low' ? 22 : st.q === 'mid' ? 32 : 44) ** 2; } else { this.lejos = st.zoom > (st.q === 'low' ? 30 : 52); } this.mini = !st.per && st.zoom > (st.q === 'high' ? 92 : 74);
+    // rostros de cerca: cuántos píxeles mide un metro a un metro de la cámara, y desde qué tamaño merece la pena; si hay demasiados se exige más
+    const C = CARAS, H = st.rt?.height || 720; this.q = st.q; this.tx = st.target.x; this.tz = st.target.z; this.rr = st.zoom * st.aspect * 1.15 + 3; this.k = st.per ? H / (2 * Math.tan(st.pc.fov * Math.PI / 360)) : H / (2 * st.zoom); C.tope = st.q === 'high' ? 40 : st.q === 'mid' ? 20 : 8; C.base = st.q === 'high' ? 22 : st.q === 'mid' ? 30 : 44; C.umbral = C.n > C.tope ? C.umbral * 1.08 : C.n < C.tope * 0.7 ? Math.max(C.base, C.umbral * 0.985) : Math.max(C.base, C.umbral); C.n = 0; if (st.q !== 'low' && ++this.ya === 300) pideCaras(st.q); } }; // a los pocos segundos de empezar ya están listos
 export class CrowdType {
   constructor(scene, name, max, pocos) {
     const c = this.c = A.char[name]; this.max = max; this.n = 0; if (!pocos) { this.L = new CrowdType(scene, name, /^z_(man|woman)$/.test(name) ? max * 5 : max, true); }
     const g = this.g = new THREE.InstancedBufferGeometry(); g.setIndex(new THREE.BufferAttribute(pocos ? basta(c) : c.idx, 1));
     g.setAttribute('position', new THREE.BufferAttribute(c.pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(c.nor, 3, true)); g.setAttribute('aSkin', new THREE.BufferAttribute(c.skin, 3)); g.setAttribute('vcol', new THREE.BufferAttribute(c.col, 4, true));
     const at = (k) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); return a; };
-    this.p = at('iPos'); this.a = at('iAnim'); this.t = at('iTint'); this.e = at('iEx'); this.b = at('iBl'); this.d = at('iDy'); this.v = at('iPv'); this.m4 = at('iMi'); this.pocos = !!pocos; g.instanceCount = 0; const uJ = { value: c.J.map((j) => new THREE.Vector3(...j)) };
+    this.p = at('iPos'); this.a = at('iAnim'); this.t = at('iTint'); this.e = at('iEx'); this.b = at('iBl'); this.d = at('iDy'); this.v = at('iPv'); this.m4 = at('iMi'); this.ca = at('iCa'); this.tipo = name; this.escena = scene; this.mat = matices(name); this.alto = c.J[3][1] / 1.53 * 0.235; this.pocos = !!pocos; g.instanceCount = 0; const uJ = { value: c.J.map((j) => new THREE.Vector3(...j)) };
     const patch = (s, depth) => {
       s.uniforms.tB = { value: c.bones }; s.uniforms.uJ = uJ;
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + (depth ? VS_HEAD.replace('if(iEx.x>.5 &&', 'if(iEx.x>.5 && iEx.x<65535. &&') : VS_HEAD)).replace('#include <begin_vertex>', `${depth ? 'vec3 pz = pose();' : ''} vC = vcol; vR = position; vSd = iEx.w; vFl = iTint.w; vC.rgb = pow(vC.rgb, vec3(2.2)); vC.rgb *= mix(vec3(1.), iTint.rgb, .25+.75*step(.2,vC.a)); vec3 transformed = rotY(pz, iPos.w)+iPos.xyz;`);
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 iCa;\n' + (depth ? VS_HEAD.replace('if(iEx.x>.5 &&', 'if(iEx.x>.5 && iEx.x<65535. &&').replace('vec4 v=vec4(position,1.)', 'vec4 v=vec4(iCa.w>.5&&vcol.a>.045&&vcol.a<.1?position-normal*.009:position,1.)') : VS_HEAD)).replace('#include <begin_vertex>', `${depth ? 'vec3 pz = pose();' : ''} vC = vcol; vR = position; vSd = iEx.w; vFl = iTint.w; vC.rgb = pow(vC.rgb, vec3(2.2)); vC.rgb *= mix(vec3(1.), iTint.rgb, .25+.75*step(.2,vC.a)); vPi = 0.; if (vC.a>.02&&vC.a<.068) { vPi = 1.; vC.rgb = pow(vcol.rgb,vec3(2.2))*iCa.rgb; } vec3 transformed = rotY(pz, iPos.w)+iPos.xyz; ${depth ? '' : 'if (iCa.w>.5&&vcol.a>.045&&vcol.a<.1) transformed = iPos.xyz;'}`);
       if (!depth) {
         s.vertexShader = s.vertexShader.replace('#include <beginnormal_vertex>', 'vec3 pz = pose(); vec3 objectNormal = rotY(poseN(), iPos.w);');
-        s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + FS_HEAD).replace('#include <map_fragment>', `{ vec3 c = vC.rgb*1.7; ${name === 'z_bloat' ? 'c = mix(vec3(dot(c,vec3(.33))), c, .62)*vec3(.95,.9,.86);' : ''} ${c.zombie ? SURF.z : SURF.s} float go = smoothstep(.02,.22,vGo); c = mix(c, mix(vec3(.23,.016,.012), vec3(.62,.50,.36), smoothstep(.80,.92,vGo)), go); wet = max(wet, go*.7); diffuseColor.rgb = c; }`).replace('#include <opaque_fragment>', 'outgoingLight = outgoingLight*(1.+vFl*vec3(1.3,.5,.4)) + vFl*vec3(.10,.018,.01);\n#include <opaque_fragment>'); relief(s, { bump: 0.012, spec: c.zombie ? 0.05 : 0.07, gloss: 18, rim: 0.2, mat: 'gS += wet*.5; gG = mix(gG,50.,wet);' });
+        s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + FS_HEAD).replace('#include <map_fragment>', `{ vec3 c = vC.rgb*1.7; ${name === 'z_bloat' ? 'c = mix(vec3(dot(c,vec3(.33))), c, .62)*vec3(.95,.9,.86);' : ''} vec3 piel = c; ${c.zombie ? SURF.z : SURF.s} if (vPi>.5) { c = piel*.794; wet = 0.; } float go = smoothstep(.02,.22,vGo); c = mix(c, mix(vec3(.23,.016,.012), vec3(.62,.50,.36), smoothstep(.80,.92,vGo)), go); wet = max(wet, go*.7); diffuseColor.rgb = c; }`).replace('#include <opaque_fragment>', 'outgoingLight = outgoingLight*(1.+vFl*vec3(1.3,.5,.4)) + vFl*vec3(.10,.018,.01);\n#include <opaque_fragment>'); relief(s, { bump: 0.012, spec: c.zombie ? 0.05 : 0.07, gloss: 18, rim: 0.2, mat: 'gS += wet*.5; gG = mix(gG,50.,wet);' });
       }
     };
     const m = new THREE.MeshLambertMaterial(); m.onBeforeCompile = (s) => patch(s, false); m.customProgramCacheKey = () => (name === 'z_bloat' ? 'crowd-b' : c.zombie ? 'crowd-z' : 'crowd-s');
@@ -91,7 +93,7 @@ export class CrowdType {
   }
   /** De lejos basta la malla principal, sin dedos, dientes ni jirones. */
   lod(far) { this.g.setDrawRange(0, far && this.c.zombie ? this.c.soft * 3 : Infinity); }
-  begin() { this.n = 0; if (this.L) { const l = this.L; l.n = 0; if (l.mini !== VISTA.mini) { l.mini = VISTA.mini; l.iL ||= l.g.index; l.iM ||= new THREE.BufferAttribute(basta(this.c, 0.16, 'idxM'), 1); l.g.setIndex(l.mini ? l.iM : l.iL); } } }
+  begin() { this.n = 0; if (this.ro) this.ro.n = 0; if (this.L) { const l = this.L; l.n = 0; if (l.mini !== VISTA.mini) { l.mini = VISTA.mini; l.iL ||= l.g.index; l.iM ||= new THREE.BufferAttribute(basta(this.c, 0.16, 'idxM'), 1); l.g.setIndex(l.mini ? l.iM : l.iL); } } }
   push(x, y, z, yaw, an, scale, r, g, b, flash, mask = 0, seed = 0, gib = 0, spin = 0) {
     if (VISTA.mio && an === VISTA.mio) mask |= SIN_CARA;
     if (this.L) { const V = VISTA; if (V.per) { const ax = x - V.x, az = z - V.z, d = ax * ax + az * az; if (V.mio && d < 0.9 && an !== V.mio && Math.abs(y + 1.9 - V.y) < 2.4) return; if (d > 180 && !V.alto && ax * V.dx + az * V.dz < -9) return; if (d + (y - V.y) ** 2 > V.d2) return this.L.push(x, y, z, yaw, an, scale, r, g, b, flash, mask, seed, gib, spin); } else if (V.lejos) return this.L.push(x, y, z, yaw, an, scale, r, g, b, flash, mask, seed, gib, spin); }
@@ -100,11 +102,22 @@ export class CrowdType {
     if (an.play) { const m = an.vis ||= new Cuerpo(this.c, an.sem); m.ve(an, x, z, yaw, scale); P[i + 3] = yaw + m.tw; Q[i] = m.fa; Q[i + 1] = m.fb; Q[i + 2] = m.mix; B[i] = m.fc; B[i + 1] = m.fd; B[i + 2] = m.mix2; B[i + 3] = m.peso; D[i] = m.tw; D[i + 1] = m.li; D[i + 2] = m.lf; D[i + 3] = m.py; V[i] = m.px; V[i + 1] = m.pz; V[i + 2] = m.gx; V[i + 3] = m.gz;
       if (this.pocos) H[i] = H[i + 1] = H[i + 2] = H[i + 3] = 0; else { m.mira(an, x, y, z, yaw, mask); H[i] = m.oy; H[i + 1] = m.op; H[i + 2] = m.ol; H[i + 3] = m.ko; } }
     else { H[i] = H[i + 1] = H[i + 2] = H[i + 3] = 0; Q[i] = an.fa; Q[i + 1] = an.fb; Q[i + 2] = an.mix; B[i + 3] = D[i] = D[i + 1] = D[i + 2] = V[i + 2] = V[i + 3] = 0; }
+    this.rostro(an, i, x, y, z, scale, mask, seed, gib);
+  }
+  /** Tono de piel de cada cual y, si se ve lo bastante grande, su cara de verdad en lugar de la sencilla. */
+  rostro(an, i, x, y, z, scale, mask, seed, gib) {
+    const c = this.ca.array, k = an.per ??= persona(this.tipo, an.sem ?? seed), m = this.mat?.[k]; if (!m) { c[i] = c[i + 1] = c[i + 2] = 1; c[i + 3] = 0; return; } c[i] = m[0]; c[i + 1] = m[1]; c[i + 2] = m[2]; c[i + 3] = 0;
+    if (this.pocos || gib || (mask & SIN_CARA)) return; const V = VISTA, t = this.alto * scale * V.k; if ((V.per ? t / Math.max(0.3, Math.hypot(x - V.x, y + 2.2 - V.y, z - V.z)) : t) < CARAS.umbral) return;
+    if (V.per ? !V.alto && (x - V.x) * V.dx + (z - V.z) * V.dz < -0.6 : Math.hypot(x - V.tx, z - V.tz) > V.rr) return; // no se ve
+    if (!CARAS.lista) { pideCaras(V.q); return; } const R = this.ro ||= new Rostros(this.escena, this.tipo, this.c, VS_HEAD); if (R.lleno) return; CARAS.n++; c[i + 3] = 1;
+    // parpadeo, ojos que saltan de un sitio a otro y párpados apretados al disparar
+    const s = an.sem ?? 0.5, T = performance.now() / 1000 + s * 97, zo = this.c.zombie, b = T * (0.21 + s * 0.1) % 1, e = Math.floor(T * (0.7 + s * 0.5)), az = Math.sin(e * 127.1 + s * 311.7) * 43758.5453, f = az - Math.floor(az);
+    R.pon(this, i, k, Math.max(zo ? 0 : Math.max(0, 1 - Math.abs(b - 0.02) * 60), Math.min(0.45, (this.m4.array[i + 3] || 0) * 0.5)), an.habla > performance.now() / 1000 ? (0.5 + 0.5 * Math.sin(T * 17) * Math.sin(T * 5.3)) * 1.1 : 0, zo ? (f - 0.5) * 0.25 : f < 0.45 ? 0 : (f - 0.72) * 1.1);
   }
   end() {
-    this.L?.end();
+    this.L?.end(); this.ro?.end();
     this.g.instanceCount = this.n; this.m.visible = this.n > 0; if (!this.n) return;
-    for (const a of [this.p, this.a, this.t, this.e, this.b, this.d, this.v, this.m4]) { a.clearUpdateRanges(); a.addUpdateRange(0, this.n * 4); a.needsUpdate = true; }
+    for (const a of [this.p, this.a, this.t, this.e, this.b, this.d, this.v, this.m4, this.ca]) { a.clearUpdateRanges(); a.addUpdateRange(0, this.n * 4); a.needsUpdate = true; }
   }
 }
 /** Posición de una articulación en el mundo: de ahí salen los trozos y los chorros de sangre. */

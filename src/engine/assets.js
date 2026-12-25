@@ -1,5 +1,5 @@
 // Carga de modelos (GLB horneados en Blender), atlas y personajes animados por vértice.
-import * as THREE from 'three'; import { surface } from './relief.js';
+import * as THREE from 'three'; import { surface } from './relief.js'; import { leeCaras } from './caras.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 const GROUPS = ['apt_a', 'apt_b', 'house_a', 'house_b', 'walls', 'bunker', 'hospital', 'depot', 'radio', 'nest', 'light', 'heavy', 'air', 'armor', 'helo', 'defs', 'flora', 'market', 'cars', 'props', 'convoy', 'camp', 'army', 'mesas', 'field', 'fsnow', 'fjungle', 'fvalley', 'cliffs', 'ores', 'posts', 'industry', 'mining', 'aurora', 'rampart', 'torres1', 'torres2', 'torres3', 'urbano', 'tunel', 'ruinas', 'obras', 'zanjas'];
@@ -62,6 +62,7 @@ export async function loadAll(onProgress, low = false) {
   const total = GROUPS.length * 2 + CHARS.length + TEX.length; let done = 0;
   const tick = (x) => { onProgress(++done / total); return x; };
   const gltf = new GLTFLoader();
+  leeCaras(await bytes((await cast()).caras));
   await Promise.all([
     ...GROUPS.map(async (g) => {
       const [model, map] = await Promise.all([bin(g + '_glb').then((b) => gltf.parseAsync(b, '')).then(tick), loadTex(g).then(tick)]);

@@ -14,7 +14,7 @@ export function relief(s, { bump = 0.02, spec = 0.1, gloss = 22, rim = 0.12, tra
       vec3 hv = normalize(directLight.direction+geometryViewDir); reflectedLight.directSpecular += irradiance*gS*pow(saturate(dot(geometryNormal,hv)), gG)*(gG+8.)*.012;`))
     .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       gS = ${f(spec)}; gG = ${f(gloss)}; gB = ${f(bump)}; ${mat}
-      { float hh = sqrt(dot(diffuseColor.rgb, vec3(.3,.59,.11))); vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); vec3 R1 = cross(sy,normal), R2 = cross(normal,sx); float fd = dot(sx,R1); vec2 dh = clamp(vec2(dFdx(hh),dFdy(hh)),-.12,.12)*gB; normal = normalize(abs(fd)*normal-sign(fd)*(dh.x*R1+dh.y*R2)+1e-6); }`)
+      { float hh = sqrt(dot(diffuseColor.rgb, vec3(.3,.59,.11))); vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); vec3 R1 = cross(sy,normal), R2 = cross(normal,sx); float fd = dot(sx,R1); vec2 dh = clamp(vec2(dFdx(hh),dFdy(hh)),-.12,.12)*gB; normal = normalize(normal-sign(fd)*(dh.x*R1+dh.y*R2)/max(abs(fd),1e-12)); }`)
     .replace('vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance;', `vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + reflectedLight.directSpecular + totalEmissiveRadiance;
       { float rf = pow(1.-saturate(dot(normal, normalize(vViewPosition))), 3.); outgoingLight += hemisphereLights[0].skyColor*rf*(${f(rim)}+gS*.35)*(.35+diffuseColor.rgb); ${trans ? `outgoingLight += diffuseColor.rgb*vec3(1.05,1.1,.7)*directionalLights[0].color*${f(trans)};` : ''} }`);
 }
