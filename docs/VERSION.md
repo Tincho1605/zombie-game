@@ -27,7 +27,7 @@ Versión de escritorio de Horda Cero, con cuatro modos y cooperativo.
 **Repaso general**
 
 - Los soldados rodean los vehículos y los vehículos ya no se encajan unos con otros.
-- Los textos y paneles no se pisan en ninguna pantalla, tampoco con la letra grande. El mapa coloca los nombres por importancia.
+- Los textos y paneles no se pisan en ninguna pantalla, tampoco con la letra grande. En el modo Película, los datos del casco dejan sitio a los botones y la mesa de control ya no parpadea. El mapa coloca los nombres por importancia.
 - Las montañas tienen cima de meseta y las piedras grandes estorban de verdad.
 - Suenan el dron y las bengalas, que estaban mudos. Cada región tiene su viento y las calles, su murmullo.
 - Partida rápida trae muchos más infectados, más débiles.
