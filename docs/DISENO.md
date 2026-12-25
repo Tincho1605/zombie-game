@@ -207,7 +207,7 @@ python tools/movimiento/anima.py
 | `clips.py`, `tropa.py` | Lista de movimientos de infectados, tropa, trabajadores y supervivientes |
 | `anima.py` | Los calcula y los guarda en cada personaje |
 
-`tools/blender/characters.py` solo hace la malla; después hay que ejecutar `anima.py` con ese personaje. En el juego lo dibuja `src/engine/mueve.js`.
+`tools/blender/ropa.py` solo hace el cuerpo vestido. Si cambian sus huesos o dónde agarra el arma, después hay que ejecutar `anima.py` con ese personaje; si no, conserva los movimientos que tenía. En el juego lo dibuja `src/engine/mueve.js`.
 
 ## Caras
 
@@ -217,6 +217,16 @@ python tools/movimiento/anima.py
 - **Un tope**: como mucho 40 rostros buenos a la vez en calidad alta, 20 en media y 8 en baja. Si hay más, se exige que estén más cerca.
 - **Cráneo común**: todas comparten la forma del cráneo y el arranque del cuello. Por eso sirven los mismos cascos y peinados, y los pañuelos y las gafas se cortan sobre el contorno mayor.
 - **Vida**: parpadean, los ojos saltan de un punto a otro, aprietan los párpados al disparar y mueven la boca cuando hablan por radio. La luz tiñe de rojo el borde de la sombra, como en la piel de verdad.
+
+## Cuerpos y ropa
+
+- **Dos cuerpos por persona**: uno ligero, de unos 2.500 triángulos con el color pintado en los vértices, para la multitud, y otro de hasta 12.000 con su lámina de tela para quien está cerca de la cámara. Comparten huesos y movimientos, así que el cambio no se nota.
+- **Ocho familias**: tropa, refugio, supervivientes, bandidos y cuatro de infectados. Cada familia comparte una sola lámina, que se baja la primera vez que hace falta.
+- **Un tope**: 90 cuerpos detallados a la vez en calidad alta, 36 en media y 8 en baja. Si hay más, se exige que estén más cerca.
+- **Variedad sin gastar más**: el infectado común tiene seis atuendos y la infectada cuatro. Lo decide la semilla de cada uno, igual que el rostro, y se mantiene al morir o al perder un brazo.
+- **La ropa cuenta algo**: roturas en codos y rodillas, barro que sube desde las botas, sangre que cae desde la boca. La mugre y las manchas cambian además en cada individuo, sin gastar láminas nuevas.
+- **La misma piel**: manos, cuello y brazos toman el tono de la cara que le ha tocado a cada uno.
+- **El arma manda sobre las manos**: cada modelo dice dónde se agarra y qué grosor tiene, y de ahí salen los dedos y la postura al apuntar.
 
 ## Armas
 
@@ -293,6 +303,9 @@ Cada edificio tiene su edad, que sale de la del mundo, del bioma y de un poco de
 
 - Movimiento: los datos de este proyecto proceden de [mocap.cs.cmu.edu](http://mocap.cs.cmu.edu/). La base de datos se creó con fondos de la NSF (EIA-0196217). Según [dm_control](https://github.com/google-deepmind/dm_control), de donde sale la versión usada aquí, se puede copiar, modificar y redistribuir sin pedir permiso ([condiciones originales](http://mocap.cs.cmu.edu/faqs.php)). Las caídas se simulan con [MuJoCo](https://mujoco.org/).
 - Caras: malla, formas, pieles, ojos, dientes y peinados de partida de [MakeHuman](https://static.makehumancommunity.org/about/license.html) y su [paquete de recursos](https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html), con licencia CC0. Del complemento [MPFB](https://extensions.blender.org/add-ons/mpfb/) se usan solo esos datos, no su código.
+- Cuerpos, uniformes y ropa: [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox), con licencia MIT. De ahí salen las personas vestidas; el camuflaje, el equipo, el desgaste y las heridas se añaden en `tools/blender/ropa.py` y `telas.py`.
+- Armas y herramientas de mano: dieciséis modelos de [Sketchfab](https://sketchfab.com/) con licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). La lista, con cada autor y su enlace, está en `docs/CREDITOS.md`.
+- El bruto: [GORETHAX // The Chainbound Devourer](https://sketchfab.com/3d-models/none-eb3b33890c1a49e48518ff5728de2c39), de "6" (Atahan3D), con licencia CC BY 4.0. Lo prepara `tools/blender/monstruos.py`: simplifica la malla, cuece sus texturas y le reparte los huesos del juego. Otras seis criaturas esperan terminadas en `reserva/monstruos/`.
 - Movimiento de lado, hacia atrás, agachado y andares de infectado: [100STYLE](https://ianxmason.github.io/100style/), de Ian Mason, Sebastian Starke y Taku Komura, con licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). De sus tomas salen los bucles de `tools/movimiento/estilos.npz`.
 - Posiciones y trincheras: [Rethinking Survivability](https://home.army.mil/wood/contact/publications/engr_mag/Rethinking-Survivability), FM 5-103 capítulos [3](https://www.globalsecurity.org/military/library/policy/army/fm/5-103/CH3.HTM) y [5](https://www.globalsecurity.org/military/library/policy/army/fm/5-103/CH5.HTM), [AFH 10-222 v14](https://www.wbdg.org/FFC/AF/AFH/afh10_222_v14.pdf), [TC 3-21.75](https://irp.fas.org/doddir/army/tc3-21-75.pdf), [curso EN0065](https://www.globalsecurity.org/military/library/policy/army/accp/en0065/le2.htm), [posición de combate defensiva](https://en.wikipedia.org/wiki/Defensive_fighting_position) y [manual de trincheras de 1917](https://gutenberg.org/files/61330/old/61330-h/61330-h.htm).
 - Ametralladoras: [curso IN0201](https://www.globalsecurity.org/military/library/policy/army/accp/in0201/ch2e.htm), [dirección principal de fuego](https://engineeringtraining.tpub.com/14235/Machine-Gun-Principal-Direction-Of-Fire-61.html), [empleo de ametralladoras, USMC](https://www.trngcmd.marines.mil/Portals/207/Docs/TBS/B3N4478%20Machine%20Gun%20Employment.pdf) y [fuego final de protección](https://en.wikipedia.org/wiki/Final_protective_fire).

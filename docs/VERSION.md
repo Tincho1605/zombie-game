@@ -6,6 +6,21 @@ Versión de escritorio de Horda Cero, con cuatro modos y cooperativo.
 - **Linux**: `HordaCero-Linux.AppImage`. Dale permiso de ejecución y ábrelo.
 - **Mac**: `HordaCero-Mac.dmg`. Puede tardar un poco más en aparecer aquí. Como no está firmado, la primera vez el Mac lo bloquea: intenta abrirlo, ve a **Ajustes del Sistema > Privacidad y seguridad** y pulsa **Abrir igualmente**. En versiones antiguas de macOS basta con clic derecho y **Abrir**.
 
+## Novedades de la 3.6
+
+**Cuerpos y ropa nuevos.** Los 32 personajes del juego se han rehecho de los pies al cuello.
+
+- **Uniformes militares de Estados Unidos**: camuflaje, chaleco con portacargadores, casco con funda, rodilleras, botas, parche de la bandera y mochila. Cada especialidad lleva su equipo: el sanitario, su botiquín; el francotirador, su traje de camuflaje; el operador especial, sus gafas de visión nocturna.
+- **Personas con anatomía real**, manos que agarran el arma y tela con arrugas y costuras.
+- **Ropa gastada** en bandidos y supervivientes: vaqueros rotos, chaquetas de cuero raídas, polvo y barro.
+- **Infectados con su vida anterior a la vista**: oficinistas, sanitarios, policías, obreros y vecinos, con la ropa desgarrada y ensangrentada. En una misma multitud hay diez atuendos distintos para el infectado común.
+- **El bruto ya no es una persona grande: es un monstruo** de casi tres metros, con cadenas, placas atornilladas, garras y ojos rojos.
+- **El hinchado, el corredor y el que grita**, rehechos.
+- **Armas nuevas** con sus piezas de verdad: M4, HK416, M240, M24, Javelin, AK, PKM, RPG-7 y más.
+- El arma se apoya en el hombro y se alinea con la mirada al apuntar.
+- Las caras y la ropa de cerca cargan bastante más deprisa, y ya no se quedan a medias en equipos lentos.
+- Pantalla de **Créditos** en Ajustes, con los autores de los modelos y sonidos libres que usa el juego.
+
 ## Novedades de la 3.5
 
 **Caras nuevas.** Las de antes eran esferas y cajas; ahora son personas.

@@ -6,9 +6,9 @@ def onda(t, a, s=0, k=3):
     """Vaivén irregular y periódico: la respiración y el pulso no son un péndulo."""
     r = np.random.RandomState(s); return a/1.4*sum(sin(2*pi*(i*t+r.rand()))*r.uniform(.6, 1.2)/i**.8 for i in range(1, k+1))
 PLANTADO = dict(thL=(-.52, 0, .04), shL=(.60, 0, 0), thR=(.24, 0, -.10), shR=(.42, 0, 0), ftR=(-.3, 0, -.4))
-def apunta(t): return G_((-.09+onda(t, .003, 1), -.22+onda(t, .004, 2), -.01+onda(t, .005, 3)), (onda(t, .010, 4), 0, onda(t, .012, 5)), root=(.02, 0, .35), pos=(onda(t, .008, 6), -.03+onda(t, .006, 7), -.055), spine=(.17+onda(t, .012, 8, 2), 0, -.1), chest=(.07, 0, -.25+onda(t, .012, 5)), head=(.03, .15, .02), **PLANTADO)
-def apunta2(t): return G_((-.10+onda(t, .003, 11), -.21+onda(t, .004, 12), -.015+onda(t, .005, 13)), (onda(t, .012, 14), 0, onda(t, .010, 15)), root=(.03, 0, .22), pos=(onda(t, .010, 16), -.04, -.085), spine=(.22+onda(t, .012, 18, 2), 0, -.05), chest=(.06, 0, -.17+onda(t, .010, 15)), head=(-.02, .16, .02), thL=(-.62, 0, .10), shL=(.80, 0, 0), thR=(.10, 0, -.14), shR=(.62, 0, 0), ftR=(-.3, 0, -.35))
-def rodilla(t): return G_((-.09+onda(t, .003, 21), -.24+onda(t, .004, 22), -.01+onda(t, .004, 23)), (onda(t, .008, 24), 0, onda(t, .010, 25)), root=(.04, 0, .3), pos=(0, .05, -.42), spine=(.14+onda(t, .012, 26, 2), 0, -.1), chest=(.05, 0, -.2+onda(t, .010, 25)), head=(.02, .15, 0), thL=(-1.49, 0, .05), shL=(1.5, 0, 0), thR=(-.16, 0, -.15), shR=(1.75, 0, 0), ftR=(.5, 0, 0))
+def apunta(t): return G_((-.085+onda(t, .003, 1), -.27+onda(t, .004, 2), .075+onda(t, .005, 3)), (onda(t, .010, 4), 0, onda(t, .012, 5)), root=(.02, 0, .35), pos=(onda(t, .008, 6), -.03+onda(t, .006, 7), -.055), spine=(.17+onda(t, .012, 8, 2), 0, -.1), chest=(.07, 0, -.25+onda(t, .012, 5)), head=(-.17, .13, .02), **PLANTADO)
+def apunta2(t): return G_((-.09+onda(t, .003, 11), -.26+onda(t, .004, 12), .070+onda(t, .005, 13)), (onda(t, .012, 14), 0, onda(t, .010, 15)), root=(.03, 0, .22), pos=(onda(t, .010, 16), -.04, -.085), spine=(.22+onda(t, .012, 18, 2), 0, -.05), chest=(.06, 0, -.17+onda(t, .010, 15)), head=(-.22, .13, .02), thL=(-.62, 0, .10), shL=(.80, 0, 0), thR=(.10, 0, -.14), shR=(.62, 0, 0), ftR=(-.3, 0, -.35))
+def rodilla(t): return G_((-.085+onda(t, .003, 21), -.27+onda(t, .004, 22), .070+onda(t, .004, 23)), (onda(t, .008, 24), 0, onda(t, .010, 25)), root=(.04, 0, .3), pos=(0, .05, -.42), spine=(.14+onda(t, .012, 26, 2), 0, -.1), chest=(.05, 0, -.2+onda(t, .010, 25)), head=(-.13, .13, 0), thL=(-1.49, 0, .05), shL=(1.5, 0, 0), thR=(-.16, 0, -.15), shR=(1.75, 0, 0), ftR=(.5, 0, 0))
 POLOS = dict(poleL=(1, -.2, .4), poleR=(-1, -.2, .4))
 def cuerpo_a_tierra(t): return G_((-.05+onda(t, .003, 31), -.02+onda(t, .004, 32), .20+onda(t, .004, 33)), (-1.38+onda(t, .008, 34), 0, onda(t, .010, 35)), root=(1.42, 0, .06), pos=(0, -.1, -.78), spine=(-.12+onda(t, .010, 36, 2), 0, -.03), chest=(-.12, 0, -.03+onda(t, .010, 35)), head=(-1.05, 0, 0), thL=(.05, 0, .25), shL=(.05, 0, 0), thR=(-.18, 0, -.42), shR=(.42, 0, 0), ftL=(.9, 0, .4), ftR=(.9, 0, -.4), **POLOS)
 def agazapa(t): return G_((-.04, -.20, -.30+onda(t, .008, 41, 2)), (1.05, 0, .35), root=(0, 0, .25), pos=(0, .06, -.50), spine=(.42+onda(t, .02, 42, 2), 0, -.05), chest=(.28, 0, -.1), head=(-.32+onda(t, .06, 43), .05, onda(t, .38, 44)), thL=(-1.62, 0, .12), shL=(1.72, 0, 0), thR=(-.30, 0, -.22), shR=(2.0, 0, 0), ftR=(.55, 0, 0))
@@ -48,7 +48,7 @@ def empellon(kind):
 def pistola(t): return dict(handR=GRIP['R'], handL=(.03, .01, -.075), gunpos=(-.05+onda(t, .004, 81), -.44, .02+onda(t, .005, 82)), gun=(onda(t, .012, 83), 0, onda(t, .012, 84)), root=(.03, 0, .15), pos=(onda(t, .008, 85), -.03, -.055), spine=(.17+onda(t, .012, 86, 2), 0, -.05), chest=(.05, 0, -.08), head=(.0, .05, 0), **PASOS)
 
 # ---------- sobre captura ----------
-ALTA = dict(gunpos=(-.05, -.27, -.20), gun=(.35, 0, .75)); BAJA = dict(gunpos=(-.08, -.26, -.24), gun=(.45, 0, .55)); MIRA = dict(gunpos=(-.09, -.24, -.02), gun=(0, 0, 0)); RASA = dict(gunpos=(-.09, -.24, -.07), gun=(.08, 0, .05))
+ALTA = dict(gunpos=(-.05, -.30, -.19), gun=(.35, 0, .75)); BAJA = dict(gunpos=(-.08, -.29, -.23), gun=(.45, 0, .55)); MIRA = dict(gunpos=(-.085, -.27, .060), gun=(0, 0, 0)); RASA = dict(gunpos=(-.085, -.27, -.015), gun=(.08, 0, .05))
 def de_frente(P, a=.12, w=.8):
     """Gira cintura y pecho para que el tronco mire adelante aunque la cadera vaya sesgada; `a` es el sesgo que conserva, hombro izquierdo por delante."""
     v = P.W[:, 2]@np.array([0, -1., 0]); d = (np.arctan2(v[:, 0].mean(), -v[:, 1].mean())+a)*w; L = P.local(); gira(P, L, 'spine', z=-d*.5); gira(P, L, 'chest', z=-d*.5); return P.deLocal(L)
@@ -135,7 +135,7 @@ def supervivientes(nombre, C, m):
         if fus: return p
         for q in ('handL', 'handR'): p.pop(q)
         p.update(uaL=(-.75, 0, .1), faL=(-.95, 0, -.2), uaR=(-.55, 0, -.1), faR=(-.85, 0, .1))
-        if kind != 'mano': p.update(handR=(-.02, 0, -.05) if kind == 'pist' else (0, .20, 0), gunpos=(-.20, -.30, -.30), gun=(.75, 0, .1) if kind == 'pist' else (-.6, 0, .25))
+        if kind != 'mano': p.update(handR=GRIP['R'] if kind == 'pist' else (0, .20, 0), gunpos=(-.20, -.30, -.30), gun=(.75, 0, .1) if kind == 'pist' else (-.6, 0, .25))
         return p
     pon('low', 0, dicta(C, bajo, 40, 4.2, True, 'libre', malla_=m), 4.2, 1); da = .70 if kind == 'palo' else .62; adel = dict(L=lambda t: (0, -.12*ease(np.clip((t-.24)/.2, 0, 1))*(1-ease(np.clip((t-.7)/.3, 0, 1))), .05*sin(pi*np.clip((t-.24)/.2, 0, 1))+.04*sin(pi*np.clip((t-.7)/.3, 0, 1))))
     if fus: pon('attack', 0, dicta(C, empellon('fusil'), 24, da, False, 'planta', brio=1.7, paso=adel), da, 0)

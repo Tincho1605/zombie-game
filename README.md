@@ -251,7 +251,9 @@ Lo que dejas de usar, lo olvida. Destruir un nido le borra parte de la memoria y
 ## Estructura
 
 - `tools/blender/`: genera modelos, atlas, mallas de los personajes, cráteres y suelo. Requiere `pip install bpy numpy pillow`.
-- `tools/blender/caras.py`: las 29 caras. Parte de la malla y las pieles libres de [MakeHuman](https://static.makehumancommunity.org/about/license.html) (CC0): crea a cada persona, le pinta piel, barba, cejas, pelo o heridas y escribe `assets/caras.bin` y `assets/caras/`. `MAKEHUMAN=carpeta python tools/blender/caras.py todo` lo rehace en dos minutos; qué hay que descargar está explicado en `mh.py`. `characters.py` usa esas mismas cabezas, simplificadas, para la malla de cada personaje.
+- `tools/blender/caras.py`: las 29 caras. Parte de la malla y las pieles libres de [MakeHuman](https://static.makehumancommunity.org/about/license.html) (CC0): crea a cada persona, le pinta piel, barba, cejas, pelo o heridas y escribe `assets/caras.bin` y `assets/caras/`. `MAKEHUMAN=carpeta python tools/blender/caras.py todo` lo rehace en dos minutos; qué hay que descargar está explicado en `mh.py`. `characters.py` usa esas mismas cabezas, simplificadas, para la malla ligera.
+- `tools/blender/ropa.py`: los cuerpos vestidos. Monta a los 32 personajes (y 9 variantes de infectado) con su ropa, su equipo y su arma, y escribe la versión de cerca en `assets/ropa/` y la ligera en `assets/*.bin`. `cuerpos.py` lleva a cada persona de [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) (MIT) a la postura del juego; `telas.py` pinta camuflaje, desgaste, roturas, sangre y mugre; `armas.py` coloca las armas. Se lanza por familias: `MAKEHUMAN=… ROCKETBOX=… ARMAS=… python tools/blender/ropa.py tropa` (también `refugio`, `vivos`, `bandidos`, `zhombre`, `zhombre2`, `zmujer` y `zraros`). Si cambian el esqueleto o los agarres hay que repetir después `python tools/movimiento/anima.py`. Requiere `scipy` y `opencv-python-headless`.
+- `tools/blender/monstruos.py`: las criaturas que no son personas. De momento, el bruto. Hay otras seis terminadas y guardadas en [`reserva/monstruos/`](reserva/monstruos/LEEME.md), que no entran en el juego.
 - `tools/movimiento/`: los movimientos de los personajes, con captura de [mocap.cs.cmu.edu](http://mocap.cs.cmu.edu/) (andares, golpes y lanzamientos) y de [100STYLE](https://ianxmason.github.io/100style/) (Ian Mason, Sebastian Starke y Taku Komura, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), [descarga](https://zenodo.org/record/8127870); recortada, en bucle y llevada al esqueleto del juego), y caídas simuladas. `python tools/movimiento/anima.py` los rehace en minuto y medio. Requiere `numpy scipy mujoco`.
 - `tools/fluidos/`: simulador de humo propio (`humo.py`) y recetas de las explosiones (`efectos.py`). Requiere `numpy scipy numba pillow`. `python efectos.py big sim` calcula, `python efectos.py big draw` dibuja y `python efectos.py pack` monta los atlas y `src/engine/fx_table.js`.
 - `tools/tutorial/`: graba las escenas del tutorial jugándolas de verdad. `node tools/tutorial/graba.cjs elige carpeta` deja `elige.mp4`; después se pasa a `assets/tuto/` con `ffmpeg`. Las escenas están en `escenas.cjs`.
@@ -265,12 +267,14 @@ Lo que dejas de usar, lo olvida. Destruir un nido le borra parte de la memoria y
 - `src/engine/`: render, multitudes, efectos, suelo y sonido. `relief.js` añade relieve y brillo a los materiales; `synth.js` calcula al arrancar los rotores, los impactos, los rebotes, la tierra y el eco de cada sitio; `disparo.js` dibuja fogonazos, balas, impactos y casquillos.
 - `src/game/`: mapa, navegación, datos y simulación. `frontier.js` contiene exploración, reservas, convoyes y bandidos; `industry.js`, mineros, laboratorio, supervivientes, clima y cohete; `biomes.js`, los biomas; `derribo.js`, los edificios por piezas; `rastro.js`, las huellas; `desembarco.js` y `obras.js`, la llegada y la base; `campo.js`, trincheras y obstáculos; `logistica.js`, munición, combustible y fuego cruzado; `plaga.js`, lo que aprende la horda; `savegame.js`, el guardado; `night.js`, el día y la noche, las luces y los puestos de la muralla; `misil.js`, el misil balístico; `arsenal.js`, helicópteros, misiles, cañones, minas y aviones de apoyo; `gentio.js`, los vecinos infectados de la ciudad; `cuerpos.js`, que nadie se meta dentro de nadie; `gore.js`, heridas, desmembramiento y madrigueras; `ciudad.js`, la ciudad y las autopistas; `tactics.js`, el comportamiento de cada soldado; `mando.js`, el modo automático; `guerrilla.js` y `tunel.js`, los bandidos y el subsuelo; `historia.js`, el motor de misiones, y `misiones.js`, las campañas y el guion del prólogo.
 - `src/engine/caras.js`: los rostros de cerca, con su piel, su peinado, el parpadeo, la mirada y la boca al hablar.
+- `src/engine/cuerpos.js`: los cuerpos vestidos de cerca. Baja cada familia de ropa cuando hace falta y sustituye la malla ligera por la detallada en quien está junto a la cámara.
 - `src/engine/mueve.js`: cómo se dibuja cada cuerpo en marcha: paso, fundidos, inclinaciones e impactos.
 - `src/net/`: el cooperativo. `red.js`, los turnos y la sala; `canal.js`, la conexión; `orden.js`, las órdenes de cada jugador; `huella.js`, la comprobación de que todos simulan lo mismo.
 - `servidor/sala.cjs`: la sala de encuentro. Solo reúne a los jugadores y pasa mensajes; no guarda nada.
 - `desktop/`: la aplicación de escritorio. `.github/workflows/instaladores.yml` la compila para Windows, Mac y Linux.
 - `src/ui/`: interfaz, controles y tutorial. `menu.js`, los menús y las campañas; `escuadra.js`, el panel de la selección, el mando y el tiempo; `prologo.js`, el prólogo; `charlas.js` y `radio.js`, las conversaciones por radio.
 - `src/ui/peli/`: el modo película. `cine.js`, el director y la mesa; `planos.js`, las cámaras; `casco.js`, los visores; `escenas.js`, los platós; `rodaje.js`, la grabación; `montaje.js`, el montaje.
+- `docs/CREDITOS.md`: autores y licencias de lo que no es nuestro. El juego lo enseña en **Ajustes > Créditos**.
 - `docs/DISENO.md`: decisiones de diseño y fuentes.
 
 ## Pruebas
@@ -385,6 +389,12 @@ node tests/caras.cjs
 ```
 
 `caras.cjs` comprueba los rostros de cerca: que se carguen, que cada cual conserve el suyo y que nunca haya demasiados. Se le puede decir la calidad: `high`, `mid` o `low`.
+
+```bash
+node tests/ropa.cjs
+```
+
+`ropa.cjs` comprueba la ropa de cerca: que se baje, que haya variedad, que no pase del tope con una multitud encima y que se dibujen los 32 personajes. También admite `high`, `mid` o `low`.
 
 `mueve.cjs` mide que los pies apoyados no resbalen, que las caídas acaben en el suelo y cuánto cuesta dibujar mil infectados: `infectados`, `caidas`, `tropa`, `coste` o todo si no se le dice nada.
 

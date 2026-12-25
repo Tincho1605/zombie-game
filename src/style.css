@@ -188,3 +188,4 @@ body.estrecho:not(.nobase) #talk{top:150px}#hud:has(~#factory:not([hidden])) #to
 body.estrecho #hud:has(~#factory:not([hidden])) #toasts{top:152px;max-width:230px}
 @media(max-width:1500px){#hint{margin-top:9px}}
 #hud:has(~#factory:not([hidden])) #combo{visibility:hidden}
+.cred{max-height:min(560px,62vh);overflow:auto;font-size:16px;line-height:1.45;padding-right:12px;color:var(--dim)}.cred h4{margin:16px 0 6px}.cred p{margin:3px 0}.cred a{color:var(--or)}.cred b{color:#efe6d2}

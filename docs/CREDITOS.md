@@ -1,0 +1,73 @@
+# Créditos
+
+HORDA CERO usa trabajos libres de otras personas. Aquí está cada uno, con su autor y su licencia. Todos se han modificado para el juego: se han recoloreado, simplificado, desgastado, recortado o combinado.
+
+## Cuerpos y ropa
+
+- **Microsoft Rocketbox Avatar Library**, de Microsoft: <https://github.com/microsoft/Microsoft-Rocketbox>. Licencia MIT (texto completo al final). Cuerpos, uniformes, cascos, chalecos y ropa de calle. Los uniformes se han teñido con camuflaje, y la ropa se ha ensuciado y roto.
+
+## Criaturas
+
+- **[GORETHAX // The Chainbound Devourer](https://sketchfab.com/3d-models/none-eb3b33890c1a49e48518ff5728de2c39)**, de "6" (Atahan3D). Sketchfab, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Es el bruto. Simplificado y animado para el juego.
+- Hay otras seis criaturas guardadas para el futuro, que no salen en el juego. Sus autores están en [`reserva/monstruos/LEEME.md`](../reserva/monstruos/LEEME.md).
+
+## Armas y herramientas
+
+Todas de Sketchfab, con licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+| Modelo | Autor |
+| --- | --- |
+| [Low-Poly M4a1](https://sketchfab.com/3d-models/low-poly-m4a1-8cab1cbeb82c4396a154f9fc8771417b) | TastyTony |
+| [Low-Poly HK416](https://sketchfab.com/3d-models/low-poly-hk416-059e968f6f764357880807c62c117ab7) | TastyTony |
+| [Low-Poly M240B](https://sketchfab.com/3d-models/low-poly-m240b-657a3b8ce0194aae9c7c9036c18c54b9) | TastyTony |
+| [Low-Poly M24a2](https://sketchfab.com/3d-models/low-poly-m24a2-92a68245d813405f849fd0f023c09bfe) | TastyTony |
+| [Low-Poly AKM](https://sketchfab.com/3d-models/low-poly-akm-849b7cdf8622487485febc40db89e734) | TastyTony |
+| [Low-Poly AKS-74U](https://sketchfab.com/3d-models/low-poly-aks-74u-4fc741a30b20477ea748f5d2837ac0b4) | TastyTony |
+| [Low-Poly PKM](https://sketchfab.com/3d-models/low-poly-pkm-626082c669c740efa06e03c63b7bc2d9) | TastyTony |
+| [Low-Poly RPG-7](https://sketchfab.com/3d-models/low-poly-rpg-7-5243ac034391491f9a47f797ea212afe) | TastyTony |
+| [Low-Poly Remington 870](https://sketchfab.com/3d-models/low-poly-remington-870-8766498ce778479aa03c3b6078937510) | TastyTony |
+| [Low-Poly Beretta 92fs](https://sketchfab.com/3d-models/low-poly-beretta-92fs-859943889553467eaa0203400117c595) | TastyTony |
+| [low-poly Milkor MGL](https://sketchfab.com/3d-models/low-poly-milkor-mgl-0e35ba04be5443eea3386e10b643ec77) | D_U |
+| [FGM-148 Javelin (Low-Poly)](https://sketchfab.com/3d-models/fgm-148-javelin-low-poly-140a6ed5943b4b668401a46750fb0686) | GoldbergR |
+| [Flamethrower](https://sketchfab.com/3d-models/flamethrower-5054829f46a14bf28f70f27424327c71) | Willy Decarpentrie |
+| [Low Poly BAR Safari](https://sketchfab.com/3d-models/low-poly-bar-safari-2d46a9472455409a8005f588def9589f) | samanthacford |
+| [Bloody Baseball Bat with Nails](https://sketchfab.com/3d-models/bloody-baseball-bat-with-nails-425e6efd8d81408fa63ff2c2962840d1) | rynnytry |
+| [Survival Game Tool Pack](https://sketchfab.com/3d-models/survival-game-tool-pack-free-agustin-honnun-0c91f8a91314413e8171cb7ecdbee08d) | Agustín Hönnun |
+
+## Caras y movimiento
+
+- **MakeHuman** y su paquete de recursos: <https://static.makehumancommunity.org/about/license.html>. CC0. Mallas, pieles, ojos y peinados de partida.
+- **100STYLE**, de Ian Mason, Sebastian Starke y Taku Komura: <https://ianxmason.github.io/100style/>. CC BY 4.0. Pasos de lado, hacia atrás, agachado y andares de infectado.
+- **Carnegie Mellon University Motion Capture Database**: <http://mocap.cs.cmu.edu/>. Los datos de este proyecto proceden de mocap.cs.cmu.edu. La base de datos se creó con fondos de la NSF (EIA-0196217).
+
+## Sonido y voces
+
+- **The Free Firearm Sound Library**, de Ben Jaszczak, Brian Nelson, Kevin Heras y Matthew Nanney: <https://opengameart.org/content/the-free-firearm-sound-library>. CC0.
+- Voces de **Piper**: <https://huggingface.co/rhasspy/piper-voices>. *davefx* (CC0), *carlfm* (dominio público), *ald* (Unlicense) y *sharvard*, de [The Sharvard Corpus](https://datashare.ed.ac.uk/handle/10283/574), CC BY 3.0.
+- Voces del prólogo, música, ambientes y parte de los efectos, generados con **ElevenLabs**: <https://elevenlabs.io>.
+
+El resto de las fuentes y consultas está en [`DISENO.md`](DISENO.md) y en el [`README`](../README.md).
+
+## Texto de la licencia de Microsoft Rocketbox
+
+    MIT License
+    
+    Copyright (c) 2020 Microsoft
+    
+    Permission is hereby granted, free of charge, to any person obtaining a copy
+    of this software and associated documentation files (the "Software"), to deal
+    in the Software without restriction, including without limitation the rights
+    to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+    copies of the Software, and to permit persons to whom the Software is
+    furnished to do so, subject to the following conditions:
+    
+    The above copyright notice and this permission notice shall be included in all
+    copies or substantial portions of the Software.
+    
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+    AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+    SOFTWARE.

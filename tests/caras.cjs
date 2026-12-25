@@ -6,7 +6,7 @@ const nav = require('./navegador.cjs'), cal = process.argv[2] || 'high'; const o
   await ev((cal) => {
     app.manual = true; app.save.tut = true; app.save.inicio = 'base'; app.play(); app.cine = []; app.levelUp = () => {}; app.ctl.enabled = false; const g = window.g = app.game, st = window.st = app.stage; st.setQuality(cal); g.launchWave = () => {}; g.nextWave = 1e9; g.ambushT = 1e9; g.zeds = []; g.thinkZed = (q) => { q.think = 1e9; };
     [window.X, window.Z] = g.nav.free(g.hq.x + 40, g.hq.z + 34, 8); window.pon = (n) => { g.zeds = []; for (let i = 0; i < n; i++) { const q = g.zed(i % 3 ? 'man' : 'woman', X + (i % 10 - 5) * 0.9, Z + (i / 10 | 0) * 0.9, true); q.think = 1e9; q.dx = q.dz = 0; q.hunt = q.wander = false; } };
-    window.mira = (z, n = 3) => { for (let i = 0; i < n; i++) { st.zoom = st.zoomGoal = z; st.look(X, Z, true); app.tick(1 / 60); st.look(X, Z, true); } st.render(); }; window.ros = () => Object.values(g.crowd).reduce((a, c) => a + (c.ro?.n || 0), 0);
+    window.mira = (z, n = 3) => { for (let i = 0; i < n; i++) { st.zoom = st.zoomGoal = z; st.look(X, Z, true); app.tick(1 / 60); st.look(X, Z, true); } st.render(); }; window.ros = () => Object.values(g.crowd).flatMap((c) => [c, ...(c.otros || [])]).reduce((a, c) => a + (c.ro?.n || 0), 0);
     pon(12); mira(3.2);
   }, cal);
   await p.waitForFunction(() => { mira(3.2, 1); return ros() > 0; }, null, { timeout: 25000, polling: 700 }).catch(() => {}); let r = await ev(() => { mira(3.2); return { rostros: ros(), gente: new Set(g.zeds.map((q) => q.an.per)).size, per: g.zeds.map((q) => q.an.per ?? '') }; }); await foto('cerca');

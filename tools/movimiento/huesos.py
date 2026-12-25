@@ -27,10 +27,18 @@ class Cuerpo:
     """Medidas de un personaje: articulaciones en reposo y puntas de manos y pies."""
     def __init__(s, J):
         s.J = np.array(J, float); j = s.J; s.H = (j[3, 2]+.0)/1.53; s.off = np.array([j[i]-j[PAR[i]] if PAR[i] >= 0 else j[0] for i in range(16)])
-        up = j[2, 2]+.18*s.H if False else j[4, 2]; k = abs(j[5, 0]-j[4, 0])/.10; s.mano = {}
+        s.mano = {}; s.pulgar = {}; s.eje = {}
         for q, sg in (('L', 1), ('R', -1)): ua, fa = j[B['ua'+q]], j[B['fa'+q]]; arm = (ua[2]-fa[2])/.27; s.mano[q] = np.array([fa[0]+sg*.07*arm, -.02*s.H, fa[2]-.25*arm])
         s.suela = np.array([[0, -.13*s.H, -j[10, 2]], [0, .05*s.H, -j[10, 2]]])   # punta y talón respecto al tobillo
         s.pierna = np.linalg.norm(j[9]-j[8])+np.linalg.norm(j[10]-j[9])
+
+    def agarra(s, h):
+        """Manos de verdad: el punto que va al arma es el centro de lo que rodean los dedos, y el pulgar se alinea con el eje de lo agarrado (h: cabecera del personaje)."""
+        g = h.get('agarre') or {}
+        for k, (p, f, n) in (h.get('palmas') or {}).items():
+            r = g[k][3] if k in g else .015; f, n = np.array(f)@S, np.array(n)@S; l = np.cross(f, n); l *= -np.sign(l[1]); s.mano[k] = np.array(p)@S+n*r; s.pulgar[k] = l-f*(l@f)
+            if k in g: s.eje[k] = np.array([0, -1., 0]) if g[k][4] else np.array([0, -.30, .954])
+        return {k: tuple(np.array(v[:3])@S/s.H) for k, v in g.items()}
 
 class Pose:
     """Clip en construcción: giro de cada hueso en el mundo, posición de la raíz y del arma."""
@@ -67,7 +75,13 @@ def brazo(P, k, mano, polo):
     """Lleva la mano k al punto `mano`; `polo` dice hacia dónde sale el codo, en el sistema del pecho."""
     C = P.C; a, b = B['ua'+k], B['fa'+k]; X = P.pos(); H = X[:, a]; l1v = C.off[b]; l2v = C.mano[k]-C.J[b]; l1, l2 = np.linalg.norm(l1v), np.linalg.norm(l2v)
     d = mano-H; L = np.linalg.norm(d, axis=1, keepdims=True); L2 = np.minimum(L, (l1+l2)*.998); d = d/np.maximum(L, 1e-6); pl = ap(P.W[:, 2], np.broadcast_to(np.asarray(polo, float), d.shape)); pl = pl-d*(pl*d).sum(1, keepdims=True); pl /= np.maximum(np.linalg.norm(pl, axis=1, keepdims=True), 1e-6)
-    m = (l1*l1-l2*l2+L2*L2)/(2*L2); h = np.sqrt(np.maximum(0, l1*l1-m*m)); E = H+d*m+pl*h; F = H+d*L2; P.W[:, a] = minrot(np.broadcast_to(l1v, d.shape), E-H); P.W[:, b] = minrot(np.broadcast_to(l2v, d.shape), F-E); return P
+    m = (l1*l1-l2*l2+L2*L2)/(2*L2); h = np.sqrt(np.maximum(0, l1*l1-m*m)); E = H+d*m+pl*h; F = H+d*L2; P.W[:, a] = minrot(np.broadcast_to(l1v, d.shape), E-H); P.W[:, b] = minrot(np.broadcast_to(l2v, d.shape), F-E)
+    if k in C.eje: tuerce(P, k, a, b, E-H, F-E)
+    return P
+def tuerce(P, k, a, b, da, db, reparte=.35):
+    """Gira el antebrazo sobre sí mismo hasta que el pulgar mira a lo largo de lo que agarra; el brazo acompaña una parte para no estrangular el codo."""
+    C = P.C; u = db/np.linalg.norm(db, axis=1, keepdims=True); v = da/np.linalg.norm(da, axis=1, keepdims=True); q = lambda x: x-u*(x*u).sum(1, keepdims=True); t = q(ap(P.W[:, b], np.broadcast_to(C.pulgar[k], u.shape))); e = q(ap(P.W[:, 14], np.broadcast_to(C.eje[k], u.shape)))
+    f = np.arctan2((np.cross(t, e)*u).sum(1), (t*e).sum(1)); m = np.arctan2(np.sin(f).mean(), np.cos(f).mean()); f = m+(f-m+np.pi)%(2*np.pi)-np.pi; C.giros = getattr(C, 'giros', []); C.giros.append((k, float(np.degrees(m)))); P.W[:, b] = Rot.from_rotvec(u*f[:, None]).as_matrix()@P.W[:, b]; P.W[:, a] = Rot.from_rotvec(v*(f*reparte)[:, None]).as_matrix()@P.W[:, a]
 
 # ---------- archivo de personaje ----------
 def lee(nombre):

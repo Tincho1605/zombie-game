@@ -96,12 +96,13 @@ ZARPAS = {   # con qué golpea cada uno: (toma, tramo, con la otra mano)
 ONDA = [(.4, (15, 35, 75), (-20, 15, 70), (-3.2, 1, .5)), (.7, (-35, 20, 75), (20, 10, 75), (-2, -3.4, 2)), (.5, (25, -30, 70), (0, -10, 75), (3.6, 1, -2)), (.2, (-20, 40, 60), (30, 20, 80), (-2.6, 2.5, 3))]
 def vuela(muere, i, P0, f0, g1, g2, giro, **kw): return muere('die_d', i, P0, f0, 1.7, 1.45, golpe=[(0, 'chest', g1, .1), (0, 'root', g2, 0)], giro=giro, tono=(.22, .3, .35), sem=8+i, **kw)
 def infectado(nombre, C, m):
-    G = GENIO[nombre]; k = G['enc']; ab = G.get('abre', 0); O = []; bruto = nombre == 'z_brute'; sem0 = sum(map(ord, nombre)); Zs = {}; ref = {}
+    # el bruto espera con la cabeza alta (erg): se le tiene que ver la cara
+    G = GENIO[nombre]; k = G['enc']; ab = G.get('abre', 0); O = []; bruto = nombre == 'z_brute'; erg = .4*bruto; sem0 = sum(map(ord, nombre)); Zs = {}; ref = {}
     def pon(n, i, P, dur, loop, dt=None, **ex):
         if dt: P = remuestra(P, dt, loop)
         O.append((n if i == 0 else f'{n}~{i+1}', P, dur, loop, dict(ex, **medidas_(P))))
     def est(q, i): e, c, a, b, wa, wb = (tuple(q[2:])+(None, None, 0, 0))[:6]; return zombi(e, c, 0, a, b, wa, wb, sem=sem0+i*5+len(q[0]))
-    for i, (tk, e, c) in enumerate((('quieto', k+.05, .2), ('mira', k*.2, -.1), ('otea', k+.1, .05))[:2 if bruto else 3]): P = anda(C, tk, estilo=zombi(e, c, (.0, .1, -.12)[i], ((-.4, .05, -.35), (-.9, .1, -.6), (-.2, .05, -.25))[i], ((-.15, .05, -.3), (-.6, .1, -.9), (-1.1, .1, -.5))[i], .6, .6, sem=sem0+i), abre=ab); ref.setdefault('pie', P); pon('idle', i, P, P.dur, 1, .085)
+    for i, (tk, e, c) in enumerate((('quieto', k+.05, .2), ('mira', k*.2, -.1), ('otea', k+.1, .05))[:2 if bruto else 3]): P = anda(C, tk, estilo=zombi(e*(1-erg*.6), c-erg, (.0, .1, -.12)[i], ((-.4, .05, -.35), (-.9, .1, -.6), (-.2, .05, -.25))[i], ((-.15, .05, -.3), (-.6, .1, -.9), (-1.1, .1, -.5))[i], .6, .6, sem=sem0+i), abre=ab); ref.setdefault('pie', P); pon('idle', i, P, P.dur, 1, .085)
     for j, q in enumerate(MAS[nombre]['idle']): P = anda(C, q[0], estilo=est((q[0], 1)+q[1:], 40+j), abre=ab); pon('idle', i+1+j, P, P.dur, 1, .085)
     for n, dt in (('walk', .045), ('roam', .055), ('run', .034)):
         for i, q in enumerate(G[n]+MAS[nombre][n]): P = anda(C, q[0], zancada=q[1], estilo=est(q, i+len(n)), abre=ab); ref.setdefault(n, P); ref[n+str(i)] = P; pon(n, i, P, P.dur, 1, dt)

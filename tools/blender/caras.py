@@ -49,10 +49,9 @@ GENTE = {
     'r0': P('young_caucasian_male', C, 'male', .35, .7, .0, None, z=dict(s=10, carne=.8, boca=1., tono=(1.10, .98, .82)), mods=mz(1.5, 1., eyes__l_eye_scale_incr=.4, eyes__r_eye_scale_incr=.4), clase='zr'),
     'r1': P('middleage_african_male', dict(african=.7, asian=.3), 'male', .4, .7, .0, None, z=dict(s=11, carne=.8, boca=1., tono=(1.10, .98, .82)), mods=mz(1.5, .9), clase='zr'),
     'g0': P('middleage_caucasian_male', C, 'male', .4, .6, 1., None, z=dict(s=12, carne=.5, boca=.6, bulto=1, tono=(1.04, 1.04, .66)), mods=mz(-.7, .4), clase='zg'),
-    'b0': P('old_caucasian_male', dict(caucasian=.5, african=.5), 'male', .4, 1., .7, None, z=dict(s=13, carne=.7, boca=.8, tono=(.98, .66, .56)), mods=mz(.4, .7, chin__chin_width_incr=1., chin__chin_prominent_incr=1., forehead__forehead_nubian_incr=1., head__head_square=1.), clase='zb'),
-    'e0': P('old_caucasian_female', C, F_, .8, .3, .0, 'long01', z=dict(s=14, carne=.6, boca=1., tono=(1.12, 1.06, .98)), mods=mz(1.7, 1.2, mouth__mouth_scale_horiz_incr=.6), clase='ze'),
+    'e0': P('old_caucasian_female', C, F_, .8, .3, .0, 'long01', z=dict(s=14, carne=.6, boca=1., tono=(1.12, 1.06, .98)), mods=mz(1.7, 1.2, mouth__mouth_scale_horiz_incr=.6), clase='ze'),   # el bruto (b0) ya no tiene rostro humano: es una criatura de monstruos.py
 }
-NOM = list(GENTE)
+NOM = list(GENTE); SEM = lambda k: (NOM.index(k)+(k == 'e0'))*3.1   # semilla del ruido de cada cual; e0 conserva la suya aunque ya no esté b0
 
 # ---------- malla común ----------
 j_, h_ = mh.pesos(); y0, x0, z0_ = mh.BV[:, 1], mh.BV[:, 0], mh.BV[:, 2]; r0 = np.hypot(x0, z0_-.35)
@@ -148,7 +147,7 @@ def calca(prenda, tex, M, aire=.12):
     return out
 def lum(c): return (c*np.array([.3, .59, .11])).sum(-1, keepdims=True)
 PELO = {None: (.10, .075, .055), 'canas': (.52, .50, .47)}
-ZPELO = {'h0': (.20, .13, .08), 'h9': (.16, .10, .06), 'h1': (.09, .065, .05), 'm0': (.26, .15, .08), 'm3': (.30, .22, .14), 'y0': (.17, .12, .08), 'y3': (.26, .21, .15), 'e0': (.17, .08, .055), 'z0': (.12, .09, .065)}
+ZPELO = {'e0': (.17, .08, .055), 'h0': (.20, .13, .08), 'h9': (.16, .10, .06), 'h1': (.09, .065, .05), 'm0': (.26, .15, .08), 'm3': (.30, .22, .14), 'y0': (.17, .12, .08), 'y3': (.26, .21, .15), 'z0': (.12, .09, .065)}
 def color_pelo(k): a = np.array(ZPELO.get(k, PELO[None])); c = GENTE[k]['canas']; return a*(1-c)+np.array(PELO['canas'])*c
 def dientes():
     """Dibujo de los dientes sobre los dos arcos."""
@@ -186,7 +185,7 @@ def oclusion(P_, N):
         o[i] = 1-c/t
     s = np.zeros(IGUAL.max()+1); m = np.zeros_like(s); np.add.at(s, IGUAL, o); np.add.at(m, IGUAL, 1); return np.clip(np.nan_to_num((s/m)[IGUAL], nan=1.), 0, 1)
 def piel(k, P_):
-    g = GENTE[k]; L = lamina(); Q, Z, U, (ID, BA, DE) = L['Q'], L['Z'], L['U'], L['L']; x, y, z = Q[..., 0], Q[..., 1], Q[..., 2]; f = g['z']; s = NOM.index(k)*3.1; T = TRI[ID]
+    g = GENTE[k]; L = lamina(); Q, Z, U, (ID, BA, DE) = L['Q'], L['Z'], L['U'], L['L']; x, y, z = Q[..., 0], Q[..., 1], Q[..., 2]; f = g['z']; s = SEM(k); T = TRI[ID]
     N = normales(P_, TRI, IGUAL); ao = (oclusion(P_, N)[T]*BA).sum(2)[..., None]; im = mh.imagen(f"skins/{g['piel']}/*.png", 'RGB'); c = muestra(im, U[..., 0], 1-U[..., 1]); boca = Z == 3; ojo = Z == 4; die = Z == 5; pie = Z < 2
     lx = np.abs(x); pl = color_pelo(k); labio = np.exp(-(((x/.27)**2+((y-6.725)/.075)**2))*1.1)*ss(1.1, 1.3, z)*pie
     # color de la piel: el de la foto, llevado al tono de cada cual; rojeces en nariz, mejillas y orejas; suciedad de campaña
@@ -225,7 +224,7 @@ def raiz(p):
     return _cache['r'+p]
 def deforma_z(k, P_):
     """Hunde la carne en las heridas y desgasta la cara del infectado."""
-    f = GENTE[k]['z']; s = NOM.index(k)*3.1; N = normales(P_, TRI, IGUAL); d = campo_h(REF, heridas(k), s); m = (ZN < 2); q = P_-N*((ss(1.0, .55, d)*.0050-np.exp(-((d-1.15)/.14)**2)*.0012+(fbm(REF, 4., s, 3)-.5)*.004*ss(6.2, 6.6, REF[:, 1]))*m)[:, None]
+    f = GENTE[k]['z']; s = SEM(k); N = normales(P_, TRI, IGUAL); d = campo_h(REF, heridas(k), s); m = (ZN < 2); q = P_-N*((ss(1.0, .55, d)*.0050-np.exp(-((d-1.15)/.14)**2)*.0012+(fbm(REF, 4., s, 3)-.5)*.004*ss(6.2, 6.6, REF[:, 1]))*m)[:, None]
     if f.get('bulto'): q += N*((np.clip(fbm(REF, 2.6, 4, 2)-.52, 0, 1)*.09)*m*ss(1.6, 1.0, np.abs(REF[:, 1]-7.2)*1.4+ss(1.3, 1.5, REF[:, 2])*.7))[:, None]
     a = np.zeros((IGUAL.max()+1, 3)); n = np.zeros(len(a)); np.add.at(a, IGUAL, q); np.add.at(n, IGUAL, 1); return (a/n[:, None])[IGUAL]
 def borde():
@@ -234,7 +233,8 @@ def borde():
 BORDE = borde()
 def cabeza(k):
     J, O = persona(k); q = toma(J, O); q = deforma_z(k, q) if GENTE[k]['z'] else q
-    d = q[BORDE][:, [0, 2]]+[0, .014]; d *= np.minimum(1, .047/np.hypot(*d.T))[:, None]; q[BORDE] = np.c_[d[:, 0], np.full(len(d), -.058), d[:, 1]-.014]; return q   # el borde se hunde en la ropa, recto y sin picos
+    b = (q[:, 1] < -.012) & (ZN < 2); d = q[:, [0, 2]]+[0, .014]; r = np.hypot(*d.T); tope = np.interp(q[:, 1], [-.062, -.012], [.036, .066]); f = np.where(b, np.minimum(1, tope/np.maximum(r, 1e-6)), 1)[:, None]; q[:, [0, 2]] = d*f-[0, .014]   # el cuello se afina hacia abajo para meterse en el del cuerpo
+    d = q[BORDE][:, [0, 2]]+[0, .014]; d *= np.minimum(1, .034/np.hypot(*d.T))[:, None]; q[BORDE] = np.c_[d[:, 0], np.full(len(d), -.062), d[:, 1]-.014]; return q   # el borde se hunde en la ropa, recto y sin picos
 
 # ---------- vista previa ----------
 def mira(sal, ks, giro=.45, W=300, muestras=20):
@@ -249,7 +249,7 @@ def mira(sal, ks, giro=.45, W=300, muestras=20):
 H_ = ['h0', 'h1', 'h2', 'h4', 'h3', 'h9', 'h8', 'h5', 'h7', 'h6']; rota = lambda i: H_[i:]+H_[:i]
 TIPOS = {**{'s_'+t: rota(i) for i, t in enumerate(('rifle', 'mg', 'sniper', 'flame', 'medic', 'gren', 'at', 'op', 'sap'))}, **{'b_'+t: rota(i) for i, t in zip((5, 3, 8, 4, 1), ('gun', 'rpg', 'mg', 'snip', 'sap'))},
     'c_miner': ['h1', 'h5', 'h7', 'h8'], 'c_sci': ['m0', 'm2', 'm3', 'm1'], 'c_civ': ['h5', 'h8', 'h6', 'h2', 'h4'], 'c_civ2': ['m4', 'm3', 'm1', 'm2'], **{'v_'+t: ['h0', 'h8', 'h2', 'h3', 'h9'] for t in ('mano', 'palo', 'pist', 'fusil')}, **{'w_'+t: ['m0', 'm4', 'm1', 'm2'] for t in ('mano', 'palo', 'pist', 'fusil')},
-    'z_man': ['z0', 'z1', 'z2', 'z3', 'z4'], 'z_woman': ['y0', 'y1', 'y2', 'y3'], 'z_runner': ['r0', 'r1'], 'z_bloat': ['g0'], 'z_brute': ['b0'], 'z_scream': ['e0']}
+    'z_man': ['z0', 'z1', 'z2', 'z3', 'z4'], 'z_woman': ['y0', 'y1', 'y2', 'y3'], 'z_runner': ['r0', 'r1'], 'z_bloat': ['g0'], 'z_scream': ['e0']}
 SIN_PELO = {'s', 'c_miner', 'v_mano', 'v_palo', 'v_pist', 'v_fusil', 'b_mg', 'b_snip'}   # llevan casco, gorro o capucha
 PELOS = sorted({g['pelo'] for g in GENTE.values() if g['pelo']}); SAL = RAIZ+'/assets/caras/'
 def huesos():
@@ -258,7 +258,7 @@ def huesos():
 CANR = toma(CRA, al_juego(CAN['male'], mh.prenda(CAN['male'], 'eyes/low-poly')[0])); CANR_ = CANR
 def tono(k):
     """Color medio de la piel de la cara (sRGB): con él se tiñen manos y brazos."""
-    a = np.asarray(Image.open(SAL+k+'.webp').convert('RGB')).astype(float)/255; n = len(a); Q = lamina()['Q']; m = (lamina()['Z'] == 0) & (np.abs(Q[..., 0]) < .62) & (Q[..., 1] > 6.45) & (Q[..., 1] < 8.0) & (Q[..., 2] > .8); return np.median(a[m], 0) if GENTE[k]['z'] is None else a[m].mean(0)
+    a = np.asarray(Image.open(SAL+k+'.webp').convert('RGB')).astype(float)/255; n = len(a); Q = lamina()['Q']; m = (lamina()['Z'] == 0) & (np.abs(Q[..., 0]) < .62) & (Q[..., 1] > 6.45) & (Q[..., 1] < 8.0) & (Q[..., 2] > .8); p = a[m]; p = p if GENTE[k]['z'] is None else p[(p[:, 0] < p[:, 1]*1.6) & (p.sum(1) > np.percentile(p.sum(1), 40))]; return np.median(p, 0)   # sin contar sangre, ojeras ni pelo
 def pelo(p):
     V = CAN['male']; P_, U_, F_ = mh.prenda(V, 'hair/'+p); t, tu = fan(F_); ids, o, uv, T = {}, [], [], []
     for a, b in zip(t, tu):

@@ -6,7 +6,7 @@ const GROUPS = ['apt_a', 'apt_b', 'house_a', 'house_b', 'walls', 'bunker', 'hosp
 const CHARS = ['z_man', 'z_woman', 'z_runner', 'z_bloat', 'z_brute', 'z_scream', 's_rifle', 's_mg', 's_sniper', 's_flame', 's_medic', 's_gren', 's_at', 's_op', 's_sap', 'b_gun', 'b_rpg', 'b_mg', 'b_snip', 'b_sap', 'c_miner', 'c_sci', 'c_civ', 'c_civ2', 'v_mano', 'v_palo', 'v_pist', 'v_fusil', 'w_mano', 'w_palo', 'w_pist', 'w_fusil'];
 const TEX = ['g_sand', 'g_snow', 'g_jungle', 'g_valley', 'g_macro', 'g_splats', 'fx_crater', 'fx_ejecta', 'fx_big', 'fx_big_m', 'fx_big_s', 'fx_mid', 'fx_mid_m', 'fx_fuel', 'fx_fuel_m', 'fx_puff', 'fx_puff_m', 'fx_fire', 'fx_fire_m', 'fx_boca'];
 
-export const A = { geo: {}, mat: {}, char: {}, tex: {} };
+export const A = { geo: {}, mat: {}, char: {}, tex: {}, otros: {} }; // otros: variantes de ropa de un mismo tipo, que se mueven igual
 
 /** Reduce un atlas a la mitad sin tocar el color bajo lo transparente; null si el navegador no sabe. */
 async function half(name) { try { const b = await get(`${name}.webp`).then((r) => r.blob()), f = await createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), i = await createImageBitmap(f, { resizeWidth: f.width >> 1, resizeHeight: f.height >> 1, resizeQuality: 'high', premultiplyAlpha: 'none', imageOrientation: 'flipY' }); f.close(); const t = new THREE.Texture(i); t.flipY = false; t.needsUpdate = true; return t; } catch { return null; } }
@@ -27,13 +27,13 @@ async function get(file) {
   }
 }
 export const raw = (b64) => { const s = atob(b64), u = new Uint8Array(s.length); for (let i = 0; i < u.length; i++) u[i] = s.charCodeAt(i); return u.buffer; };
-const bytes = (b64) => new Response(new Blob([raw(b64)]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+export const bytes = (b64) => new Response(new Blob([raw(b64)]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
 const bin = async (name) => bytes(await (await get(name + '.json')).json());
 let chars; const cast = () => (chars ||= get('chars.json').then((r) => r.json()));
 
 const PADRE = [-1, 0, 1, 2, 2, 4, 2, 6, 0, 8, 9, 0, 11, 12, 2, 3];
 /** Los movimientos viajan como el giro de cada hueso más la posición de la cadera y del arma, cada canal como diferencia con el fotograma anterior; aquí se arman las matrices que lee la tarjeta gráfica. */
-function huesos(Z, F, J, H) {
+function huesos(Z, F, J, H, patas) {
   const D = new Int16Array(F * 70), Y = F * 70; for (let k = 0; k < 70; k++) for (let f = 0, a = 0; f < F; f++) { const u = k * F + f, z = Z[u] << 8 | Z[Y + u]; a += (z >>> 1) ^ -(z & 1); D[f * 70 + k] = a; }
   const mat = new Int16Array(F * 192), tb = new Uint16Array(F * 192), X = new Float64Array(48), R = new Float64Array(144);
   for (let f = 0, o = 0; f < F; f++, o += 70) for (let b = 0; b < 16; b++) {
@@ -43,19 +43,22 @@ function huesos(Z, F, J, H) {
       const q = p * 9 + k * 3, c = r + k * 3; X[b * 3 + k] = b === 0 ? D[o + 64 + k] / 512 : b === 14 ? D[o + 67 + k] / 512 : X[p * 3 + k] + R[q] * (j[0] - J[p][0]) + R[q + 1] * (j[1] - J[p][1]) + R[q + 2] * (j[2] - J[p][2]);
       const t = X[b * 3 + k] - R[c] * j[0] - R[c + 1] * j[1] - R[c + 2] * j[2], v = u + k * 4; for (let e = 0; e < 3; e++) { mat[v + e] = Math.round(R[c + e] * 32767); tb[v + e] = H(R[c + e]); } mat[v + 3] = Math.max(-32768, Math.min(32767, Math.round(t * 4096))); tb[v + 3] = H(t);
     }
+    // patas de insecto: van con el cuerpo, pero la punta pisa donde pisa el pie
+    if (patas && b === 15) for (const a of [10, 13]) for (let k = 0; k < 3; k++) { const t = X[a * 3 + k] - R[k * 3] * J[a][0] - R[k * 3 + 1] * J[a][1] - R[k * 3 + 2] * J[a][2]; for (let q = a - 2; q <= a; q++) { const v = (f * 16 + q) * 12 + k * 4; for (let e = 0; e < 3; e++) { mat[v + e] = Math.round(R[k * 3 + e] * 32767); tb[v + e] = H(R[k * 3 + e]); } mat[v + 3] = Math.max(-32768, Math.min(32767, Math.round(t * 4096))); tb[v + 3] = H(t); } }
   } return { mat, tb };
 }
-/** Personaje: malla en reposo, dos huesos por vértice y una textura con la matriz de cada hueso en cada fotograma. */
-async function loadChar(name) {
+/** Personaje: malla en reposo, dos huesos por vértice y una textura con la matriz de cada hueso en cada fotograma. Una variante usa los movimientos de su tipo (`base`). */
+async function loadChar(name, base) {
   const buf = await bytes((await cast())[name]), dv = new DataView(buf), hl = dv.getUint32(0, true), m = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hl)));
   const V = m.verts, F = m.frames, B = 16, H = THREE.DataUtils.toHalfFloat; let o = 4 + hl; const take = (T, n) => { const a = new T(buf.slice(o, o + n * T.BYTES_PER_ELEMENT)); o += n * T.BYTES_PER_ELEMENT; return a; };
-  const { mat, tb } = huesos(take(Uint8Array, F * 140), F, m.J, H), p = take(Int16Array, V * 3), idx = take(Uint16Array, m.tris * 3), nor = take(Int8Array, V * 3), col = take(Uint8Array, V * 4), bi = take(Uint8Array, V * 2), bw = take(Uint8Array, V);
-  const bones = new THREE.DataTexture(tb, B * 3, F, THREE.RGBAFormat, THREE.HalfFloatType); bones.minFilter = bones.magFilter = THREE.NearestFilter; bones.generateMipmaps = false; bones.needsUpdate = true;
+  const { mat, tb } = base ? base : huesos(take(Uint8Array, F * 140), F, m.J, H, m.patas), p = take(Int16Array, V * 3), idx = take(Uint16Array, m.tris * 3), nor = take(Int8Array, V * 3), col = take(Uint8Array, V * 4), bi = take(Uint8Array, V * 2), bw = take(Uint8Array, V);
+  const bones = base?.bones || new THREE.DataTexture(tb, B * 3, F, THREE.RGBAFormat, THREE.HalfFloatType); bones.minFilter = bones.magFilter = THREE.NearestFilter; bones.generateMipmaps = false; if (!base) bones.needsUpdate = true;
   const pos = new Float32Array(V * 3), skin = new Float32Array(V * 3); for (let i = 0; i < V * 3; i++) pos[i] = p[i] / 8192; for (let i = 0; i < V; i++) { skin[i * 3] = bi[i * 2]; skin[i * 3 + 1] = bi[i * 2 + 1]; skin[i * 3 + 2] = bw[i] / 255; }
+  const lam = (await cast()).ropa?.[name], de = { nombre: name, lam }; if (base) return { ...base, ...de, V, idx, pos, nor, col, skin, soft: m.soft };
   const clips = {}; for (const c of m.clips) clips[c.name] = c;
   // versiones: el juego pide «walk» y hay «walk», «walk~2», «walk~3»…
   const alt = {}; for (const c of m.clips) (alt[c.name.split('~')[0]] ||= []).push(c.name);
-  return { V, F, idx, pos, nor, col, skin, bones, clips, alt, J: m.J, soft: m.soft, height: m.height, mat, zombie: name[0] === 'z', bando: name[0] };
+  return { ...de, V, F, idx, pos, nor, col, skin, bones, clips, alt, J: m.J, soft: m.soft, height: m.height, mat, zombie: name[0] === 'z', bicho: m.bicho, bando: name[0] };
 }
 
 export async function loadAll(onProgress, low = false) {
@@ -74,6 +77,7 @@ export async function loadAll(onProgress, low = false) {
     ...CHARS.map(async (c) => { A.char[c] = tick(await loadChar(c)); }),
     ...TEX.map(async (t) => { A.tex[t] = tick((low && t === 'fx_big' && await half(t)) || await loadTex(t, t !== 'g_macro' && (!t.startsWith('fx_') || t === 'fx_crater' || t === 'fx_ejecta'))); }),
   ]);
+  for (const n of Object.keys(await cast())) if (n.includes('~')) { const b = n.split('~')[0]; A.char[n] = await loadChar(n, A.char[b]); (A.otros[b] ||= []).push(n); }
   for (const t of ['g_sand', 'g_macro', 'g_snow', 'g_jungle', 'g_valley']) A.tex[t].wrapS = A.tex[t].wrapT = THREE.RepeatWrapping;
   for (const t of ['g_sand', 'g_snow', 'g_jungle', 'g_valley']) A.tex[t].anisotropy = 12;
 }
