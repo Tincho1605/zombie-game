@@ -24,7 +24,7 @@ export class Nav {
   ci(x, z) { return (this.cx(z) / CK | 0) * CN + (this.cx(x) / CK | 0); }
   /** Al poner un obstáculo solo se marcan sus alrededores; al quitarlo hay que volver a mirarlos. */
   edge(cells, quita) {
-    const { near, dos, block } = this; let ult = -1;
+    const { near, dos, block } = this; let ult = -1; this.ver = (this.ver | 0) + 1;
     for (const i of cells) {
       const c = i % N, r = (i / N) | 0, k = (r / CK | 0) * CN + (c / CK | 0); if (k !== ult) this.stale.add(ult = k);
       if (!quita) { for (let v = Math.max(0, r - 2); v <= Math.min(N - 1, r + 2); v++) for (let u = Math.max(0, c - 2); u <= Math.min(N - 1, c + 2); u++) { const j = v * N + u; dos[j] = 1; if (u - c < 2 && c - u < 2 && v - r < 2 && r - v < 2 && j !== i) near[j] = 1; } continue; }
@@ -80,7 +80,9 @@ export class Nav {
     // en trayectos largos se tolera un camino algo peor a cambio de explorar muchas menos celdas
     const id = ++this.sid, { g, par, stamp, block, near, dos, dn, campo } = this, tc = T % N, tr = (T / N) | 0, far = Math.hypot(S % N - tc, ((S / N) | 0) - tr) > 60 ? (Math.hypot(S % N - tc, ((S / N) | 0) - tr) > 170 ? 1.7 : 1.25) : 1, h = (i) => { const a = Math.abs(i % N - tc), b = Math.abs(((i / N) | 0) - tr); return ((a + b) * 10 - 6 * Math.min(a, b)) * far; };
     this.hn = 0; g[S] = 0; par[S] = -1; stamp[S] = id; this.push(h(S), S); let best = S, bh = h(S);
-    while (this.hn) {
+    // si el destino está cerrado, sin este tope se recorrería el mapa entero y la partida daría un tirón: se va hasta lo más cerca que se haya encontrado
+    let tope = 50000 + 400 * Math.hypot(S % N - tc, ((S / N) | 0) - tr);
+    while (this.hn && tope-- > 0) {
       const i = this.pop(); if (dn[i] === id) continue; dn[i] = id; if (i === T) { best = T; break; } const c = i % N, r = (i / N) | 0;
       for (let q = 0; q < 8; q++) { const a = D8[q][0], b = D8[q][1], u = c + a, v = r + b; if (u < 0 || v < 0 || u >= N || v >= N) continue; const j = i + OFF[q]; if (block[j] || (q > 3 && (block[r * N + u] || block[v * N + c]))) continue; const cj = campo[j]; if (wide && cj && cj !== 2) continue; const n = g[i] + D8[q][2] + (wide ? near[j] * (this.angosto(j) ? 660 : 60) + dos[j] * 10 : near[j] * 3) + PASO[cj]; if (stamp[j] !== id || n < g[j]) { stamp[j] = id; g[j] = n; par[j] = i; const w = h(j); if (w < bh) { bh = w; best = j; } this.push(n + w, j); } }
     }
@@ -94,8 +96,11 @@ export class Nav {
     while (i < n - 1) { let j = i + 1; for (const s of [32, 16, 8, 4, 2, 1]) while (j + s < n && vale(i, j + s)) j += s; out.push(P[j]); i = j; } return out;
   }
   walk(a, b, ojo = true) { const d = Math.hypot(b.x - a.x, b.z - a.z), n = Math.ceil(d / 0.8); for (let k = 1; k <= n; k++) { const t = k / n, i = this.i(a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t); if (this.block[i] || this.near[i] || (ojo && this.campo[i])) return false; } return true; }
-  /** Encarga un campo de flujo nuevo; el anterior sigue en uso hasta que el nuevo está completo. */
-  request(name, src) { if (src.length) { this.jobs = this.jobs.filter((j) => j.name !== name); this.jobs.push({ name, src }); } }
+  /** Encarga un campo de flujo nuevo; el anterior sigue en uso hasta que el nuevo está completo. Con `firma`, si nada ha cambiado desde el último (ni los orígenes ni los obstáculos) no se rehace. */
+  request(name, src, firma) {
+    if (!src.length) return; if (firma) { let h = this.ver | 0; for (const s of src) h = Math.imul(h ^ s.i, 16777619) ^ Math.imul(s.cost | 0, 40503); const K = this.fir ||= {}; if (K[name] === h && (this.rep = (this.rep || 0) + 1) % 12) return; K[name] = h; }
+    this.jobs = this.jobs.filter((j) => j.name !== name); this.jobs.push({ name, src });
+  }
   /** Avanza el cálculo pendiente durante unos milisegundos (Dijkstra multiorigen por cubos). */
   work(ms = 2, cupo = 0) { // con cupo, se cuentan casillas en vez de tiempo: así avanza igual en todos los equipos
     if (this.firme && !cupo) cupo = 1e12; const end = cupo ? 0 : performance.now() + ms; let van = 0; let J = this.job, B = this.buckets;
@@ -105,8 +110,15 @@ export class Nav {
       while (J.count > 0) {
         const d = J.d, L = B[d & 255];
         for (; J.q < L.length; J.q++) {
-          if (cupo ? ++van > cupo : (++guard & 255) === 0 && performance.now() > end) return; const i = L[J.q]; J.count--; if (F[i] !== d) continue; const c = i % N, r = (i / N) | 0;
-          for (let q = 0; q < 8; q++) { const u = c + D8[q][0], v = r + D8[q][1]; if (u < 0 || v < 0 || u >= N || v >= N) continue; const j = i + OFF[q], k = block[j]; if (k === 1 || (q > 3 && (block[r * N + u] || block[v * N + c]))) continue; const n = d + D8[q][2] + (k === 2 ? 110 : 0) + near[j] * 5 + pena[j]; if (n < F[j] && n < LIM) { F[j] = n; B[n & 255].push(j); J.count++; } }
+          if (cupo ? ++van > cupo : (++guard & 255) === 0 && performance.now() > end) return; const i = L[J.q]; J.count--; if (F[i] !== d) continue; const c = i % N; if (c < 1 || c > N - 2 || i < N || i >= N * (N - 1)) continue;
+          // los cuatro lados y luego las esquinas, que solo se doblan si los dos lados están libres
+          const e = i + 1, w = i - 1, s = i + N, n = i - N, be = block[e], bw = block[w], bs = block[s], bn = block[n]; let v, k;
+          if (be !== 1 && (v = d + 10 + (be === 2 ? 110 : 0) + near[e] * 5 + pena[e]) < F[e] && v < LIM) { F[e] = v; B[v & 255].push(e); J.count++; }
+          if (bw !== 1 && (v = d + 10 + (bw === 2 ? 110 : 0) + near[w] * 5 + pena[w]) < F[w] && v < LIM) { F[w] = v; B[v & 255].push(w); J.count++; }
+          if (bs !== 1 && (v = d + 10 + (bs === 2 ? 110 : 0) + near[s] * 5 + pena[s]) < F[s] && v < LIM) { F[s] = v; B[v & 255].push(s); J.count++; }
+          if (bn !== 1 && (v = d + 10 + (bn === 2 ? 110 : 0) + near[n] * 5 + pena[n]) < F[n] && v < LIM) { F[n] = v; B[v & 255].push(n); J.count++; }
+          if (!be) { if (!bs && (k = block[s + 1]) !== 1 && (v = d + 14 + (k === 2 ? 110 : 0) + near[s + 1] * 5 + pena[s + 1]) < F[s + 1] && v < LIM) { F[s + 1] = v; B[v & 255].push(s + 1); J.count++; } if (!bn && (k = block[n + 1]) !== 1 && (v = d + 14 + (k === 2 ? 110 : 0) + near[n + 1] * 5 + pena[n + 1]) < F[n + 1] && v < LIM) { F[n + 1] = v; B[v & 255].push(n + 1); J.count++; } }
+          if (!bw) { if (!bs && (k = block[s - 1]) !== 1 && (v = d + 14 + (k === 2 ? 110 : 0) + near[s - 1] * 5 + pena[s - 1]) < F[s - 1] && v < LIM) { F[s - 1] = v; B[v & 255].push(s - 1); J.count++; } if (!bn && (k = block[n - 1]) !== 1 && (v = d + 14 + (k === 2 ? 110 : 0) + near[n - 1] * 5 + pena[n - 1]) < F[n - 1] && v < LIM) { F[n - 1] = v; B[v & 255].push(n - 1); J.count++; } }
         }
         L.length = 0; J.q = 0; J.d++;
       }

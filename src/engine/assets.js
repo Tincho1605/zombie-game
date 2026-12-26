@@ -8,19 +8,20 @@ const TEX = ['g_sand', 'g_snow', 'g_jungle', 'g_valley', 'g_macro', 'g_splats', 
 
 export const A = { geo: {}, mat: {}, char: {}, tex: {}, otros: {} }; // otros: variantes de ropa de un mismo tipo, que se mueven igual
 
-/** Reduce un atlas a la mitad sin tocar el color bajo lo transparente; null si el navegador no sabe. */
-async function half(name) { try { const b = await get(`${name}.webp`).then((r) => r.blob()), f = await createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), i = await createImageBitmap(f, { resizeWidth: f.width >> 1, resizeHeight: f.height >> 1, resizeQuality: 'high', premultiplyAlpha: 'none', imageOrientation: 'flipY' }); f.close(); const t = new THREE.Texture(i); t.flipY = false; t.needsUpdate = true; return t; } catch { return null; } }
-function loadTex(name, srgb = true) {
-  return get(`${name}.webp`).then((r) => r.blob()).then((b) => new Promise((ok, no) => {
-    const url = URL.createObjectURL(b);
-    new THREE.TextureLoader().load(url, (t) => {
-      URL.revokeObjectURL(url);
-      if (srgb) t.colorSpace = THREE.SRGBColorSpace;
-      t.anisotropy = name.startsWith('fx_') ? 2 : 8; if (/^fx_.*_[ms]$/.test(name)) { t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; }
-      ok(t);
-    }, undefined, () => no(new Error('No se pudo leer ' + name)));
-  }));
+/**
+ * Las láminas se descodifican fuera del hilo del juego y suben a la tarjeta gráfica durante la carga; el lienzo descodificado se suelta en cuanto está arriba.
+ * Antes subían la primera vez que se veían: una explosión o un bioma nuevos paraban la partida hasta medio segundo. En calidad baja van a la mitad de tamaño.
+ */
+let sube = null, media = false;
+async function loadTex(name, srgb = true, flip = true, ajusta) {
+  const op = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }, blob = await get(`${name}.webp`).then((r) => r.blob()), gira = flip ? { imageOrientation: 'flipY' } : {}; let i;
+  if (media) { const f = await createImageBitmap(blob, op); i = await createImageBitmap(f, { ...op, ...gira, resizeWidth: f.width >> 1, resizeHeight: f.height >> 1, resizeQuality: 'high' }); f.close(); } else i = await createImageBitmap(blob, { ...op, ...gira });
+  const t = new THREE.Texture(i); t.flipY = false; if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = name.startsWith('fx_') ? 2 : 8; if (/^fx_.*_[ms]$/.test(name)) { t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; } ajusta?.(t); t.needsUpdate = true;
+  if (sube) { t.onUpdate = () => { t.onUpdate = null; t.source.data = { width: i.width, height: i.height, close() {} }; i.close(); }; await turno(); sube(t); } return t;
 }
+/** Sube una lámina por fotograma, para que la barra de carga no se quede quieta. */
+let cola = Promise.resolve(); const turno = () => (cola = cola.then(() => new Promise((ok) => { const c = new MessageChannel(); c.port1.onmessage = ok; c.port2.postMessage(0); })));
 async function get(file) {
   for (let i = 0; ; i++) {
     try { const r = await fetch(`assets/${file}`); if (r.ok) return r; throw new Error(r.status); } catch (e) { if (i === 2) throw new Error('No se pudo cargar ' + file); await new Promise((ok) => setTimeout(ok, 500 * (i + 1))); }
@@ -85,25 +86,35 @@ async function loadChar(name, base) {
   return contactos({ ...de, V, F, idx, pos, nor, col, skin, bones, clips, alt, J: m.J, soft: m.soft, height: m.height, mat, zombie: name[0] === 'z', bicho: m.bicho, bando: name[0] });
 }
 
-export async function loadAll(onProgress, low = false) {
-  const total = GROUPS.length * 2 + CHARS.length + TEX.length; let done = 0;
+const SUELO = new Set(['g_sand', 'g_macro', 'g_snow', 'g_jungle', 'g_valley']); let ligeros = null, nv = 0, ns = 0;
+/**
+ * Cuánto detalle se dibuja: 0 entero, 1 y 2 las versiones ligeras de tools/lod.cjs. La cámara de juego es ortográfica, así que todo se ve al mismo tamaño y vale un nivel para todos.
+ * La sombra lleva el suyo: se queda con menos triángulos sin que se note.
+ */
+export function detalle(k, s) { if (k === nv && s === ns) return; nv = k; ns = s; for (const n in A.geo) { const g = A.geo[n], L = g.userData.lod; if (L) { g.index = L[k]; g.sombra = L[s]; } } }
+/** Índice de siempre de un modelo, para quien necesita su forma entera. */
+export const entero = (g) => g.userData.lod?.[0] || g.index;
+THREE.Mesh.prototype.onBeforeShadow = function (r, o, c, l, g) { if (g.sombra) { g.antes = g.index; g.index = g.sombra; } };
+THREE.Mesh.prototype.onAfterShadow = function (r, o, c, l, g) { if (g.antes) { g.index = g.antes; g.antes = null; } };
+
+export async function loadAll(onProgress, low = false, subir = null) {
+  sube = subir; media = low; const total = GROUPS.length * 2 + CHARS.length + TEX.length; let done = 0;
   const tick = (x) => { onProgress(++done / total); return x; };
   const gltf = new GLTFLoader();
   leeCaras(await bytes((await cast()).caras));
   await Promise.all([
     ...GROUPS.map(async (g) => {
-      const [model, map] = await Promise.all([bin(g + '_glb').then((b) => gltf.parseAsync(b, '')).then(tick), loadTex(g).then(tick)]);
-      map.flipY = false; map.needsUpdate = true;
+      const [model, map] = await Promise.all([bin(g + '_glb').then((b) => gltf.parseAsync(b, '')).then(tick), loadTex(g, true, false).then(tick)]);
       const mat = surface(new THREE.MeshLambertMaterial({ map, side: ['fsnow', 'fjungle', 'fvalley', 'posts', 'industry', 'mining'].includes(g) || g === 'flora' || g === 'bunker' || g === 'market' || g === 'convoy' || g === 'camp' || g === 'army' || g === 'obras' || g === 'zanjas' ? THREE.DoubleSide : THREE.FrontSide }), g);
       A.mat[g] = mat;
       model.scene.traverse((o) => { if (o.isMesh) { const k = o.name.replace(/\.\d+$/, ''); A.geo[k] = o.geometry; o.geometry.name = k; o.geometry.userData.mat = mat; o.geometry.computeBoundingBox(); } });
     }),
     ...CHARS.map(async (c) => { A.char[c] = tick(await loadChar(c)); }),
-    ...TEX.map(async (t) => { A.tex[t] = tick((low && t === 'fx_big' && await half(t)) || await loadTex(t, t !== 'g_macro' && (!t.startsWith('fx_') || t === 'fx_crater' || t === 'fx_ejecta'))); }),
+...TEX.map(async (t) => { A.tex[t] = tick(await loadTex(t, t !== 'g_macro' && (!t.startsWith('fx_') || t === 'fx_crater' || t === 'fx_ejecta'), true, SUELO.has(t) ? (q) => { q.wrapS = q.wrapT = THREE.RepeatWrapping; if (t !== 'g_macro') q.anisotropy = 12; } : null)); }),
+    get('lod.json').then((r) => r.json()).then(async (q) => { ligeros = { h: q.h, d: new Uint16Array(await bytes(q.d)) }; }).catch(() => {}),
   ]);
   for (const n of Object.keys(await cast())) if (n.includes('~')) { const b = n.split('~')[0]; A.char[n] = await loadChar(n, A.char[b]); (A.otros[b] ||= []).push(n); }
-  for (const t of ['g_sand', 'g_macro', 'g_snow', 'g_jungle', 'g_valley']) A.tex[t].wrapS = A.tex[t].wrapT = THREE.RepeatWrapping;
-  for (const t of ['g_sand', 'g_snow', 'g_jungle', 'g_valley']) A.tex[t].anisotropy = 12;
+  if (ligeros) { let o = 0; for (const n of Object.keys(ligeros.h)) { const [V, I, a, b] = ligeros.h[n], g = A.geo[n], lee = (k) => { const L = new Uint16Array(k); for (let i = 0, v = 0; i < k; i++) L[i] = v = (v + ligeros.d[o++]) & 65535; return L; }, x = lee(a), y = lee(b); if (!g || g.attributes.position.count !== V || g.index.count !== I) continue; g.userData.lod = [g.index, new THREE.BufferAttribute(x, 1), new THREE.BufferAttribute(y, 1)]; } ligeros = null; }
 }
 
 export const mesh = (name) => {
@@ -133,18 +144,21 @@ export class Pool {
 }
 
 /** Decorado repartido por todo el mundo: guarda cada pieza por parcelas de 64 m y solo envía a la GPU las que están cerca de la cámara. `max` limita las que se dibujan a la vez, no las que existen. */
+const A_geo = (g) => { if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox; return { y: Math.max(0.3, b.max.y), r: Math.hypot(Math.max(-b.min.x, b.max.x), Math.max(-b.min.z, b.max.z)) }; };
 const FC = 64, key = (x, z) => (Math.floor(x / FC) + 512) * 1024 + Math.floor(z / FC) + 512;
 export class FieldPool extends Pool {
-  constructor(scene, name, max, cast = true) { super(scene, name, max, cast); this.n = 0; this.all = new Float32Array(64 * 16); this.cells = new Map(); this.at = []; this.dirty = true; this.m.userData.field = true; }
+  constructor(scene, name, max, cast = true) { super(scene, name, max, cast); this.n = 0; this.all = new Float32Array(64 * 16); this.cells = new Map(); this.at = []; this.dirty = true; this.sm = 1; this.m.userData.field = true; }
   add(x, z, ry = 0, s = 1, y = 0) { const i = this.n++; if (i * 16 >= this.all.length) { const b = new Float32Array(this.all.length * 2); b.set(this.all); this.all = b; } this.set(i, x, y, z, ry, s); return i; }
-  set(i, x, y, z, ry = 0, s = 1, rx = 0, rz = 0) { if (i < 0) return; const o = this.o; o.position.set(x, y, z); o.rotation.set(rx, ry, rz); o.scale.setScalar(s); o.updateMatrix(); o.matrix.toArray(this.all, i * 16); const k = y < -100 ? -1 : key(x, z), was = this.at[i]; if (was !== k) { if (was >= 0) { const L = this.cells.get(was), j = L.indexOf(i); L[j] = L[L.length - 1]; L.pop(); } if (k >= 0) { let L = this.cells.get(k); if (!L) this.cells.set(k, L = []); L.push(i); } this.at[i] = k; } this.dirty = true; }
+  set(i, x, y, z, ry = 0, s = 1, rx = 0, rz = 0) { if (i < 0) return; if (s > this.sm) this.sm = s; const o = this.o; o.position.set(x, y, z); o.rotation.set(rx, ry, rz); o.scale.setScalar(s); o.updateMatrix(); o.matrix.toArray(this.all, i * 16); const k = y < -100 ? -1 : key(x, z), was = this.at[i]; if (was !== k) { if (was >= 0) { const L = this.cells.get(was), j = L.indexOf(i); L[j] = L[L.length - 1]; L.pop(); } if (k >= 0) { let L = this.cells.get(k); if (!L) this.cells.set(k, L = []); L.push(i); } this.at[i] = k; } this.dirty = true; }
   /** Piezas a menos de r metros de un punto. */
   cerca(x, z, r, f) { const A = this.all; for (let c = Math.floor((x - r) / FC); c <= Math.floor((x + r) / FC); c++) for (let d = Math.floor((z - r) / FC); d <= Math.floor((z + r) / FC); d++) { const L = this.cells.get((c + 512) * 1024 + d + 512); if (L) for (const i of L) { const a = A[i * 16 + 12], b = A[i * 16 + 14]; if (Math.abs(a - x) < r && Math.abs(b - z) < r && Math.hypot(a - x, b - z) < r) f(i, a, b); } } }
   /** Dobla una pieza hacia (dx, dz) sin moverla de sitio: k cerca de 1,3 la deja pegada al suelo. */
   dobla(i, m, dx, dz, k) { const A = this.all, o = i * 16, h = Math.cos(Math.min(1.45, k)), s = Math.sin(Math.min(1.45, k)); for (let c = 0; c < 12; c += 4) { const y = m[c + 1]; A[o + c] = m[c] + dx * y * s; A[o + c + 1] = y * Math.max(0.1, h); A[o + c + 2] = m[c + 2] + dz * y * s; } this.dirty = true; }
-  cull(x, z, r) {
-    const A = this.all, B = this.m.instanceMatrix.array, R = r * r, c0 = Math.floor((x - r) / FC), c1 = Math.floor((x + r) / FC), d0 = Math.floor((z - r) / FC), d1 = Math.floor((z + r) / FC); let k = 0;
-    for (let c = c0; c <= c1; c++) for (let d = d0; d <= d1; d++) { const L = this.cells.get((c + 512) * 1024 + d + 512); if (L) for (const i of L) { const o = i * 16, a = A[o + 12] - x, b = A[o + 14] - z; if (a * a + b * b > R || k >= this.max) continue; const w = k++ * 16; for (let q = 0; q < 16; q++) B[w + q] = A[o + q]; } }
-    this.m.count = k; this.m.visible = k > 0; const m = this.m.instanceMatrix; if (k) { m.clearUpdateRanges(); m.addUpdateRange(0, k * 16); m.needsUpdate = true; } this.dirty = false;
+  /** Manda a la tarjeta gráfica solo lo que entra en la pantalla (`st.cabe`), con m metros de margen para no repetirlo a cada paso de la cámara. */
+  cull(st, m) {
+    const A = this.all, B = this.m.instanceMatrix.array, V = st.vis, r = V.per ? V.R + m + 8 : Math.hypot(V.a, V.b) + m + 8, x = V.x, z = V.z, c0 = Math.floor((x - r) / FC), c1 = Math.floor((x + r) / FC), d0 = Math.floor((z - r) / FC), d1 = Math.floor((z + r) / FC); let k = 0;
+    if (!this.alto) { const g = A_geo(this.m.geometry); this.alto = g.y; this.ancho = g.r; } const h = this.alto * this.sm, w = m + this.ancho * this.sm;
+    for (let c = c0; c <= c1; c++) for (let d = d0; d <= d1; d++) { const L = this.cells.get((c + 512) * 1024 + d + 512); if (!L || !L.length || !st.cabe((c + 0.5) * FC, (d + 0.5) * FC, w + FC * 0.71, h)) continue; for (const i of L) { const o = i * 16; if (k >= this.max || !st.cabe(A[o + 12], A[o + 14], w, h)) continue; const e = k++ * 16; for (let q = 0; q < 16; q++) B[e + q] = A[o + q]; } }
+    this.m.count = k; this.m.visible = k > 0; const a = this.m.instanceMatrix; if (k) { a.clearUpdateRanges(); a.addUpdateRange(0, k * 16); a.needsUpdate = true; } this.dirty = false;
   }
 }

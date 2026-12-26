@@ -35,7 +35,7 @@ export class Game {
   /** Calidad que puede influir en la partida: igual para todos en el cooperativo. */
   get cal() { return this.red ? 'mid' : this.stage.q; }
   /** A qué distancia queda la cámara más cercana (negativa si lo ve). */
-  lejos(x, z) { if (!this.red) { const c = this.stage.target; return Math.hypot(x - c.x, z - c.z) - this.stage.reach; } let d = 1e9; for (const v of this.vistas) if (v) d = Math.min(d, Math.hypot(x - v.x, z - v.z) - v.r); return d; }
+  lejos(x, z) { if (!this.red) { const c = this.stage.target, a = x - c.x, b = z - c.z; return Math.sqrt(a * a + b * b) - this.stage.alcance; } let d = 1e9; for (const v of this.vistas) if (v) d = Math.min(d, Math.hypot(x - v.x, z - v.z) - v.r); return d; }
   emit(k, ...a) { (this.on[k] || []).forEach((f) => f(...a)); }
   listen(k, f) { (this.on[k] ||= []).push(f); }
   after(t, f) { this.timers.push({ t, f }); }
@@ -229,8 +229,8 @@ export class Game {
     if (this.vida) return this.flujoVida();
     const src = [], ring = (b, cost) => { for (let x = b.x - b.w / 2 - 1; x <= b.x + b.w / 2 + 1; x += CELL) for (const z of [b.z - b.d / 2 - 1, b.z + b.d / 2 + 1]) add(x, z, cost); for (let z = b.z - b.d / 2 - 1; z <= b.z + b.d / 2 + 1; z += CELL) for (const x of [b.x - b.w / 2 - 1, b.x + b.w / 2 + 1]) add(x, z, cost); }, add = (x, z, cost) => { const i = this.nav.i(x, z); if (this.nav.block[i] !== 1) src.push({ i, cost, id: 1 }); };
     const done = new Set(); for (const s of this.squads) { if (s.alt > 2.5) continue; if (s.garrison) { if (!done.has(s.garrison)) { done.add(s.garrison); ring(s.garrison, 0); } } else add(s.x, s.z, 0); } if (this.hq.alive) ring(this.hq, 0); for (const b of this.sites) if (!b.broken) ring(b, b.dep ? 60 : 0);
-    if (this.flowN++ % 4 === 0 && this.hq.alive) { const all = src.splice(0); ring(this.hq, 0); if (this.phase === 'tide') ring(this.map.pad, 0); this.nav.request('siege', src.splice(0)); src.push(...all); }
-    for (const s of this.sectors) if (s.own) add(s.x, s.z, 120); this.nav.request('flow', src);
+    if (this.flowN++ % 4 === 0 && this.hq.alive) { const all = src.splice(0); ring(this.hq, 0); if (this.phase === 'tide') ring(this.map.pad, 0); this.nav.request('siege', src.splice(0), !this.red); src.push(...all); }
+    for (const s of this.sectors) if (s.own) add(s.x, s.z, 120); this.nav.request('flow', src, !this.red);
   }
   stepQueue(dt) { const q = this.queue[0]; if (!q) return; q.t -= dt * (this.short ? 0.5 : 1); if (q.t > 0) return; this.queue.shift(); this.quien = this.eq[q.due] ? q.due : 0; const c0 = this.cero && this.hechas.find((o) => o.id === (UNITS[q.type].veh ? 'taller' : 'cuartel')), R = this.rally?.own ? this.rally : c0 ? { x: c0.x + 3, z: c0.z + c0.d2 / 2 + 7 } : null, air = UNITS[q.type].air, s = this.squad(q.type, (R ? R.x : HQ.x - 10) + rnd() * 3, (R ? R.z : HQ.z - 12) + rnd() * 3, 3.9); if (air) { s.x = s.pad.x; s.z = s.pad.z; s.yaw = 3.9; } else this.move(s, (R ? R.x - 6 : HQ.x - 16) + rnd() * 14, (R ? R.z : HQ.z - 18) + rnd() * 8); this.quien = 0; this.emit('ready', s); }
   shoot(s, m, q, x, y, z, w = 0.12) {
@@ -375,7 +375,7 @@ export class Game {
   draw(dt = this.dt) {
     cuadro(dt, !!this.red);
     this.drawLamps();
-    const C = this.crowd, st = this.stage, R = st.reach + 6, on = (q) => Math.abs(q.x - st.target.x) < R && Math.abs(q.z - st.target.z) < R; const far = !st.per && st.zoom > (st.q === 'low' ? 24 : 40); VISTA.pon(st); for (const k in C) { C[k].begin(); C[k].lod(far); }
+    const C = this.crowd, st = this.stage; st.mide(); const on = (q) => st.cabe(q.x, q.z, 3, 5); const far = !st.per && st.zoom > (st.q === 'low' ? 24 : 40); VISTA.pon(st); for (const k in C) { C[k].begin(); C[k].lod(far); }
     this.drawIndustry(C, on); for (const q of this.guards) if (on(q)) { q.an.step(this.dt); C[q.ch].push(q.x, 0, q.z, q.yaw, q.an, SC, 1, 1, 1, 0); }
     const V = this.vida; for (const q of this.zeds) if (!q.dead && q.d.ch && on(q) && (!V || st.per || this.seVe(q))) q.an.ojo = q.hit || q.tgt || null, C[q.d.ch].push(q.x, q.y, q.z, q.yaw, q.an, q.s, q.r + (q.rage > 0 ? 0.35 : 0), q.g, q.b, q.fl * 0.35 + (q.burn > 0 ? 0.25 : 0), q.mask, q.seed);
     if (!V || st.per) this.dibujaGentio(C); const mio = VISTA.mio; VISTA.mio = null; for (const q of this.corpses) { if (!on(q) || (V && !st.per && !this.seVe(q))) continue; const k = q.char ? 0.28 : 0.85; C[q.d.ch].push(q.x, q.y, q.z, q.yaw, q.an, q.s, q.r * k, q.g * k, q.b * k, q.fl * 0.3, q.mask, q.seed); } this.drawGibs(C, on); VISTA.mio = mio;

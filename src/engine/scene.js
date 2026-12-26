@@ -1,5 +1,5 @@
 // Render: cámara isométrica fija, sol bajo con sombras largas y posproceso propio.
-import * as THREE from 'three'; import { CAM, PITCH, OJO, CIELO, Boveda, isometrica } from './libre.js'; import { Lamps } from './lights.js'; import { SEE } from './relief.js'; import { HALF } from '../game/nav.js';
+import * as THREE from 'three'; import { CAM, PITCH, OJO, CIELO, Boveda, isometrica } from './libre.js'; import { Lamps } from './lights.js'; import { SEE } from './relief.js'; import { HALF } from '../game/nav.js'; import { detalle } from './assets.js';
 /** Luz ambiente que reciben el humo y el polvo, que no pasan por la iluminación normal. */
 export const AMB = { value: new THREE.Vector3(1, 1, 1) }, SUNC = { value: new THREE.Vector3(1.2, 1.1, 0.95) }, SKYC = { value: new THREE.Vector3(0.45, 0.5, 0.62) };
 
@@ -26,11 +26,11 @@ export class Stage {
     this.cam = this.oc = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 1500); this.pc = new THREE.PerspectiveCamera(50, 1.78, 0.09, 1400); this.lc = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 120); this.per = null;
     this.target = new THREE.Vector3(80, 0, 80); this.goal = this.target.clone();
     this.zoom = 34; this.zoomGoal = 34; this.shake = 0; this.minZoom = 3.2; this.maxZoom = 170; this.bounds = null; this.air = null; this.fogTex = new THREE.DataTexture(new Uint8Array(4), 1, 1); this.fog = 0;
-    this.lamps = new Lamps(); this.nite = 0; this.shocks = []; this.softFlash = false; this.newScene();
+    this.lamps = new Lamps(); this.nite = 0; this.shocks = []; this.softFlash = false; this.alterna = false; this.turnoS = 0; r.shadowMap.autoUpdate = false; this.newScene();
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); this.quad.frustumCulled = false;
     this.pcam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     const hf = { type: THREE.HalfFloatType, depthBuffer: false };
-    this.rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: quality === 'low' ? 0 : 4 }); this.rt.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType);
+    this.rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: quality === 'low' ? 0 : quality === 'mid' ? 2 : 4 }); this.rt.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType);
     this.o = [0, 1].map(() => new THREE.WebGLRenderTarget(4, 4, { type: THREE.UnsignedByteType, depthBuffer: false })); this.macro = null;
     this.b = [0, 1, 2, 3].map(() => new THREE.WebGLRenderTarget(4, 4, hf));
     this.bright = pass(`varying vec2 v; uniform sampler2D t; uniform vec2 px; void main(){ vec3 c = vec3(0.); for(int i=0;i<4;i++){ vec2 o = (vec2(i&1,i>>1)-.5)*2.; c += min(texture2D(t, v+o*px).rgb, vec3(14.)); } c *= .25; float l = max(c.r,max(c.g,c.b)); gl_FragColor = vec4(c*smoothstep(1.15,2.4,l),1.); }`, { t: { value: null }, px: { value: new THREE.Vector2() } });
@@ -73,12 +73,21 @@ export class Stage {
       { ao: { value: null }, mac: { value: null }, aoK: { value: 0 }, cloud: { value: 0 }, crisp: { value: 0 }, wd: { value: new THREE.Vector2() }, t: { value: null }, lm: { value: null }, b1: { value: null }, b2: { value: null }, flash: { value: 0 }, time: { value: 0 }, hurt: { value: 0 }, night: { value: 0 }, dust: { value: 0 }, fog: { value: null }, fogOn: { value: 0 }, fA: { value: new THREE.Vector4() }, fO: { value: new THREE.Vector2() }, wx: { value: new THREE.Vector4() }, wo: { value: new THREE.Vector3() }, fc: { value: new THREE.Vector2(0.5, 0.5) }, sh: { value: [0, 1, 2].map(() => new THREE.Vector4()) }, res: { value: new THREE.Vector2(1, 1) }, per: { value: 0 }, barra: { value: 0 }, len: { value: 0 }, raro: { value: 0 }, tD: { value: null }, tB: { value: null }, cP: { value: new THREE.Vector3() }, cF: { value: new THREE.Vector3() }, cR: { value: new THREE.Vector3() }, cU: { value: new THREE.Vector3() }, lC: { value: new THREE.Vector3(0, 0, 130) }, dof: { value: new THREE.Vector3(10, 0, 0) }, tn: { value: new THREE.Vector3(1, 1, 1) }, gr: { value: new THREE.Vector2(1, 0) } });
     this.copia = pass('varying vec2 v; uniform sampler2D t; uniform vec2 px; void main(){ vec3 c = vec3(0.); for(int i=0;i<4;i++){ vec2 o = (vec2(i&1,i>>1)-.5)*2.; c += min(texture2D(t, v+o*px).rgb, vec3(9.)); } gl_FragColor = vec4(c*.25,1.); }', { t: { value: null }, px: { value: new THREE.Vector2() } }); this.dq = [0, 1].map(() => new THREE.WebGLRenderTarget(4, 4, hf));
     this.ray = new THREE.Raycaster(); this.v2 = new THREE.Vector2(); this.v3 = new THREE.Vector3();
-    this.resize();
+    this.resize(); this.mide();
   }
   /** Cambia sombras y suavizado en caliente. */
-  setQuality(q) {
-    this.q = q; this.relief.value = q === 'low' ? 0 : 1; const s = this.shadowRes = q === 'high' ? 4096 : q === 'mid' ? 2048 : 1024, sh = this.sun.shadow; sh.mapSize.set(s, s); sh.map?.dispose(); sh.map = null; sh.camera.right = 0;
-    this.rt.samples = q === 'low' ? 0 : 4; this.rt.dispose(); this.scale = 1; this.resize();
+  setQuality(q, escala = 1) {
+    if (q !== this.q || !this.shadowRes) { this.q = q; this.relief.value = q === 'low' ? 0 : 1; const s = this.shadowRes = q === 'high' ? 4096 : q === 'mid' ? 2048 : 1024, sh = this.sun.shadow; sh.mapSize.set(s, s); sh.map?.dispose(); sh.map = null; sh.camera.right = 0; this.rt.samples = q === 'low' ? 0 : q === 'mid' ? 2 : 4; this.rt.dispose(); }
+    this.scale = escala; this.resize();
+  }
+  /** Calidad, resolución interna y sombras alternas, de una vez. */
+  nivel(q, escala, alterna) { this.alterna = alterna; if (q !== this.q || escala !== this.scale) this.setQuality(q, escala); }
+  /** Prepara los sombreadores de todo lo que hay en la escena, aunque aún no se vea: si no, la primera explosión o el primer tanque paran la partida mientras se compilan. */
+  calienta() { const r = this.r, a = r.getRenderTarget(); r.setRenderTarget(this.rt); try { if (r.extensions.has('KHR_parallel_shader_compile')) r.compileAsync(this.scene, this.oc).catch(() => {}); else r.compile(this.scene, this.oc); } catch { /* se compilarán al aparecer */ } r.setRenderTarget(a); }
+  /** Milisegundos de tarjeta gráfica por fotograma, si el navegador deja medirlos. */
+  crono(fin) {
+    const gl = this.r.getContext(), X = this.cX === undefined ? (this.cX = gl.getExtension('EXT_disjoint_timer_query_webgl2')) : this.cX; if (!X) return; if (fin) { if (this.cV) { gl.endQuery(X.TIME_ELAPSED_EXT); this.cV = false; this.cQ = this.cN; } return; }
+    if (this.cQ) { if (gl.getQueryParameter(this.cQ, gl.QUERY_RESULT_AVAILABLE)) { if (!gl.getParameter(X.GPU_DISJOINT_EXT)) { const v = gl.getQueryParameter(this.cQ, gl.QUERY_RESULT) / 1e9; if (v > 0 && v < 0.5) this.gpu = this.gpu ? this.gpu * 0.8 + v * 0.2 : v; } this.cQ = null; } return; } if ((this.cT = (this.cT || 0) + 1) % 8) return; this.cN ||= gl.createQuery(); gl.beginQuery(X.TIME_ELAPSED_EXT, this.cN); this.cV = true;
   }
   /** Escena limpia para cada partida; libera lo que la anterior tenía en la GPU. */
   newScene() {
@@ -104,6 +113,20 @@ export class Stage {
   /** Radio del suelo visible, con margen para la sombra de lo que queda fuera. */
   get reach() { return this.per ? this.per.R * 0.74 + 14 : Math.hypot(this.zoom * this.aspect, this.zoom / Math.sin(PITCH)) + 24; }
   /**
+   * ¿Se ve algo de radio m y altura h en (x, z)? Cuenta lo que asoma por abajo por ser alto y la sombra que entra desde fuera. En la isométrica es el rectángulo justo de la pantalla:
+   * menos de la mitad de sitio que el círculo de `reach`, y lo que no cabe ni se anima ni se manda a la tarjeta gráfica.
+   */
+  cabe(x, z, m = 3, h = 3) {
+    const V = this.vis, dx = x - V.x, dz = z - V.z; m += V.m;
+    if (V.per) { if (dx * dx + dz * dz > (V.R + m) ** 2) return false; if (!V.cono) return true; const a = x - V.cx, b = z - V.cz, f = a * V.dx + b * V.dz, k = m + h * 1.7; return f > -k && Math.abs(a * V.dz - b * V.dx) < (Math.max(0, f) + k) * V.cono + k; }
+    const u = (dx - dz) * Math.SQRT1_2, v = (dx + dz) * Math.SQRT1_2; return u > -V.a - m - 1.23 * h && u < V.a + m && v > -V.b - m - 0.43 * h && v < V.b + m + 1.12 * h;
+  }
+  /** Encuadre que usa `cabe`. Si la cámara va de camino a otro sitio se amplía, para que nada aparezca de golpe por el borde. */
+  mide() {
+    const V = this.vis ||= {}, T = this.target, p = this.per; this.alcance = this.reach; V.x = T.x; V.z = T.z; V.per = !!p; V.m = 1.5 + Math.min(60, Math.hypot(this.goal.x - T.x, this.goal.z - T.z) * 0.4) + Math.max(0, this.zoomGoal - this.zoom) * 0.4; if (!p) { V.a = this.zoom * this.aspect; V.b = this.zoom / Math.sin(PITCH); return; }
+    V.R = this.reach; const e = this.pc.matrixWorld.elements, h = Math.hypot(e[8], e[10]), s = Math.abs(e[9]), tv = Math.tan(this.pc.fov * Math.PI / 360), q = h - tv * s; V.cono = 0; if (q > 0.25) { V.cx = this.pc.position.x; V.cz = this.pc.position.z; V.dx = -e[8] / h; V.dz = -e[10] / h; V.cono = Math.hypot(tv * this.aspect, tv * 0.4) / q * 1.12; }
+  }
+  /**
    * Cámara libre en perspectiva; null vuelve a la isométrica donde estaba. x, y, z: dónde está; tx, ty, tz: a dónde mira; fov: ángulo vertical; giro: inclinación del horizonte;
    * R: hasta dónde se dibuja; S: medio lado de la zona con sombras; foco y dof: distancia enfocada y cuánto se desenfoca lo demás; tono: película de TONOS; barra: franja negra; len: curvatura del objetivo.
    */
@@ -128,10 +151,11 @@ export class Stage {
   /** Límites de la cámara: la superficie o, si `bounds` lo dice, una galería subterránea. */
   clamp() { const B = this.bounds || this.cerco || [-1490, -1490, 1490, 1290], g = this.goal; g.x = Math.max(B[0], Math.min(B[2], g.x)); g.z = Math.max(B[1], Math.min(B[3], g.z)); }
   update(dt) {
-    if (this.per) return this.comun(dt, this.libre(dt)); this.oido = null; this.clamp();
+    if (this.per) { detalle(0, 0); this.comun(dt, this.libre(dt)); return this.mide(); } this.oido = null; this.clamp();
     this.zoomGoal = Math.max(this.minZoom, Math.min(this.maxZoom, this.zoomGoal));
     const k = 1 - Math.exp(-dt * 11); this.target.lerp(this.goal, k); this.zoom += (this.zoomGoal - this.zoom) * k;
     this.shake = Math.max(0, this.shake - dt * (0.6 + this.shake * 1.7));
+    { const m = 2 * this.zoom / Math.max(300, this.rt.height), q = this.q === 'high' ? 1 : this.q === 'mid' ? 0.8 : 0.55, k = this.fino ? 0 : m > 0.15 * q ? 2 : m > 0.068 * q ? 1 : 0; detalle(k, this.fino ? 0 : m > 0.10 * q ? 2 : m > 0.024 ? 1 : 0); }
     const s = Math.min(1.6, this.shake) ** 1.4 * 1.5, t = performance.now() / 1000;
     const c = this.cam, z = this.zoom, sx = s * Math.sin(t * 47) * 0.8, sy = s * Math.sin(t * 61 + 1);
     c.top = z; c.bottom = -z; c.left = -z * this.aspect; c.right = z * this.aspect;
@@ -141,7 +165,7 @@ export class Stage {
     const halfV = z / Math.sin(PITCH), R = Math.hypot(z * this.aspect, halfV) * 0.86 + 12, sc = this.sun.shadow.camera;
     const Rq = Math.ceil(R / 4) * 4, lejos = Math.max(240, Rq * 0.95); if (sc.right !== Rq) { sc.left = -Rq; sc.right = Rq; sc.top = Rq; sc.bottom = -Rq; sc.near = 1; sc.far = lejos * 2 + 40; sc.updateProjectionMatrix(); }
     const tx = 2 * Rq / this.shadowRes; const T = this.sun.target.position.set(Math.round(this.target.x / tx) * tx, 0, Math.round(this.target.z / tx) * tx);
-    this.sun.position.copy(T).addScaledVector(SUN, lejos); this.comun(dt, { t });
+    this.sun.position.copy(T).addScaledVector(SUN, lejos); this.comun(dt, { t }); this.mide();
   }
   /** Lo que comparten las dos cámaras: destellos, ondas de choque, niebla de guerra y nubes. */
   comun(dt, { k: tan, t }) {
@@ -174,7 +198,7 @@ export class Stage {
   }
   render() {
     const r = this.r, full = (m, rt) => { this.quad.material = m; r.setRenderTarget(rt); r.render(this.quad, this.pcam); };
-    r.info.reset(); r.setRenderTarget(this.rt); r.render(this.scene, this.cam);
+    this.crono(); r.info.reset(); r.setRenderTarget(this.rt); /* con el equipo justo, las sombras se rehacen un fotograma sí y otro no */ if (!this.alterna || this.per || (this.turnoS ^= 1) || !this.sun.shadow.map) r.shadowMap.needsUpdate = true; r.render(this.scene, this.cam);
     if (this.nite > 0.01) { if (this.per) { const l = this.lc, H = Math.min(150, this.per.R * 0.7); l.left = l.bottom = -H; l.right = l.top = H; l.position.set(this.target.x, 60, this.target.z); l.up.set(0, 0, -1); l.lookAt(this.target.x, 0, this.target.z); l.updateProjectionMatrix(); l.updateMatrixWorld(); this.final.uniforms.lC.value.set(this.target.x, this.target.z, H); this.lamps.render(r, l); } else this.lamps.render(r, this.cam); }
     const occ = this.q !== 'low', F = this.final.uniforms; F.aoK.value = occ ? 0.95 : 0;
     const [a, b, c, d] = this.b, B = this.blur.uniforms, sh = r.shadowMap.enabled; r.shadowMap.enabled = false;
@@ -183,7 +207,7 @@ export class Stage {
     B.t.value = a.texture; B.d.value.set(1 / a.width, 0); full(this.blur, b); B.t.value = b.texture; B.d.value.set(0, 1 / a.height); full(this.blur, a);
     B.t.value = a.texture; B.d.value.set(1 / c.width, 0); full(this.blur, d); B.t.value = d.texture; B.d.value.set(0, 1 / c.height); full(this.blur, c);
     const f = this.final.uniforms; if (this.per) f.tD.value = this.rt.depthTexture; if (f.dof.value.y > 0) { const [p, q] = this.dq, C = this.copia.uniforms; C.t.value = this.rt.texture; C.px.value.set(0.75 / this.rt.width, 0.75 / this.rt.height); full(this.copia, p); for (const s of [1, 1.9]) { B.t.value = p.texture; B.d.value.set(s / p.width, 0); full(this.blur, q); B.t.value = q.texture; B.d.value.set(0, s / p.height); full(this.blur, p); } f.tB.value = p.texture; }
-    f.t.value = this.rt.texture; f.lm.value = this.lamps.rt.texture; f.b1.value = a.texture; f.b2.value = c.texture; full(this.final, null); r.shadowMap.enabled = sh;
+    f.t.value = this.rt.texture; f.lm.value = this.lamps.rt.texture; f.b1.value = a.texture; f.b2.value = c.texture; full(this.final, null); r.shadowMap.enabled = sh; this.crono(true);
   }
   ground(px, py, out = new THREE.Vector3()) {
     this.v2.set(px / this.w * 2 - 1, 1 - py / this.h * 2); this.ray.setFromCamera(this.v2, this.cam);

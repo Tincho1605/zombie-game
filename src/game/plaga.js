@@ -27,7 +27,7 @@ export const Plaga = {
   },
   /** Traduce el recuerdo de las muertes en coste de paso: la corriente de la horda se desvía sola. */
   huele() {
-    const P = this.nav.pena, C = this.calor, k = this.nivel('ruta'), o = this.nivel('obstaculo'), V = this.nav, L = this.penas ||= []; for (const i of L) P[i] = 0; L.length = 0; const sube = (i, v) => { if (!v) return; if (!P[i]) L.push(i); P[i] = Math.min(250, Math.max(P[i], v)); };
+    const P = this.nav.pena, C = this.calor, k = this.nivel('ruta'), o = this.nivel('obstaculo'), V = this.nav, L = this.penas ||= []; V.ver = (V.ver | 0) + 1; for (const i of L) P[i] = 0; L.length = 0; const sube = (i, v) => { if (!v) return; if (!P[i]) L.push(i); P[i] = Math.min(250, Math.max(P[i], v)); };
     if (k) for (let a = 1; a < HN - 1; a++) for (let b = 1; b < HN - 1; b++) { const i = a * HN + b, v = C[i] * 0.5 + (C[i - 1] + C[i + 1] + C[i - HN] + C[i + HN]) * 0.125; if (v < 1.2) continue; const p = Math.min(26 + k * 26, v * (2 + k * 2.4)) | 0; for (let r = a * 4; r < a * 4 + 4; r++) for (let c = b * 4; c < b * 4 + 4; c++) if (r < N && c < N) sube(r * N + c, p); }
     if (o) for (const u of this.unidades) if (u.id === 'alambre' || (u.id === 'foso' && !u.tapa)) for (const i of u.C) sube(i, u.id === 'foso' ? 80 + o * 50 : 25 + o * 35);
     const m = this.nivel('muro'); if (m) for (const w of this.map.walls) if (w.alive && w.hp > w.maxHp * 0.6) { const i = V.i(w.x, w.z), c = Math.cos(w.ry), s = Math.sin(w.ry); for (let t = -2; t <= 2; t += 1) { const j = V.i(w.x + c * t, w.z - s * t); if (V.block[j] === 2) sube(j, 30 + m * 45); } if (V.block[i] === 2) sube(i, 30 + m * 45); }

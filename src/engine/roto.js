@@ -1,13 +1,13 @@
 // Edificios que se rompen de verdad: cada modelo se reparte en una rejilla de celdas de menos de un metro y cada edificio dañado guarda la suya.
 // Una textura 3D con las celdas que siguen en pie decide, píxel a píxel, qué se ve: el agujero queda donde cayó la bomba y no hay dos iguales.
-import * as THREE from 'three'; import { A } from './assets.js'; import { rotura } from './relief.js';
+import * as THREE from 'three'; import { A, entero } from './assets.js'; import { rotura } from './relief.js';
 const H = Math.PI / 2, lin = (h) => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
 
 /** Une varias geometrías del atlas con su altura. parts: [nombre, y]. */
 function juntar(parts) {
-  let nv = 0, ni = 0; for (const [n] of parts) { const g = A.geo[n]; nv += g.attributes.position.count; ni += g.index.count; }
+  let nv = 0, ni = 0; for (const [n] of parts) { const g = A.geo[n]; nv += g.attributes.position.count; ni += entero(g).count; }
   const P = new Float32Array(nv * 3), N = new Float32Array(nv * 3), U = new Float32Array(nv * 2), I = new Uint32Array(ni); let v = 0, k = 0;
-  for (const [n, y] of parts) { const g = A.geo[n], p = g.attributes.position, m = g.attributes.normal, u = g.attributes.uv, q = g.index; for (let i = 0; i < p.count; i++) { const j = v + i; P[j * 3] = p.getX(i); P[j * 3 + 1] = p.getY(i) + y; P[j * 3 + 2] = p.getZ(i); N[j * 3] = m.getX(i); N[j * 3 + 1] = m.getY(i); N[j * 3 + 2] = m.getZ(i); U[j * 2] = u.getX(i); U[j * 2 + 1] = u.getY(i); } for (let i = 0; i < q.count; i++) I[k++] = q.getX(i) + v; v += p.count; }
+  for (const [n, y] of parts) { const g = A.geo[n], p = g.attributes.position, m = g.attributes.normal, u = g.attributes.uv, q = entero(g); for (let i = 0; i < p.count; i++) { const j = v + i; P[j * 3] = p.getX(i); P[j * 3 + 1] = p.getY(i) + y; P[j * 3 + 2] = p.getZ(i); N[j * 3] = m.getX(i); N[j * 3 + 1] = m.getY(i); N[j * 3 + 2] = m.getZ(i); U[j * 2] = u.getX(i); U[j * 2 + 1] = u.getY(i); } for (let i = 0; i < q.count; i++) I[k++] = q.getX(i) + v; v += p.count; }
   return geo(P, N, I, U);
 }
 function geo(P, N, I, U, C) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); if (U) g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); if (C) g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.setIndex(new THREE.BufferAttribute(I, 1)); g.computeBoundingBox(); g.computeBoundingSphere(); return g; }
@@ -63,7 +63,7 @@ const rng = (s) => () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>
 export function molde(key, parts, W, D, niveles, techo, uso, dentro = [W - 1.15, D - 1.15]) {
   if (cache.has(key)) return cache.get(key);
   const piel = parts.length === 1 && !parts[0][1] ? A.geo[parts[0][0]] : juntar(parts), g0 = A.geo[parts[0][0]], bb = piel.boundingBox || (piel.computeBoundingBox(), piel.boundingBox), sx = bb.max.x - bb.min.x, sy = Math.max(1, bb.max.y), sz = bb.max.z - bb.min.z;
-  const c = Math.max(0.45, Math.min(1.1, Math.cbrt(W * D * Math.max(3, techo || sy) / 9000))), nx = Math.ceil(sx / c / 2) * 2 + 2, ny = Math.ceil(sy / c) + 1, nz = Math.ceil(sz / c) + 2, x0 = (bb.max.x + bb.min.x) / 2 - nx * c / 2, z0 = (bb.max.z + bb.min.z) / 2 - nz * c / 2, T = nx * ny * nz, top = new Float32Array(nx * nz).fill(-1), P = piel.attributes.position, I = piel.index, nt = I.count / 3, tb = new Float32Array(nt * 6);
+  const c = Math.max(0.45, Math.min(1.1, Math.cbrt(W * D * Math.max(3, techo || sy) / 9000))), nx = Math.ceil(sx / c / 2) * 2 + 2, ny = Math.ceil(sy / c) + 1, nz = Math.ceil(sz / c) + 2, x0 = (bb.max.x + bb.min.x) / 2 - nx * c / 2, z0 = (bb.max.z + bb.min.z) / 2 - nz * c / 2, T = nx * ny * nz, top = new Float32Array(nx * nz).fill(-1), P = piel.attributes.position, I = entero(piel), nt = I.count / 3, tb = new Float32Array(nt * 6);
   // silueta vista desde arriba: hasta dónde llega cada columna de celdas; de paso, la caja de cada triángulo para poder sacar trozos
   for (let t = 0; t < nt; t++) { const a = I.getX(t * 3), b = I.getX(t * 3 + 1), e = I.getX(t * 3 + 2), ax = P.getX(a), az = P.getZ(a), bx = P.getX(b), bz = P.getZ(b), ex = P.getX(e), ez = P.getZ(e), y = Math.max(P.getY(a), P.getY(b), P.getY(e)), o = t * 6; tb[o] = Math.min(ax, bx, ex); tb[o + 1] = Math.min(P.getY(a), P.getY(b), P.getY(e)); tb[o + 2] = Math.min(az, bz, ez); tb[o + 3] = Math.max(ax, bx, ex); tb[o + 4] = y; tb[o + 5] = Math.max(az, bz, ez);
     const D2 = (bz - ez) * (ax - ex) + (ex - bx) * (az - ez); if (Math.abs(D2) < 1e-6) continue; for (let i = Math.max(0, Math.floor((tb[o] - x0) / c)); i <= Math.min(nx - 1, Math.floor((tb[o + 3] - x0) / c)); i++) for (let k = Math.max(0, Math.floor((tb[o + 2] - z0) / c)); k <= Math.min(nz - 1, Math.floor((tb[o + 5] - z0) / c)); k++) { const x = x0 + (i + 0.5) * c, z = z0 + (k + 0.5) * c, u = ((bz - ez) * (x - ex) + (ex - bx) * (z - ez)) / D2, v = ((ez - az) * (x - ex) + (ax - ex) * (z - ez)) / D2; if (u < -0.01 || v < -0.01 || u + v > 1.01) continue; const h = u * P.getY(a) + v * P.getY(b) + (1 - u - v) * P.getY(e), q = k * nx + i; if (h > top[q]) top[q] = h; } }
@@ -94,5 +94,5 @@ export function casco(M, mk, seed, ero = 0, idx = null) {
   add(gp, M.mat, false); if (M.dentro) add(M.dentro, null, true); g.userData = { U, tira() { for (const m of mats) m.dispose(); mk.t.dispose(); } }; return g;
 }
 /** Triángulos de la piel que tocan una caja (en coordenadas del modelo). */
-export function recorte(M, a, b) { const t = M.tb, I = M.piel.index, n = t.length / 6, out = []; for (let i = 0, o = 0; i < n; i++, o += 6) if (t[o] < b[0] && t[o + 3] > a[0] && t[o + 1] < b[1] && t[o + 4] > a[1] && t[o + 2] < b[2] && t[o + 5] > a[2]) out.push(I.getX(i * 3), I.getX(i * 3 + 1), I.getX(i * 3 + 2)); return new Uint32Array(out); }
+export function recorte(M, a, b) { const t = M.tb, I = entero(M.piel), n = t.length / 6, out = []; for (let i = 0, o = 0; i < n; i++, o += 6) if (t[o] < b[0] && t[o + 3] > a[0] && t[o + 1] < b[1] && t[o + 4] > a[1] && t[o + 2] < b[2] && t[o + 5] > a[2]) out.push(I.getX(i * 3), I.getX(i * 3 + 1), I.getX(i * 3 + 2)); return new Uint32Array(out); }
 export const olvida = () => cache.clear();

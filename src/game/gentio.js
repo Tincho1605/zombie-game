@@ -58,7 +58,7 @@ export const Gentio = {
   cargaGentio(L) { if (L?.length !== this.gentio.length) return; this.gentio.forEach((b, k) => { for (let i = b.i0; i < b.i0 + b.n && b.v > L[k]; i++) if (!this.vecE[i]) { this.vecE[i] = MUERTO; b.v--; } }); },
   dibujaGentio(C) {
     if (!this.gentio || isDeep(this.stage.target.z)) return; const st = this.stage, T = st.target, R = st.reach, t = this.t, E = this.vecE, F = this.vecF, nav = this.nav, salta = st.q === 'low' && st.reach > 190 ? 2 : 1, K = [C.z_man, C.z_woman];
-    for (const b of this.gentio) { if (!b.v || Math.abs(b.x - T.x) > R + b.r || Math.abs(b.z - T.z) > R + b.r) continue;
-      for (let i = b.i0; i < b.i0 + b.n; i += salta) { if (E[i]) continue; const q = this.vecinos[i], P = this.vecinoEn(q, t); if (Math.abs(P.x - T.x) > R + 3 || Math.abs(P.z - T.z) > R + 3 || nav.block[nav.i(P.x, P.z)]) continue; const L = this.vecAn[q.c][P.anda ? 'walk' : 'idle'], c = L[q.m * L.length | 0], u = P.anda && c.dist ? (P.d / (c.dist * q.s)) % 1 : ((t + q.f) / c.dur) % 1, f = u * c.n, j = f | 0; F.fa = c.start + j % c.n; F.fb = c.start + (j + 1) % c.n; F.mix = f - j; K[q.c].push(P.x, 0, P.z, P.a, F, q.s, q.r, q.g, q.b, 0, 0, q.e); } }
+    for (const b of this.gentio) { if (!b.v || Math.abs(b.x - T.x) > R + b.r || Math.abs(b.z - T.z) > R + b.r || !st.cabe(b.x, b.z, b.r + 3, 3)) continue;
+      for (let i = b.i0; i < b.i0 + b.n; i += salta) { if (E[i]) continue; const q = this.vecinos[i], P = this.vecinoEn(q, t); if (!st.cabe(P.x, P.z, 1.5, 3) || nav.block[nav.i(P.x, P.z)]) continue; const L = this.vecAn[q.c][P.anda ? 'walk' : 'idle'], c = L[q.m * L.length | 0], u = P.anda && c.dist ? (P.d / (c.dist * q.s)) % 1 : ((t + q.f) / c.dur) % 1, f = u * c.n, j = f | 0; F.fa = c.start + j % c.n; F.fb = c.start + (j + 1) % c.n; F.mix = f - j; K[q.c].push(P.x, 0, P.z, P.a, F, q.s, q.r, q.g, q.b, 0, 0, q.e); } }
   },
 };
