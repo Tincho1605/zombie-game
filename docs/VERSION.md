@@ -6,6 +6,39 @@ Versión de escritorio de Horda Cero, con cuatro modos y cooperativo.
 - **Linux**: `HordaCero-Linux.AppImage`. Dale permiso de ejecución y ábrelo.
 - **Mac**: `HordaCero-Mac.dmg`. Puede tardar un poco más en aparecer aquí. Como no está firmado, la primera vez el Mac lo bloquea: intenta abrirlo, ve a **Ajustes del Sistema > Privacidad y seguridad** y pulsa **Abrir igualmente**. En versiones antiguas de macOS basta con clic derecho y **Abrir**.
 
+## Novedades de la 3.8
+
+**Sonido nuevo de principio a fin.** Ambiente, voces, radio, pisadas e instrucciones. Solo se conservan los disparos y la música.
+
+**Ambiente**
+
+- Cada zona suena a lo que es, de día y de noche: desierto, nieve, selva, valle, ciudad y túneles. Son grabaciones reales al aire libre.
+- Entre medias se oyen detalles sueltos: un molino, lobos, una chapa que golpea, una sirena a lo lejos, un búho.
+- La lluvia, la ventisca, el fuego y la horda se oyen venir del lado en que están.
+
+**Voces**
+
+- Todas las voces son nuevas y hablan español de España: Mando, Salas, Dávila, Ibarra, Lobo, Oso, Búho, los pilotos, los conductores, los bandidos y los supervivientes.
+- El prólogo tiene un narrador nuevo.
+
+**Radio**
+
+- Suena como una radio de verdad: se pulsa, se habla y se suelta. Al piloto se le oye el rotor detrás, y al conductor, el motor.
+- La señal cuenta. Empeora lejos de la base, con tormenta y en los túneles. Si tomas la Antena de radio, mejora.
+- Si hay disparos junto a quien habla, entran por su micrófono. Un estallido cerca le tapa la voz, y si cae, su frase se queda a medias.
+- El recuadro dibuja la voz mientras suena y enciende las palabras a su ritmo. En el campo ves quién habla: se lleva la mano a la radio, mueve la boca y su sitio se marca en el mapa.
+
+**Todo va con la imagen**
+
+- Las pisadas suenan cuando el pie toca el suelo y cambian con el terreno, la lluvia y el peso de cada uno.
+- El zarpazo hace daño cuando la mano alcanza, no al empezar el gesto.
+- Las caídas, los picos, las recargas y el roce de la ropa suenan con su movimiento.
+- Primero se ve el rayo y después llega el trueno. Si oyes cuervos, míralos cruzar.
+
+**Instrucciones habladas**
+
+- El tutorial, la guía y los modos te dicen en voz alta lo que toca hacer. Se apagan en Ajustes, en **Instrucciones habladas**.
+
 ## Novedades de la 3.7.4
 
 - **El bruto camina de frente.** Avanzaba encogido y de perfil. Ahora la cadera, el pecho y la cabeza miran hacia donde va, al andar y al correr, y pega de cara a su rival.
