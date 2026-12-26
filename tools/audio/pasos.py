@@ -60,7 +60,7 @@ def grupo_radio():
     trozo('r_rafaga', 'bsb3/0313', .18, .46, -13, hp=150); trozo('r_rafaga2', 'bsb3/0313', .82, 1.32, -13, hp=150); trozo('r_rafaga3', 'bsb3/0312', 3.44, 4.2, -14, baja=.2, hp=150); trozo('r_sint', 'bsb3/2618', 5.2, 6.9, -19, .05, .3, hp=200, lp=5000); trozo('r_sint2', 'bsb3/2617', .3, 2.1, -19, .05, .3, hp=200, lp=5000); trozo('r_sint3', 'bsb3/2620', .6, 2.4, -19, .05, .3, hp=200, lp=5000)
 def grupo_fondos():
     """Lo que se cuela por el micrófono de quien habla: el puesto de mando, el laboratorio, el viento de la patrulla."""
-    import glob; V = [f[len(A.S):] for f in sorted(glob.glob(A.S + 'tropa/r_*.wav'))][:60]; az = np.random.default_rng(3); g = A.capa('bsb2/0115' if glob.glob(A.S + 'bsb2/0115*') else '565597', -40, 14, hp=60, lp=900)[0][:int(14.8 * SR)]; y = murmullo(V, 14.8, az) * .10 + murmullo(V, 14.8, az, 900) * .10; bucle('f_puesto', y + g, -24)
+    import glob; V = [f[len(A.S):] for f in sorted(glob.glob(A.S + 'tropa/r_*.wav'))][::8][:60]; az = np.random.default_rng(3); g = A.capa('bsb2/0115' if glob.glob(A.S + 'bsb2/0115*') else '565597', -40, 14, hp=60, lp=900)[0][:int(14.8 * SR)]; y = murmullo(V, 14.8, az) * .10 + murmullo(V, 14.8, az, 900) * .10; bucle('f_puesto', y + g, -24)
     bucle('f_viento', A.capa('400992', -24, 10, hp=120, calma=.3)[0][:int(9.8 * SR)], -24)
 if __name__ == '__main__':
     for q in solo or [k[6:] for k in list(globals()) if k.startswith('grupo_')]: globals()['grupo_' + q]()
