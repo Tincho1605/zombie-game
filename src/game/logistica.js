@@ -41,7 +41,7 @@ export const Logistica = {
     s.rep = null; if (s.carga > 0.3) { let b = null, w = 0; for (const q of this.squads) { const f = falta(q); if (f <= 0 || this.fuente(q).m > 0) continue; const D = hyp(q.x - s.x, q.z - s.z), v = f * 100 - D * 0.12; if (this.menace?.(q.x, q.z, 14) > 9) continue; if (v > w) { w = v; b = q; } } if (b) { s.rep = b; b.pidio = true; this.irA(s, b.x, b.z); s.duty = `Reparte a ${b.d.name}`; return; } }
     if (s.carga < 0.95 && !F.m) { this.irA(s, HQ.x + 6, HQ.z + 17); s.duty = 'Vuelve a cargar'; } else s.duty = s.carga < 0.95 ? 'Cargando' : 'Lista para repartir';
   },
-  irA(s, x, z) { const e = s.path.at(-1); if (e && hyp(e.x - x, e.z - z) < 8) return; const p = this.nav.free(x, z, 12, true); this.move(s, p[0], p[1]); s.state = 'idle'; },
+  irA(s, x, z) { const e = s.path.at(-1); if (e && hyp(e.x - x, e.z - z) < 8) return; const p = this.nav.alLado(x, z, s); this.move(s, p[0], p[1]); s.state = 'idle'; },
   /** Una línea de suministro cada vez: si hay un nido o un campamento encima del camino, el sector no recibe nada. */
   linea() {
     const L = this.sectors.filter((s) => s.own); if (!L.length) return; const q = L[this.linK++ % L.length], was = q.corte; if (!q.via || q.viaT < this.t) { q.via = this.nav.path(HQ.x + 6, HQ.z + 17, q.x, q.z, true).map((p) => [p.x, p.z]); q.viaT = this.t + 90; }
