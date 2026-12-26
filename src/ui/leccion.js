@@ -18,7 +18,7 @@ const VIDA = {
 const cerca = (T, o, r) => T.some((s) => hyp(s.x - o.x, s.z - o.z) < r), bocas = (g) => g.nets.filter((n) => !n.buried).flatMap((n) => n.ends).filter((e) => e.seen && !e.dead), tuyo = (g, id) => g.sectors.some((s) => s.id === id && s.own);
 export class Lecciones {
   constructor(app) {
-    this.app = app; this.cada = 0; const e = this.el = document.createElement('div'); e.id = 'leccion'; e.hidden = true; e.innerHTML = '<canvas width="640" height="360"></canvas><div><i></i><b></b></div><button data-a="ya" aria-label="Cerrar">' + svg('close') + '</button><button data-a="nunca">No enseñar más</button><u></u>'; document.querySelector('#hud').append(e); this.v = Object.assign(document.createElement('video'), { muted: true, loop: true, playsInline: true }); this.c = e.querySelector('canvas').getContext('2d');
+    this.app = app; this.cada = 0; const e = this.el = document.createElement('div'); e.id = 'leccion'; e.hidden = true; e.innerHTML = '<canvas width="640" height="360"></canvas><div><i></i><b></b></div><button data-a="cerrar" aria-label="Cerrar">' + svg('close') + '</button><button data-a="nunca">No enseñar más</button><u></u>'; document.querySelector('#hud').append(e); this.v = Object.assign(document.createElement('video'), { muted: true, loop: true, playsInline: true }); this.c = e.querySelector('canvas').getContext('2d');
     e.addEventListener('pointerenter', () => { this.quieta = true; }); e.addEventListener('pointerleave', () => { this.quieta = false; }); e.addEventListener('click', (q) => { const a = q.target.closest('button')?.dataset.a; if (a === 'nunca') { app.save.lecOff = true; app.store(); } if (a) this.fuera(); });
   }
   empieza(g) { this.g = g; this.t = 0; this.espera = 20; this.fuera(); }
