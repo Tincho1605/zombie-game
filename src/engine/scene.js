@@ -147,7 +147,7 @@ export class Stage {
     const S = v.S || 60, b = Math.min(S * 0.85, a * (h || 1)) / (h || 1), sc = this.sun.shadow.camera; if (sc.right !== S) { sc.left = -S; sc.right = S; sc.top = S; sc.bottom = -S; sc.near = 1; sc.far = 520; sc.updateProjectionMatrix(); } const tx = 2 * S / this.shadowRes, T = this.sun.target.position.set(Math.round((c.position.x + hx * b) / tx) * tx, 0, Math.round((c.position.z + hz * b) / tx) * tx); this.sun.position.copy(T).addScaledVector(SUN, 240);
     this.scene.fog.density = OJO.oN.value = 1.75 / R * (1 + 2.2 * (this.air?.dust || 0)); if (this.cielo) { this.cielo.u.tm.value = t % 9000; } return { k, t };
   }
-  look(x, z, instant) { const B = z > 1354 ? this.deep?.(x, z) || this.bounds : z < 1310 ? null : this.bounds; if (!B !== !this.bounds) instant = true; this.bounds = B; this.goal.set(x, 0, z); if (instant) this.target.copy(this.goal); }
+  look(x, z, instant) { const B = z > 1354 ? this.deep?.(x, z) || this.bounds : z < 1310 ? null : this.bounds; if (!B !== !this.bounds) instant = true; this.bounds = B; this.goal.set(x, 0, z); if (instant) { this.target.copy(this.goal); if (!this.per) this.mide(); } }
   /** Límites de la cámara: la superficie o, si `bounds` lo dice, una galería subterránea. */
   clamp() { const B = this.bounds || this.cerco || [-1490, -1490, 1490, 1290], g = this.goal; g.x = Math.max(B[0], Math.min(B[2], g.x)); g.z = Math.max(B[1], Math.min(B[3], g.z)); }
   update(dt) {

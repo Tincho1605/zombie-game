@@ -90,7 +90,7 @@ export const Vida = {
   tarea(j, k, n, T, fin, o = {}) { if (j.haz) this.deja(j); j.haz = { k, n, T, t: 0, fin, ...o }; return true; },
   deja(j) { const H = j.haz; j.haz = null; H?.corta?.(); },
   sueno(j, dt) { const m = j.m, N0 = j.nec; m.an.play('sleep'); m.an.step(dt); this.pisaVivo(j); N0.sueno = Math.min(100, N0.sueno + dt * this.vida.prisa * 0.42); let cerca = false; this.near(m.x, m.z, 13, (q) => { if (q.hunt && !q.d.bandit && (q.tgt || q.dentro?.c === j.dentro?.c)) cerca = true; }); if (cerca || j.susto > 0) { this.despierta(j); return this.emit('aviso', j, 'Te despiertan unos golpes', 'bad'); } if (N0.sueno >= 100 || hyp(j.in.x, j.in.z) > 0.1) { this.despierta(j); if (N0.sueno >= 99) this.emit('descansado', j); } },
-  despierta(j) { j.duerme = 0; j.m.an.play('idle'); },
+  despierta(j) { j.duerme = 0; j.m.an.play('idle'); const c = j.cama, m = j.m, D = j.dentro; if (!c) return; j.cama = null; if (D ? c.dx === undefined : c.dx !== undefined) return; m.yaw = c.yaw; if (D) { D.x = c.dx; D.z = c.dz; this.enMundo(m, D); } else { m.x = c.x; m.y = c.y; m.z = c.z; } j.s.x = m.x; j.s.z = m.z; },
   // ---------- pelear ----------
   /** Enemigos al alcance que están en el mismo sitio: la calle, o la misma planta del mismo edificio. */
   mismoSitio(j, q) { const A = j.dentro, B = q.dentro; return A ? !!B && B.c === A.c && B.f === A.f : !B; },

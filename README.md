@@ -256,7 +256,8 @@ Lo que dejas de usar, lo olvida. Destruir un nido le borra parte de la memoria y
 - `tools/blender/monstruos.py`: las criaturas que no son personas. De momento, el bruto. Hay otras seis terminadas y guardadas en [`reserva/monstruos/`](reserva/monstruos/LEEME.md), que no entran en el juego.
 - `tools/movimiento/`: los movimientos de los personajes, con captura de [mocap.cs.cmu.edu](http://mocap.cs.cmu.edu/) (andares, golpes y lanzamientos) y de [100STYLE](https://ianxmason.github.io/100style/) (Ian Mason, Sebastian Starke y Taku Komura, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), [descarga](https://zenodo.org/record/8127870); recortada, en bucle y llevada al esqueleto del juego), y caídas simuladas. `python tools/movimiento/anima.py` los rehace en minuto y medio. Requiere `numpy scipy mujoco`.
 - `tools/fluidos/`: simulador de humo propio (`humo.py`) y recetas de las explosiones (`efectos.py`). Requiere `numpy scipy numba pillow`. `python efectos.py big sim` calcula, `python efectos.py big draw` dibuja y `python efectos.py pack` monta los atlas y `src/engine/fx_table.js`.
-- `tools/tutorial/`: graba las escenas del tutorial jugándolas de verdad. `node tools/tutorial/graba.cjs elige carpeta` deja `elige.mp4`; después se pasa a `assets/tuto/` con `ffmpeg`. Las escenas están en `escenas.cjs`.
+- `tools/tutorial/`: graba las escenas del tutorial jugándolas de verdad. `node tools/tutorial/graba.cjs elige carpeta` deja `elige.mp4`; después se pasa a `assets/tuto/` con `ffmpeg`. Las escenas están en `escenas.cjs` y `escenas2.cjs`.
+- `tools/lod.cjs`: prepara las versiones ligeras de los modelos y las guarda en `assets/lod.json`. Hay que repetirlo si cambia algún modelo.
 - `tools/fotos_rapida.cjs`: hace los dibujos de los botones y cartas de Partida rápida con los modelos del juego.
 - `tools/audio/synth.py`: sintetiza los efectos básicos. Requiere `numpy scipy lameenc`.
 - `tools/audio/importar.py`: recorta y trata las voces, efectos y música generados con ElevenLabs. Requiere `numpy scipy` y `ffmpeg`.
@@ -405,6 +406,18 @@ node tests/vida.cjs casa
 ```bash
 node tests/erosion.cjs
 ```
+
+```bash
+node tests/conduce.cjs
+```
+
+`conduce.cjs` lleva vehículos entre edificios, solos, en grupo y con el coche de Supervivencia: que no den vueltas, no se metan en las paredes y no se queden atascados.
+
+```bash
+node tests/ritmo.cjs
+```
+
+`ritmo.cjs` comprueba la fluidez: qué se dibuja, qué versión ligera se usa y cómo se ajusta la calidad automática.
 
 ```bash
 node tests/mueve.cjs

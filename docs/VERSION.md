@@ -6,6 +6,28 @@ Versión de escritorio de Horda Cero, con cuatro modos y cooperativo.
 - **Linux**: `HordaCero-Linux.AppImage`. Dale permiso de ejecución y ábrelo.
 - **Mac**: `HordaCero-Mac.dmg`. Puede tardar un poco más en aparecer aquí. Como no está firmado, la primera vez el Mac lo bloquea: intenta abrirlo, ve a **Ajustes del Sistema > Privacidad y seguridad** y pulsa **Abrir igualmente**. En versiones antiguas de macOS basta con clic derecho y **Abrir**.
 
+## Novedades de la 3.9
+
+**Los vehículos conducen de verdad**
+
+- Ya no dan vueltas alrededor de los edificios ni se meten en las paredes. Miran la ruta entera, toman las curvas con espacio y, si no caben, maniobran.
+- En una marcha larga por la ciudad daban cien vueltas de más. Ahora, siete.
+
+**El juego va mucho más fluido**
+
+- Solo se dibuja lo que cabe en pantalla, y lo lejano usa modelos más ligeros. En la ciudad son quince veces menos triángulos.
+- Los tirones al empezar una partida o al llegar una horda son entre 3 y 6 veces más cortos.
+- La **calidad automática** se ajusta sola a tu equipo. En Ajustes puedes fijarla y elegir entre 60 fotogramas por segundo o sin límite.
+
+**Tutoriales de todo**
+
+- **Cómo se juega** tiene ahora once temas y 47 escenas: tu base, defensa, tropa, el cielo, túneles, la plaga, seguir con vida, con amigos y película. Un vídeo corto, un gesto y como mucho cuatro palabras, también en voz alta.
+- **En plena partida**, la primera vez que puedes hacer algo nuevo sale una tarjeta pequeña que te lo enseña. No para el juego y no se repite. Se apaga en la propia tarjeta o en Ajustes, en **Vídeos que enseñan lo nuevo**.
+
+**También**
+
+- En Supervivencia, el personaje duerme encima de la cama o del sofá, no en el suelo atravesando la pared.
+
 ## Novedades de la 3.8
 
 **Sonido nuevo de principio a fin.** Ambiente, voces, radio, pisadas e instrucciones. Solo se conservan los disparos y la música.

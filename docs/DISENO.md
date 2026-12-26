@@ -176,6 +176,27 @@ El mando automático acudía entero a cada alarma y perdía los sectores; ahora 
 - Las estelas de misiles y cohetes son cintas continuas, no nubes sueltas.
 - La horda se mueve con un campo de flujo compartido; las escuadras, con A*.
 
+## Rendimiento
+
+El coste estaba en dibujar lo que no se ve y en hacer trabajo de golpe. Cuatro ideas:
+
+- **Dibujar solo lo que cabe.** La cámara isométrica ve un rectángulo del suelo; cada edificio, mata, coche, soldado e infectado se comprueba contra ese rectángulo, contando su altura y la sombra que entra desde fuera (`Stage.cabe`). El suelo también se pinta por zonas visibles.
+- **Mallas ligeras.** `tools/lod.cjs` prepara dos versiones simplificadas de cada modelo. Se elige según lo que ocupa en pantalla, y las sombras usan siempre una ligera.
+- **Repartir el trabajo.** Las texturas y los sombreadores se preparan durante la carga. Los mapas de camino no se rehacen si nada ha cambiado, y una orden a un sitio cerrado tiene un tope de búsqueda.
+- **Calidad automática.** `src/engine/ritmo.js` mide cada dos segundos y sube o baja un peldaño de siete. Si bajar no ayuda, lo deshace: el límite es el procesador, no la tarjeta. Tras una bajada espera cada vez más antes de volver a subir, para no estar cambiando.
+
+Medido contra la 3.8 en la misma escena:
+
+| | Antes | Ahora |
+| --- | --- | --- |
+| Triángulos por fotograma, base | 6,2 M | 1,0 M |
+| Triángulos por fotograma, ciudad | 13,5 M | 0,9 M |
+| Procesador por fotograma, horda | 10,4 ms | 6,8 ms |
+| Peor tirón al empezar | 382 ms | 81 ms |
+| Peor tirón con la horda | 725 ms | 117 ms |
+
+`tests/ritmo.cjs` comprueba el recorte, los peldaños y que la calidad no oscile.
+
 ## Movimiento
 
 Antes, andar era una suma de ondas: todos los infectados compartían el mismo vaivén y los pies patinaban. Ahora el movimiento sale de personas reales y de física.
@@ -259,7 +280,11 @@ Para quien quiere disparar sin aprender nada antes. Usa el mismo mundo, los mism
 
 ## Tutorial de imágenes
 
-Seis escenas de cinco segundos, grabadas del propio juego con ratón y clics de verdad: elegir, mover, capturar, pedir refuerzos, lanzar el misil y aguantar la horda. Debajo, el botón del ratón encendido y como mucho cuatro palabras. Supervivencia tiene cuatro: moverse, disparar, registrar y tapiar.
+Escenas de cinco segundos, grabadas del propio juego con ratón y teclas de verdad. Debajo, el gesto (el botón del ratón encendido o la tecla) y como mucho cuatro palabras, que también se dicen en voz alta. No hay párrafos.
+
+- **Al estrenar el juego** salen seis: elegir, mover, capturar, pedir refuerzos, lanzar el misil y aguantar la horda. Supervivencia, Película y Cooperativo tienen las suyas la primera vez que se entra.
+- **«Cómo se juega»**, en el menú, las reúne todas en once temas (`src/ui/tutorial.js`): una tarjeta con imagen por tema, y una marca verde en los ya vistos. Son 47 escenas.
+- **En plena partida**, la primera vez que se puede hacer algo, una tarjeta pequeña lo enseña en vídeo (`src/ui/leccion.js`). Cada lección tiene su condición: abrir la pestaña Fortificar, ver una boca de túnel, quedarse sin reservas, tener una herida abierta. Sale una cada vez, dura trece segundos, espera otros cuarenta hasta la siguiente, no para la partida y no se repite. Lo ya visto en el menú no vuelve a salir.
 
 Dentro de la partida, cada paso de la guía (`src/ui/guia.js`) es un dibujo, dos a cuatro palabras y una flecha sobre el sitio o el botón exacto. Se cumple jugando, no pulsando «siguiente».
 
@@ -293,7 +318,7 @@ Cada zona tiene un fondo de día y otro de noche, grabados al aire libre, que se
 
 ## Instrucciones habladas
 
-El tutorial, la guía y los modos dicen en voz alta la misma frase corta que enseñan. Solo suena la última que toca, nunca pisan un aviso importante de la radio y se apagan en Ajustes.
+El tutorial, la guía, los modos y las tarjetas de «lo nuevo» dicen en voz alta la misma frase corta que enseñan. Solo suena la última que toca, nunca pisan un aviso importante de la radio y se apagan en Ajustes.
 
 ## Vecinos infectados
 
@@ -302,6 +327,12 @@ La ciudad tiene más de diez mil vecinos, muchos más de los que se pueden simul
 ## Cuerpos que ocupan sitio
 
 Cada vehículo tiene un casco (medio ancho, cola y morro). Dos cascos que se tocan se separan; el que llega frena y se abre a su derecha. La tropa sale por el costado más cercano. Antes de esto, en una marcha con doce unidades el 18 % de los soldados estaba dentro de un vehículo y el 30 % de los vehículos, encajado con otro; ahora, en torno al 1 % y ninguno.
+
+## Conducción
+
+Un vehículo ve su ruta entera, no solo el siguiente punto (`src/game/conduce.js`). Frena antes de la curva, la toma con el radio que dan sus ruedas (con cadenas se gira en el sitio) y, si no cabe, da marcha atrás y maniobra. El casco completo se comprueba contra las paredes en cada paso. La ruta de los vehículos se busca con más margen que la de la tropa, y si el destino está pegado a un edificio, paran al lado.
+
+En una marcha larga por la ciudad, comparado con la 3.8: de 101 vueltas enteras de más a 7; del 16 % del tiempo rozando un edificio al 2 %; y dentro de una pared, del 8,9 % al 1,4 %. `tests/conduce.cjs` lo repite.
 
 ## Cuatro modos
 
