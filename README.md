@@ -265,6 +265,7 @@ Lo que dejas de usar, lo olvida. Destruir un nido le borra parte de la memoria y
 - `tools/voces/`: voces de la tropa (`tropa.py`, `reparto.json`) y acabado común de todas (`acaba.py`).
 - `tools/fluidos/fogonazo.py`: simula los fogonazos y monta `assets/fx_boca.webp` y `src/engine/boca_table.js`. Requiere `numpy scipy numba pillow`.
 - `tools/video/sonido.cjs`: pasa a WAV la pista de una escena grabada con el motor de sonido del juego.
+- `tools/video/escena.cjs`: graba una escena fotograma a fotograma con su sonido real, calculado al mismo paso, para que lo que se oye caiga siempre en la imagen que toca.
 - `assets/`: resultado de lo anterior, listo para el juego.
 - `src/engine/`: render, multitudes, efectos, suelo y sonido. `relief.js` añade relieve y brillo a los materiales; `synth.js` calcula al arrancar los rebotes y el eco de cada sitio; `ambiente.js` lleva el fondo de cada zona; `contacto.js` mide cuándo toca cada movimiento y `tacto.js` lo hace sonar; `canal.js` es la radio; `aves.js`, las bandadas; `disparo.js` dibuja fogonazos, balas, impactos y casquillos.
 - `src/game/`: mapa, navegación, datos y simulación. `frontier.js` contiene exploración, reservas, convoyes y bandidos; `industry.js`, mineros, laboratorio, supervivientes, clima y cohete; `biomes.js`, los biomas; `derribo.js`, los edificios por piezas; `rastro.js`, las huellas; `desembarco.js` y `obras.js`, la llegada y la base; `campo.js`, trincheras y obstáculos; `logistica.js`, munición, combustible y fuego cruzado; `plaga.js`, lo que aprende la horda; `savegame.js`, el guardado; `night.js`, el día y la noche, las luces y los puestos de la muralla; `misil.js`, el misil balístico; `arsenal.js`, helicópteros, misiles, cañones, minas y aviones de apoyo; `gentio.js`, los vecinos infectados de la ciudad; `cuerpos.js`, que nadie se meta dentro de nadie; `gore.js`, heridas, desmembramiento y madrigueras; `ciudad.js`, la ciudad y las autopistas; `tactics.js`, el comportamiento de cada soldado; `mando.js`, el modo automático; `guerrilla.js` y `tunel.js`, los bandidos y el subsuelo; `historia.js`, el motor de misiones, y `misiones.js`, las campañas y el guion del prólogo.
@@ -308,6 +309,16 @@ node tests/convoy.cjs b
 ```bash
 node tests/voces.cjs
 ```
+
+```bash
+node tests/radio.cjs
+```
+
+```bash
+node tests/sentidos.cjs
+```
+
+`voces.cjs` comprueba que está grabado todo lo que se dice y suena; `radio.cjs`, las conversaciones, la señal y los cortes; `sentidos.cjs`, que cada sonido cae con su imagen (pisadas, golpes, bocas, rayos) y las instrucciones habladas.
 
 ```bash
 node tests/armas.cjs
