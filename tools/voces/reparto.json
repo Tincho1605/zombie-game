@@ -183,7 +183,7 @@
 ["v_b_sel3", "b", "¿A quién hay que matar?", "natural, calm, deep, dry humour"],
 ["v_b_gar0", "b", "¡Todos dentro!", "shouting in combat, loud"],
 ["v_b_gar1", "b", "Desde aquí los vemos venir.", "natural, calm, deep, dry humour"],
-["v_b_attack0", "b", "¡Quemad ese nido!", "shouting in combat, loud"],
+["v_b_attack0", "b", "¡Abajo ese nido!", "shouting in combat, loud"],
 ["v_b_fire0", "b", "¡Fuego!", "shouting in combat, loud"],
 ["v_b_fire1", "b", "¡Tapaos los oídos!", "shouting in combat, loud"],
 ["v_b_swarm0", "b", "¡Están por todas partes!", "shouting in combat, loud"],

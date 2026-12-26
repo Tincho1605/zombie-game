@@ -57,7 +57,7 @@ export const AVISOS = {
     go: ['Andando.', 'Hecho.', '¡Moved el culo!', 'Vamos para allá.'],
     sel: ['Dime.', 'Sigo en pie.', 'Tú mandas.', '¿A quién hay que matar?'],
     gar: ['¡Todos dentro!', 'Desde aquí los vemos venir.'],
-    attack: ['¡Quemad ese nido!'],
+    attack: ['¡Abajo ese nido!'],
     fire: ['¡Fuego!', '¡Tapaos los oídos!'],
     swarm: ['¡Están por todas partes!', '¡No aguantamos!', '¡Que no pasen!'],
     down: ['¡Hemos perdido a un equipo!', 'Descansad, muchachos.'],
