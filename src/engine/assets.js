@@ -83,7 +83,7 @@ async function loadChar(name, base) {
   const clips = {}; for (const c of m.clips) clips[c.name] = c;
   // versiones: el juego pide «walk» y hay «walk», «walk~2», «walk~3»…
   const alt = {}; for (const c of m.clips) (alt[c.name.split('~')[0]] ||= []).push(c.name);
-  return contactos({ ...de, V, F, idx, pos, nor, col, skin, bones, clips, alt, J: m.J, soft: m.soft, height: m.height, mat, zombie: name[0] === 'z', bicho: m.bicho, bando: name[0] });
+  return contactos({ ...de, V, F, idx, pos, nor, col, skin, bones, clips, alt, J: m.J, palmas: m.palmas, soft: m.soft, height: m.height, mat, zombie: name[0] === 'z', bicho: m.bicho, bando: name[0] });
 }
 
 const SUELO = new Set(['g_sand', 'g_macro', 'g_snow', 'g_jungle', 'g_valley']); let ligeros = null, nv = 0, ns = 0, nc = 0;

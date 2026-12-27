@@ -117,7 +117,7 @@ export class Stage {
     this.scene = new THREE.Scene(); this.scene.background = new THREE.Color(0xb98c57); this.scene.fog = new THREE.FogExp2(0xffffff, 0); if (this.macro) { this.cielo = new Boveda(this.macro, SUN); this.scene.add(this.cielo.m); this.cielo.m.visible = !!this.per; } else this.cielo = null;
     const sun = this.sun = new THREE.DirectionalLight(0xffe9cf, 4.0);
     sun.castShadow = true; const s = quality === 'high' ? 4096 : quality === 'mid' ? 2048 : 1024; sun.shadow.mapSize.set(s, s);
-    sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05; sun.shadow.radius = 2; this.shadowRes = s;
+    sun.shadow.radius = 2; this.shadowRes = s;
     this.scene.add(sun, sun.target);
     this.hemi = new THREE.HemisphereLight(0xb4c0e0, 0xb39a80, 2.15); this.scene.add(this.hemi);
     // luces de fogonazo reutilizables
@@ -165,9 +165,14 @@ export class Stage {
     F.cP.value.copy(c.position); F.cF.value.copy(OJO.oD.value).negate(); F.cR.value.copy(OJO.oR.value).multiplyScalar(k * this.aspect); F.cU.value.copy(OJO.oU.value).multiplyScalar(k); this.ao.uniforms.hv.value.set(k * this.aspect, k);
     // centro de lo que se ve: delante de la cámara, más cerca cuanto más hacia abajo mira
     const hx = -e[8], hz = -e[10], h = Math.hypot(hx, hz), R = v.R, a = Math.min(R * 0.55, h < 0.94 ? Math.max(0, c.position.y) * h / Math.max(0.08, Math.sqrt(1 - h * h)) * 1.15 + R * 0.55 * h * h : 1e9) / (h || 1); this.target.set(c.position.x + hx * a, 0, c.position.z + hz * a); this.goal.copy(this.target); this.zoom = this.zoomGoal = Math.max(9, Math.min(34, v.y * 0.7 + 6)); this.oido = c.position;
-    const S = v.S || 60, b = Math.min(S * 0.85, a * (h || 1)) / (h || 1), sc = this.sun.shadow.camera; if (sc.right !== S) { sc.left = -S; sc.right = S; sc.top = S; sc.bottom = -S; sc.near = 1; sc.far = 520; sc.updateProjectionMatrix(); } const tx = 2 * S / this.shadowRes, T = this.sun.target.position.set(Math.round((c.position.x + hx * b) / tx) * tx, 0, Math.round((c.position.z + hz * b) / tx) * tx); this.sun.position.copy(T).addScaledVector(SUN, 240);
+    const S = v.S || 60, b = Math.min(S * 0.85, a * (h || 1)) / (h || 1), sc = this.sun.shadow.camera; if (sc.right !== S) { sc.left = -S; sc.right = S; sc.top = S; sc.bottom = -S; sc.near = 1; sc.far = 520; sc.updateProjectionMatrix(); } const tx = 2 * S / this.shadowRes, T = this.sun.target.position.set(Math.round((c.position.x + hx * b) / tx) * tx, 0, Math.round((c.position.z + hz * b) / tx) * tx); this.sun.position.copy(T).addScaledVector(SUN, 240); this.pega(tx, sc.far);
     this.scene.fog.density = OJO.oN.value = 1.75 / R * (1 + 2.2 * (this.air?.dust || 0)); if (this.cielo) { this.cielo.u.tm.value = t % 9000; } return { k, t };
   }
+  /**
+   * Cuánto se separa la sombra de lo que la proyecta: 3,4 puntos del mapa de sombras, lo justo para que el suelo no salga a rayas. En metros, y no en una parte fija del alcance:
+   * con eso la sombra caía 31 cm más allá de los pies y de cerca todo el mundo parecía flotar.
+   */
+  pega(tx, far) { const s = this.sun.shadow; s.bias = -1.3 * tx / far; s.normalBias = 2.1 * tx / 0.61; }
   look(x, z, instant) { const B = z > 1354 ? this.deep?.(x, z) || this.bounds : z < 1310 ? null : this.bounds; if (!B !== !this.bounds) instant = true; this.bounds = B; this.goal.set(x, 0, z); if (instant) { this.target.copy(this.goal); if (!this.per) this.mide(); } }
   /** Límites de la cámara: la superficie o, si `bounds` lo dice, una galería subterránea. */
   clamp() { const B = this.bounds || this.cerco || [-1490, -1490, 1490, 1290], g = this.goal; g.x = Math.max(B[0], Math.min(B[2], g.x)); g.z = Math.max(B[1], Math.min(B[3], g.z)); }
@@ -185,7 +190,7 @@ export class Stage {
     // sombra ajustada al encuadre, con anclaje a texel para que no vibre
     const halfV = z / Math.sin(PITCH), R = Math.hypot(z * this.aspect, halfV) * 0.86 + 12, sc = this.sun.shadow.camera;
     const Rq = Math.ceil(R / 4) * 4, lejos = Math.max(240, Rq * 0.95); if (sc.right !== Rq) { sc.left = -Rq; sc.right = Rq; sc.top = Rq; sc.bottom = -Rq; sc.near = 1; sc.far = lejos * 2 + 40; sc.updateProjectionMatrix(); }
-    const tx = 2 * Rq / this.shadowRes; const T = this.sun.target.position.set(Math.round(this.target.x / tx) * tx, 0, Math.round(this.target.z / tx) * tx); this.sun.shadow.normalBias = Math.max(0.05, (3.4 * tx - 0.0006 * sc.far) / 0.61); // desde muy arriba cada punto de la sombra mide medio metro: sin esto el suelo sale a rayas
+    const tx = 2 * Rq / this.shadowRes; const T = this.sun.target.position.set(Math.round(this.target.x / tx) * tx, 0, Math.round(this.target.z / tx) * tx); this.pega(tx, sc.far);
     this.sun.position.copy(T).addScaledVector(SUN, lejos); this.comun(dt, { t }); this.mide();
   }
   /** Lo que comparten las dos cámaras: destellos, ondas de choque, niebla de guerra y nubes. */

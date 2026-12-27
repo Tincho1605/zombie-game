@@ -27,7 +27,8 @@ def movimientos(nombre):
     return L.h, J, R, X
 
 def malla_cerca(nombre):
-    L = Lector(f'ropa/{nombre}.bin'); h, V = L.h, L.h['verts']; p = L.de(np.int16, V*3).reshape(-1, 3)/8192; uv = L.de(np.uint16, V*2).reshape(-1, 2)/65535; F = L.de(np.uint16, h['tris']*3).reshape(-1, 3); n = L.de(np.int8, V*3).reshape(-1, 3)/127; b = L.de(np.uint8, V*2).reshape(-1, 2); w = L.de(np.uint8, V)/255
+    L = Lector(f'ropa/{nombre}.bin'); h, V = L.h, L.h['verts']; p = L.de(np.int16, V*3).reshape(-1, 3)/8192; uv = L.de(np.uint16, V*2).reshape(-1, 2)/65535; F = L.de(np.uint16, h['tris']*3).reshape(-1, 3); n = L.de(np.int8, V*3).reshape(-1, 3)/127; # cuatro huesos por punto: el último peso es lo que falta hasta uno (en su hueco viaja lo suelta que va la tela, que aquí no hace falta)
+    b = L.de(np.uint8, V*4).reshape(-1, 4); w = L.de(np.uint8, V*4).reshape(-1, 4)/255; w[:, 3] = np.maximum(0, 1-w[:, :3].sum(1))
     return h, dict(p=p, uv=uv, F=F, n=n, b=b, w=w)
 
 class Caras:
@@ -60,7 +61,9 @@ def esqueleto(J):
 def cuerpo(nombre, partes, o):
     """Une ropa, cara y pelo en una malla con un material por parte, pesada a los huesos."""
     P, N, U, B, W, F, M = [], [], [], [], [], [], []; v = 0
-    for i, (mat, q) in enumerate(partes): P.append(q['p']); N.append(q['n']); U.append(q['uv']); B.append(q['b']); W.append(q['w']); F.append(q['F'].astype(int)+v); M += [i]*len(q['F']); v += len(q['p'])
+    for i, (mat, q) in enumerate(partes):
+        b, w = (q['b'], q['w']) if q['w'].ndim == 2 else (np.hstack([q['b'], 0*q['b']]), np.stack([q['w'], 1-q['w'], 0*q['w'], 0*q['w']], 1))
+        P.append(q['p']); N.append(q['n']); U.append(q['uv']); B.append(b); W.append(w); F.append(q['F'].astype(int)+v); M += [i]*len(q['F']); v += len(q['p'])
     P, N, U, B, W, F = a_bl(np.concatenate(P))*CM, a_bl(np.concatenate(N)), np.concatenate(U), np.concatenate(B).astype(int), np.concatenate(W), np.concatenate(F); M = np.array(M)
     bien = (F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2]); F, M = F[bien], M[bien]
     me = bpy.data.meshes.new(nombre); me.vertices.add(len(P)); me.vertices.foreach_set('co', P.ravel()); me.loops.add(F.size); me.loops.foreach_set('vertex_index', F.ravel()); me.polygons.add(len(F)); me.polygons.foreach_set('loop_start', np.arange(0, F.size, 3)); me.polygons.foreach_set('material_index', M)
@@ -68,9 +71,8 @@ def cuerpo(nombre, partes, o):
     n = N/(np.linalg.norm(N, axis=1, keepdims=True)+1e-9); me.normals_split_custom_set(n[F.ravel()]); me.validate(clean_customdata=False); m = bpy.data.objects.new(nombre, me); bpy.context.collection.objects.link(m); m.parent = o
     for i, h in enumerate(HUESO):
         g = m.vertex_groups.new(name=h)
-        for col, peso in ((0, W), (1, 1-W)):
-            L = np.where((B[:, col] == i) & (peso > .004))[0]
-            for j in L: g.add([int(j)], float(peso[j]), 'ADD')
+        for col in range(4):
+            for j in np.where((B[:, col] == i) & (W[:, col] > .004))[0]: g.add([int(j)], float(W[j, col]), 'ADD')
     m.modifiers.new('esqueleto', 'ARMATURE').object = o; return m
 
 def anima(o, clip, J, R, X):

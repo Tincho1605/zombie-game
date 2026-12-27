@@ -1,6 +1,6 @@
 // Multitudes: cada tipo de personaje se dibuja en una llamada; el esqueleto se lee de una textura en la GPU.
 import { rnd } from '../game/azar.js'; import * as THREE from 'three';
-import { A } from './assets.js'; import { Cuerpo } from './mueve.js'; import { relief } from './relief.js'; import { CARAS, Rostros, matices, persona, pideCaras } from './caras.js'; import { Cuerpos, ROPA, pideRopa } from './cuerpos.js';
+import { A } from './assets.js'; import { Cuerpo } from './mueve.js'; import { relief } from './relief.js'; import { CARAS, Rostros, matices, persona, pideCaras } from './caras.js'; import { Cuerpos, ROPA, pideRopa } from './cuerpos.js'; import { VIVO, PIEL, vive } from './esqueleto.js';
 
 export const BONE = { root: 0, spine: 1, chest: 2, head: 3, uaL: 4, faL: 5, uaR: 6, faR: 7, thL: 8, shL: 9, ftL: 10, thR: 11, shR: 12, ftR: 13, gun: 14, jaw: 15 };
 const bits = (...b) => b.reduce((a, k) => a | 1 << BONE[k], 0);
@@ -16,14 +16,14 @@ export const CUTS = {
    iDy: giro del tronco respecto a las piernas, inclinación lateral y frontal, altura de la cintura; iPv: cintura (x, z) y golpe (x, z)
    iMi: cabeza respecto al cuerpo (giro, alza, ladeo) y culatazo del arma
    iEx: x máscara de huesos cortados; y 0 cuerpo, >0 trozo suelto (hueso raíz + 1); z giro del trozo; w semilla propia de cada individuo */
-const VS_HEAD = `attribute vec4 iPos,iAnim,iTint,iEx,iBl,iDy,iPv,iMi; attribute vec4 vcol; attribute vec3 aSkin; uniform sampler2D tB; uniform vec3 uJ[16];
+const VS_HEAD = `attribute vec4 iPos,iAnim,iTint,iEx,iBl,iDy,iPv,iMi; attribute vec4 vcol; attribute vec3 aSkin; uniform sampler2D tB; uniform highp sampler2D tV; uniform vec3 uJ[16];
   varying vec4 vC; varying float vFl,vGo,vSd,vPi; varying vec3 vR;
   vec3 rotY(vec3 p, float a){ float c=cos(a),s=sin(a); return vec3(p.x*c+p.z*s,p.y,-p.x*s+p.z*c); }
   vec3 rotA(vec3 p, vec3 k, float a){ float c=cos(a),s=sin(a); return p*c+cross(k,p)*s+k*dot(k,p)*(1.-c); }
   int par(int b){ return b==0?-1:b==1?0:b==2?1:b==3?2:b==4?2:b==5?4:b==6?2:b==7?6:b==8?0:b==9?8:b==10?9:b==11?0:b==12?11:b==13?12:b==14?2:3; }
   vec4 K0,K1,K2;
   void suma(int c, float f, float a){ if(a>.002){ int r=int(f); K0+=texelFetch(tB,ivec2(c,r),0)*a; K1+=texelFetch(tB,ivec2(c+1,r),0)*a; K2+=texelFetch(tB,ivec2(c+2,r),0)*a; } }
-  void bone(int b, float w){ int c=b*3; float u=w*(1.-iBl.w), v=w*iBl.w; suma(c,iAnim.x,u*(1.-iAnim.z)); suma(c,iAnim.y,u*iAnim.z); if(v>.002){ suma(c,iBl.x,v*(1.-iBl.z)); suma(c,iBl.y,v*iBl.z); } }
+  void bone(int b, float w){ int c=b*3; if(iAnim.x<0.){ int r=int(-iAnim.x)-1; K0+=texelFetch(tV,ivec2(c,r),0)*w; K1+=texelFetch(tV,ivec2(c+1,r),0)*w; K2+=texelFetch(tV,ivec2(c+2,r),0)*w; return; } float u=w*(1.-iBl.w), v=w*iBl.w; suma(c,iAnim.x,u*(1.-iAnim.z)); suma(c,iAnim.y,u*iAnim.z); if(v>.002){ suma(c,iBl.x,v*(1.-iBl.z)); suma(c,iBl.y,v*iBl.z); } }
   float alto(int b){ return b==1?.5:(b==0||(b>7&&b<14))?0.:1.; }
   float kT,kC;
   float deC(int b){ return b==3||b==15?1.:0.; }
@@ -38,7 +38,7 @@ const VS_HEAD = `attribute vec4 iPos,iAnim,iTint,iEx,iBl,iDy,iPv,iMi; attribute 
   vec3 pose(){ int a=int(aSkin.x); vGo=0.; kT=mix(alto(int(aSkin.y)),alto(a),aSkin.z); vec3 p, o=vec3(0.); bool gib=iEx.y>.5; int top=int(iEx.y)-1;
     if(gib) o=joint(top);
     if(iEx.x>.5 && cut(a)!=gib){ int b=a; vGo=iEx.x<65535.?1.:0.; if(gib) p=o; else { for(int i=0;i<5;i++){ int q=par(b); if(q<0||!cut(q)) break; b=q; } p=joint(b==0?1:b); kT=alto(b); } K0=vec4(1.,0.,0.,0.);K1=vec4(0.,1.,0.,0.);K2=vec4(0.,0.,1.,0.); }
-    else { K0=K1=K2=vec4(0.); bone(a,aSkin.z); if(aSkin.z<.997) bone(int(aSkin.y),1.-aSkin.z); vec4 v=vec4(position,1.); p=vec3(dot(K0,v),dot(K1,v),dot(K2,v));
+    else { K0=K1=K2=vec4(0.); ${PIEL}
       // melena: el mechón nace en la nuca y desde ahí cuelga
       if(aSkin.y>20.){ v.y=uJ[3].y+.03; vec3 r=vec3(dot(K0,v),dot(K1,v),dot(K2,v)), d=p-r; float l=length(d); if(l>.002&&!gib) p=r+normalize(mix(d/l,vec3(0.,-1.,0.),.82*smoothstep(0.,.08,l)))*l; } }
     kC=0.; if(!gib&&vGo<=0.&&(iMi.w>.004||dot(iMi.xyz,iMi.xyz)>1e-5)){ vec4 a0=K0,a1=K1,a2=K2; p=vivo(p,a); K0=a0;K1=a1;K2=a2; }
@@ -84,7 +84,7 @@ export class CrowdType {
     const at = (k) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); return a; };
     this.p = at('iPos'); this.a = at('iAnim'); this.t = at('iTint'); this.e = at('iEx'); this.b = at('iBl'); this.d = at('iDy'); this.v = at('iPv'); this.m4 = at('iMi'); this.ca = at('iCa'); this.tipo = tipo; this.escena = scene; this.mat = (this.c.bicho ? null : matices(tipo)); this.alto = c.J[3][1] / 1.53 * 0.235; this.pocos = !!pocos; g.instanceCount = 0; const uJ = { value: c.J.map((j) => new THREE.Vector3(...j)) };
     const patch = (s, depth) => {
-      s.uniforms.tB = { value: c.bones }; s.uniforms.uJ = uJ;
+      s.uniforms.tB = { value: c.bones }; s.uniforms.tV = VIVO.u; s.uniforms.uJ = uJ;
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 iCa;\n' + (depth ? VS_HEAD.replace('if(iEx.x>.5 &&', 'if(iEx.x>.5 && iEx.x<65535. &&').replace('vec4 v=vec4(position,1.)', 'vec4 v=vec4(iCa.w>.5&&iCa.w<2.5&&vcol.a>.045&&vcol.a<.1?position-normal*.009:position,1.)') : VS_HEAD)).replace('#include <begin_vertex>', `${depth ? 'vec3 pz = pose();' : ''} vC = vcol; vR = position; vSd = iEx.w; vFl = iTint.w; vC.rgb = pow(vC.rgb, vec3(2.2)); vC.rgb *= mix(vec3(1.), iTint.rgb, .25+.75*step(.2,vC.a)); vPi = 0.; if (vC.a>.02&&vC.a<.068) { vPi = 1.; vC.rgb = pow(vcol.rgb,vec3(2.2))*iCa.rgb; } vec3 transformed = rotY(pz, iPos.w)+iPos.xyz; ${depth ? 'if (iCa.w>1.5&&!(vcol.a>.045&&vcol.a<.1)) transformed = iPos.xyz;' : 'if (iCa.w>.5) { bool cab = vcol.a>.045&&vcol.a<.1; if (cab ? iCa.w<2.5 : iCa.w>1.5) transformed = iPos.xyz; }'}`);
       if (!depth) {
         s.vertexShader = s.vertexShader.replace('#include <beginnormal_vertex>', 'vec3 pz = pose(); vec3 objectNormal = rotY(poseN(), iPos.w);');
@@ -104,7 +104,8 @@ export class CrowdType {
     if (this.L) { const V = VISTA; if (V.per) { const ax = x - V.x, az = z - V.z, d = ax * ax + az * az; if (V.mio && d < 0.9 && an !== V.mio && Math.abs(y + 1.9 - V.y) < 2.4) return; if (d > 180 && !V.alto && ax * V.dx + az * V.dz < -9) return; if (d + (y - V.y) ** 2 > V.d2) return this.L.push(x, y, z, yaw, an, scale, r, g, b, flash, mask, seed, gib, spin); } else if (V.lejos) return this.L.push(x, y, z, yaw, an, scale, r, g, b, flash, mask, seed, gib, spin); }
     if (this.n >= this.max) return; const i = this.n++ * 4, P = this.p.array, Q = this.a.array, T = this.t.array, E = this.e.array, B = this.b.array, D = this.d.array, V = this.v.array, H = this.m4.array;
     P[i] = x; P[i + 1] = y; P[i + 2] = z; P[i + 3] = yaw; T[i] = r; T[i + 1] = g; T[i + 2] = b; T[i + 3] = flash; E[i] = mask; E[i + 1] = gib; E[i + 2] = spin; E[i + 3] = seed; Q[i + 3] = scale;
-    if (an.play) { const m = an.vis ||= new Cuerpo(this.c, an.sem); m.ve(an, x, z, yaw, scale); P[i + 3] = yaw + m.tw; Q[i] = m.fa; Q[i + 1] = m.fb; Q[i + 2] = m.mix; B[i] = m.fc; B[i + 1] = m.fd; B[i + 2] = m.mix2; B[i + 3] = m.peso; D[i] = m.tw; D[i + 1] = m.li; D[i + 2] = m.lf; D[i + 3] = m.py; V[i] = m.px; V[i + 1] = m.pz; V[i + 2] = m.gx; V[i + 3] = m.gz;
+    if (an.mun) { const u = an.mun; P[i] = u.x; P[i + 1] = u.y + u.baja; P[i + 2] = u.z; P[i + 3] = u.yaw; Q[i] = Q[i + 1] = -(u.fila + 1); Q[i + 2] = B[i] = B[i + 1] = B[i + 2] = B[i + 3] = D[i] = D[i + 1] = D[i + 2] = V[i + 2] = V[i + 3] = H[i] = H[i + 1] = H[i + 2] = H[i + 3] = 0; } // un caído con física: su postura ya está en la textura
+    else if (an.play) { const m = an.vis ||= new Cuerpo(this.c, an.sem); m.ve(an, x, z, yaw, scale); P[i + 3] = yaw + m.tw; Q[i] = m.fa; Q[i + 1] = m.fb; Q[i + 2] = m.mix; B[i] = m.fc; B[i + 1] = m.fd; B[i + 2] = m.mix2; B[i + 3] = m.peso; D[i] = m.tw; D[i + 1] = m.li; D[i + 2] = m.lf; D[i + 3] = m.py; V[i] = m.px; V[i + 1] = m.pz; V[i + 2] = m.gx; V[i + 3] = m.gz;
       if (this.pocos) H[i] = H[i + 1] = H[i + 2] = H[i + 3] = 0; else { m.mira(an, x, y, z, yaw, mask); H[i] = m.oy; H[i + 1] = m.op; H[i + 2] = m.ol; H[i + 3] = m.ko; } }
     else { H[i] = H[i + 1] = H[i + 2] = H[i + 3] = 0; Q[i] = an.fa; Q[i + 1] = an.fb; Q[i + 2] = an.mix; B[i + 3] = D[i] = D[i + 1] = D[i + 2] = V[i + 2] = V[i + 3] = 0; }
     this.rostro(an, i, x, y, z, scale, mask, seed, gib);
@@ -114,12 +115,16 @@ export class CrowdType {
     const c = this.ca.array, vivo = !!an.play, sem = this.c.zombie ? seed || an.sem || 0 : an.sem ?? seed, k = vivo ? an.per ??= persona(this.tipo, sem) : persona(this.tipo, sem), m = this.mat?.[k]; if (m) { c[i] = m[0]; c[i + 1] = m[1]; c[i + 2] = m[2]; } else c[i] = c[i + 1] = c[i + 2] = 1; c[i + 3] = 0;
     if (this.pocos) return; const V = VISTA, t = this.alto * scale * V.k / (V.per ? Math.max(0.3, Math.hypot(x - V.x, y + 2.2 - V.y, z - V.z)) : 1), cerca = t > ROPA.umbral * (an.cerca ? 0.9 : 1); if (vivo) an.cerca = cerca; if (!cerca && t < CARAS.umbral) return;
     if (V.per ? !V.alto && (x - V.x) * V.dx + (z - V.z) * V.dz < -0.6 : Math.hypot(x - V.tx, z - V.tz) > V.rr) return; // no se ve
-    if (cerca && this.c.lam) { const f = pideRopa(this.c.lam, V.q); if (f.lista) { const C = this.cu ||= new Cuerpos(this.escena, this.c, VS_HEAD, FS_HEAD); if (!C.lleno) { C.pon(this, i); ROPA.n++; c[i + 3] = 3; } } }
+    if (cerca && this.c.lam) { const f = pideRopa(this.c.lam, V.q); if (f.lista) { const C = this.cu ||= new Cuerpos(this.escena, this.c, VS_HEAD, FS_HEAD); if (!C.lleno) { if (vivo && an.vis && !an.mun) this.vive(an.vis, i, scale); C.pon(this, i); ROPA.n++; c[i + 3] = 3; } } }
     if (!m || gib || (mask & SIN_CARA) || t < CARAS.umbral) return;
     if (!CARAS.lista) { pideCaras(V.q); return; } const R = this.ro ||= new Rostros(this.escena, this.tipo, this.c, VS_HEAD); if (R.lleno) return; CARAS.n++; c[i + 3] = c[i + 3] ? 2 : 1;
     // parpadeo, ojos que saltan de un sitio a otro y párpados apretados al disparar
     const s = sem, T = performance.now() / 1000 + s * 97, zo = this.c.zombie, b = T * (0.21 + s * 0.1) % 1, e = Math.floor(T * (0.7 + s * 0.5)), az = Math.sin(e * 127.1 + s * 311.7) * 43758.5453, f = az - Math.floor(az);
     R.pon(this, i, k, Math.max(zo ? 0 : Math.max(0, 1 - Math.abs(b - 0.02) * 60), Math.min(0.45, (this.m4.array[i + 3] || 0) * 0.5)), an.habla > performance.now() / 1000 ? (an.voz ? VISTA.boca * 1.35 : (0.5 + 0.5 * Math.sin(T * 17) * Math.sin(T * 5.3)) * 1.1) : 0, zo ? (f - 0.5) * 0.25 : f < 0.45 ? 0 : (f - 0.72) * 1.1);
+  }
+  /** Postura de cerca: la calcula «esqueleto.js» y desde aquí todos (cuerpo, rostro, sombra) leen esa fila en lugar de la mezcla a bulto. */
+  vive(m, i, s) {
+    const r = vive(this.c, m, this.p.array[i + 3], s); if (r < 0) return; const Q = this.a.array, B = this.b.array, D = this.d.array, V = this.v.array, H = this.m4.array; Q[i] = Q[i + 1] = -(r + 1); Q[i + 2] = B[i + 3] = D[i] = D[i + 1] = D[i + 2] = V[i + 2] = V[i + 3] = H[i] = H[i + 1] = H[i + 2] = H[i + 3] = 0;
   }
   end() {
     this.L?.end(); this.ro?.end(); this.cu?.end(); if (this.otros) for (const o of this.otros) o.end();

@@ -16,12 +16,13 @@ export const LEJOS = `uniform float oN; float lejos(vec3 p){ vec3 d = p-cameraPo
 export const isometrica = () => { OJO.oD.value.copy(CAM); OJO.oR.value.copy(RIGHT); OJO.oU.value.copy(UP); OJO.oP.value = 0; OJO.oN.value = 0; };
 
 // La bruma de three.js mide la profundidad de la imagen; aquí cuenta sobre todo la distancia por el suelo, y se aclara mirando hacia el sol.
+// La distancia se mide en cada punto y no en los vértices: la plancha del suelo tiene las esquinas a kilómetro y medio, y repartida desde ellas la bruma se comía el suelo entero, sombras incluidas.
 const CH = THREE.ShaderChunk; CH.lights_pars_begin = '#define HAY_SOL\n' + CH.lights_pars_begin;
-CH.fog_pars_vertex = '#ifdef USE_FOG\n varying float vFogDepth; varying vec3 vFogP;\n#endif';
-CH.fog_vertex = '#ifdef USE_FOG\n { vec3 fu = viewMatrix[1].xyz, fm = mvPosition.xyz; vFogP = fm; vFogDepth = mix(length(fm-fu*dot(fm,fu)), length(fm), .3); }\n#endif';
-CH.fog_pars_fragment = '#ifdef USE_FOG\n uniform vec3 fogColor; varying float vFogDepth; varying vec3 vFogP; uniform float fogDensity;\n#endif';
+CH.fog_pars_vertex = '#ifdef USE_FOG\n varying vec3 vFogP;\n#endif';
+CH.fog_vertex = '#ifdef USE_FOG\n vFogP = mvPosition.xyz;\n#endif';
+CH.fog_pars_fragment = '#ifdef USE_FOG\n uniform vec3 fogColor; varying vec3 vFogP; uniform float fogDensity;\n#endif';
 CH.fog_fragment = `#ifdef USE_FOG
-  if (fogDensity > 0.) { float fk = fogDensity*vFogDepth; vec3 fc = fogColor;
+  if (fogDensity > 0.) { vec3 fu = viewMatrix[1].xyz; float fk = fogDensity*mix(length(vFogP-fu*dot(vFogP,fu)), length(vFogP), .3); vec3 fc = fogColor;
   #if defined(HAY_SOL) && NUM_DIR_LIGHTS > 0
     fc += directionalLights[0].color*.10*pow(max(0., dot(normalize(vFogP), directionalLights[0].direction)), 6.);
   #endif

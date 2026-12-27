@@ -1,25 +1,30 @@
 // Cuerpos de cerca. Desde lejos basta la malla ligera, con un color por vértice; cuando la cámara se acerca, el mismo individuo se dibuja con
 // la malla detallada y su lámina de tela: pliegues, costuras, correas, manchas y roturas. Cada familia (tropa, refugio, infectados…) se baja la primera vez que hace falta.
-import * as THREE from 'three'; import { A, bytes, raw } from './assets.js'; import { relief } from './relief.js'; import { melena } from './caras.js';
+import * as THREE from 'three'; import { A, bytes, raw } from './assets.js'; import { relief } from './relief.js'; import { melena } from './caras.js'; import { VIVO, PIEL } from './esqueleto.js';
 export const ROPA = { umbral: 9, base: 9, tope: 90, n: 0, fam: {}, malla: {} };
 const DATOS = ['iPos', 'iAnim', 'iTint', 'iEx', 'iBl', 'iDy', 'iPv', 'iMi', 'iCa']; let cola = Promise.resolve();
 
 async function lamina(b64, srgb, media) {
   const op = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }; let b = await createImageBitmap(new Blob([raw(b64)], { type: 'image/webp' }), op);
   if (media) { const m = await createImageBitmap(b, { ...op, resizeWidth: b.width >> 1, resizeHeight: b.height >> 1, resizeQuality: 'high' }); b.close(); b = m; }
-  const t = new THREE.Texture(b); t.flipY = false; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.anisotropy = media ? 4 : 8; t.needsUpdate = true; return t;
+  const t = new THREE.Texture(b); t.flipY = false; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.anisotropy = media ? 4 : 8; t.onUpdate = () => { t.onUpdate = null; t.source.data = { width: b.width, height: b.height, close() {} }; b.close(); }; t.needsUpdate = true; return t;
 }
 function malla(buf) {
   const n = new DataView(buf).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), V = h.verts; let o = 4 + n; const de = (T, k) => { const a = new T(buf.slice(o, o + k * T.BYTES_PER_ELEMENT)); o += k * T.BYTES_PER_ELEMENT; return a; };
-  const p = de(Int16Array, V * 3), uv = de(Uint16Array, V * 2), idx = de(Uint16Array, h.tris * 3), nor = de(Int8Array, V * 3), b = de(Uint8Array, V * 2), w = de(Uint8Array, V), pos = new Float32Array(V * 3), sk = new Float32Array(V * 3);
-  for (let i = 0; i < V * 3; i++) pos[i] = p[i] / 8192; for (let i = 0; i < V; i++) { sk[i * 3] = b[i * 2]; sk[i * 3 + 1] = b[i * 2 + 1]; sk[i * 3 + 2] = w[i] / 255; }
-  return { h, idx: new THREE.BufferAttribute(idx, 1), position: new THREE.BufferAttribute(pos, 3), uv: new THREE.BufferAttribute(uv, 2, true), normal: new THREE.BufferAttribute(nor, 3, true), aSkin: new THREE.BufferAttribute(sk, 3) };
+  const p = de(Int16Array, V * 3), uv = de(Uint16Array, V * 2), idx = de(Uint16Array, h.tris * 3), nor = de(Int8Array, V * 3), b = de(Uint8Array, V * 4), w = de(Uint8Array, V * 4), pos = new Float32Array(V * 3), sk = new Float32Array(V * 3);
+  // cuatro huesos por punto; el cuarto peso es lo que falta hasta uno, y en su sitio viaja lo suelta que va la tela ahí
+  for (let i = 0; i < V * 3; i++) pos[i] = p[i] / 8192; for (let i = 0; i < V; i++) { const s = w[i * 4] + w[i * 4 + 1] || 1; sk[i * 3] = b[i * 4]; sk[i * 3 + 1] = b[i * 4 + 1]; sk[i * 3 + 2] = w[i * 4] / s; }
+  return { h, idx: new THREE.BufferAttribute(idx, 1), position: new THREE.BufferAttribute(pos, 3), uv: new THREE.BufferAttribute(uv, 2, true), normal: new THREE.BufferAttribute(nor, 3, true), aSkin: new THREE.BufferAttribute(sk, 3), aHu: new THREE.BufferAttribute(b, 4), aPe: new THREE.BufferAttribute(w, 4, true) };
 }
 /** Pide la ropa de una familia; mientras llega sigue la malla ligera. Van de una en una para no dar tirones. */
 export function pideRopa(lam, q) {
   if (!lam || ROPA.fam[lam]) return ROPA.fam[lam]; const f = ROPA.fam[lam] = { lista: false };
-  cola = cola.then(async () => { try { const d = await (await fetch(`assets/ropa_${lam}.json`)).json(); for (const k in d.m) ROPA.malla[k] = malla(await bytes(d.m[k])); [f.color, f.relieve] = await Promise.all([lamina(d.c, true, q !== 'high'), lamina(d.n, false, q !== 'high')]); f.lista = true; } catch (e) { console.warn('Sin ropa de cerca:', lam, e.message); } }); return f;
+  cola = cola.then(async () => { try { const d = await (await fetch(`assets/ropa_${lam}.json`)).json(); for (const k in d.m) ROPA.malla[k] = malla(await bytes(d.m[k])); [f.color, f.relieve] = await Promise.all([lamina(d.c, true, q !== 'high'), lamina(d.n, false, q !== 'high')]); f.lista = true; } catch (e) { f.mal = true; console.warn('Sin ropa de cerca:', lam, e.message); } }); return f;
 }
+
+/** Toda la ropa, en fila y sin prisa, antes de que haga falta: así nadie sale en primer plano con el cuerpo de lejos. */
+export function vestuario(q) { if (q !== 'low') for (const n in A.char) pideRopa(A.char[n].lam, q); }
+export const vestidos = () => Object.values(ROPA.fam).every((f) => f.lista || f.mal);
 
 const MANCHAS = {
   h: 'c = mix(c, vec3(.34,.245,.145), smoothstep(.45,.0,q.y)*.20*n3(q*9.+vSd*9.));',
@@ -30,13 +35,17 @@ const MANCHAS = {
   // las criaturas ya traen lo suyo pintado: solo salpicaduras sueltas y polvo en los pies
   m: `float s = vSd*37.; float a = n3(q*vec3(16.,6.,16.)+s), d = n3(q*38.+s), e = n3(q*90.+s); c *= .86+.18*a+.10*d; float bl = smoothstep(.73,.80,n3(q*vec3(22.,5.,22.)+s*.7)*.55+n3(q*vec3(19.,15.,19.)+s*2.3)*.3+d*.12+e*.06); c = mix(c, vec3(.075,.008,.006)*(.6+.8*d), bl*.65); wet = bl*.5; c = mix(c, vec3(.16,.11,.065), smoothstep(.45,.0,q.y)*.30*a);`,
 };
+/** Piel de cuatro huesos, y la tela detrás: cada punto persigue su sitio con el retraso que le toca a la prenda, sin separarse más de un palmo. */
+const CUATRO = `for(int i=0;i<4;i++){ float w=i<3?aPe[i]:1.-aPe.x-aPe.y-aPe.z; if(w>.004) bone(int(aHu[i]+.5),w); } vec4 v=vec4(position,1.); p=vec3(dot(K0,v),dot(K1,v),dot(K2,v));
+      if(aPe.w>.02&&iAnim.x<0.){ int r=int(-iAnim.x)-1; vec4 A=vec4(0.),B=A,C=A; for(int i=0;i<4;i++){ float w=i<3?aPe[i]:1.-aPe.x-aPe.y-aPe.z; if(w>.004){ int c=48+int(aHu[i]+.5)*3; A+=texelFetch(tV,ivec2(c,r),0)*w; B+=texelFetch(tV,ivec2(c+1,r),0)*w; C+=texelFetch(tV,ivec2(c+2,r),0)*w; } }
+        vec3 d=vec3(dot(A,v),dot(B,v),dot(C,v))-p; p+=d*aPe.w*min(1.,.10/max(length(d),1e-4)); }`;
 /** Los cuerpos detallados de un tipo. Comparte esqueleto y posturas con la multitud a la que sirve. */
 export class Cuerpos {
   constructor(scene, c, VS, FS, max = 64) {
-    const f = ROPA.fam[c.lam], M = ROPA.malla[c.nombre]; if (!M.peinada) { M.peinada = true; melena(M.position.array, M.aSkin.array, c.J[3][1], c.J[3][1] / 1.53); } this.max = max; this.n = 0; const g = new THREE.InstancedBufferGeometry(); g.setIndex(M.idx); for (const k of ['position', 'uv', 'normal', 'aSkin']) g.setAttribute(k, M[k]);
+    const f = ROPA.fam[c.lam], M = ROPA.malla[c.nombre]; if (!M.peinada) { M.peinada = true; const s = M.aSkin.array, w = M.aPe.array; melena(M.position.array, s, c.J[3][1], c.J[3][1] / 1.53); for (let i = 0; i < w.length / 4; i++) if (s[i * 3 + 1] > 20) { w[i * 4] = 255; w[i * 4 + 1] = w[i * 4 + 2] = 0; w[i * 4 + 3] = 190; } } this.max = max; this.n = 0; const g = new THREE.InstancedBufferGeometry(); g.setIndex(M.idx); for (const k of ['position', 'uv', 'normal', 'aSkin', 'aHu', 'aPe']) g.setAttribute(k, M[k]);
     this.at = DATOS.map((k) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); return a; }); g.instanceCount = 0; this.g = g;
-    const z = c.zombie, bicho = M.h.bicho, im = f.color.image, U = { tB: { value: c.bones }, uJ: { value: c.J.map((j) => new THREE.Vector3(...j)) }, uRopa: { value: f.color }, uReli: { value: f.relieve }, uKp: { value: new THREE.Vector3(...M.h.kp) }, uAl: { value: im.height / im.width } };
-    const V = VS.replace('attribute vec4 vcol;', '').replace('varying vec4 vC;', ''), F = FS.replace('varying vec4 vC;', '');
+    const z = c.zombie, bicho = M.h.bicho, im = f.color.image, U = { tB: { value: c.bones }, tV: VIVO.u, uJ: { value: c.J.map((j) => new THREE.Vector3(...j)) }, uRopa: { value: f.color }, uReli: { value: f.relieve }, uKp: { value: new THREE.Vector3(...M.h.kp) }, uAl: { value: im.height / im.width } };
+    const V = VS.replace('attribute vec4 vcol;', 'attribute vec4 aHu,aPe;').replace('varying vec4 vC;', '').replace(PIEL, CUATRO), F = FS.replace('varying vec4 vC;', '');
     const m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, shadowSide: THREE.BackSide }); m.customProgramCacheKey = () => 'cuerpo-' + (bicho ? 'm' : z ? 'z' : 'h');
     m.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 iCa; varying vec2 vU; varying vec3 vPl,vTi; varying float vAr;\n' + V).replace('#include <beginnormal_vertex>', 'vec3 pz = pose(); vec3 objectNormal = rotY(poseN(), iPos.w);')
@@ -52,7 +61,7 @@ export class Cuerpos {
       // la piel deja pasar algo de luz, igual que en el rostro
       s.fragmentShader = s.fragmentShader.replace('vec3 irradiance = dotNL * directLight.color;', `vec3 W = pi*${z ? 'vec3(.18,.10,.07)' : 'vec3(.27,.12,.07)'}, irradiance = saturate((vec3(dot(geometryNormal, directLight.direction))+W)/(1.+W)) * directLight.color;`);
     };
-    const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); d.customProgramCacheKey = () => 'cuerpo-d'; d.onBeforeCompile = (s) => { s.uniforms.tB = U.tB; s.uniforms.uJ = U.uJ; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + V.replace('if(iEx.x>.5 &&', 'if(iEx.x>.5 && iEx.x<65535. &&')).replace('#include <begin_vertex>', 'vec3 pz = pose(); vR = position; vec3 transformed = rotY(pz, iPos.w)+iPos.xyz;'); };
+    const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); d.customProgramCacheKey = () => 'cuerpo-d'; d.onBeforeCompile = (s) => { s.uniforms.tB = U.tB; s.uniforms.tV = U.tV; s.uniforms.uJ = U.uJ; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + V.replace('if(iEx.x>.5 &&', 'if(iEx.x>.5 && iEx.x<65535. &&')).replace('#include <begin_vertex>', 'vec3 pz = pose(); vR = position; vec3 transformed = rotY(pz, iPos.w)+iPos.xyz;'); };
     const me = this.m = new THREE.Mesh(g, m); me.customDepthMaterial = d; me.frustumCulled = false; me.castShadow = me.receiveShadow = true; scene.add(me);
   }
   get lleno() { return this.n >= this.max; }

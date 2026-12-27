@@ -1,6 +1,6 @@
 // Rostros de cerca. El cuerpo lleva una cabeza sencilla; cuando la cámara se acerca, esta malla ocupa su sitio con la cara de cada cual:
 // las formas van en una textura (una persona por bloque de filas), las pieles y los peinados en láminas apiladas, y todo un grupo sale en una llamada.
-import * as THREE from 'three'; import { A, raw } from './assets.js'; import { relief } from './relief.js'; import { SUN } from './scene.js';
+import * as THREE from 'three'; import { A, raw } from './assets.js'; import { relief } from './relief.js'; import { SUN } from './scene.js'; import { VIVO } from './esqueleto.js';
 export const CARAS = { lista: false, umbral: 24, base: 24, tope: 40, n: 0, k: 0, gente: [], tipos: {} };
 const ANCHO = 1024; let pidiendo = null;
 /** Datos comunes: llegan con los personajes, porque el color de la piel hace falta desde lejos. */
@@ -57,7 +57,7 @@ const VS_CARA = `attribute vec4 iCa; uniform highp sampler2D tF; uniform vec4 uC
 export class Rostros {
   constructor(scene, tipo, c, VS, max = 48) {
     this.max = max; this.n = 0; this.tipo = tipo; const at = (g, k, a) => g.setAttribute(k, a), I = this.at = {}; for (const k of ['iPos', 'iAnim', 'iTint', 'iEx', 'iBl', 'iDy', 'iPv', 'iMi', 'iCa']) { I[k] = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); I[k].setUsage(THREE.DynamicDrawUsage); }
-    const H = c.J[3][1] / 1.53, U = { tB: { value: c.bones }, uJ: { value: c.J.map((j) => new THREE.Vector3(...j)) }, tF: { value: CARAS.forma }, uSol: { value: SUN }, uPiel: { value: CARAS.piel }, uMe: { value: CARAS.mechon }, uCab: { value: new THREE.Vector4(...c.J[3], H) } }, zo = c.zombie, L = CARAS.tipos[tipo];
+    const H = c.J[3][1] / 1.53, U = { tB: { value: c.bones }, tV: VIVO.u, uJ: { value: c.J.map((j) => new THREE.Vector3(...j)) }, tF: { value: CARAS.forma }, uSol: { value: SUN }, uPiel: { value: CARAS.piel }, uMe: { value: CARAS.mechon }, uCab: { value: new THREE.Vector4(...c.J[3], H) } }, zo = c.zombie, L = CARAS.tipos[tipo];
     const V = VS.replace('vec4 v=vec4(position,1.)', 'vec4 v=vec4(gP,1.)').replace(/dot\(K(\d)\.xyz,normal\)/g, 'dot(K$1.xyz,gN)').replace('attribute vec4 vcol;', '').replace('varying vec4 vC;', ''), pinta = (s, pelo) => {
       Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n#define RR ${CARAS.R}\n#define NP ${CARAS.gente.length}\n` + (pelo ? 'attribute vec3 aPe; uniform vec4 uCab; attribute vec4 iCa; uniform float uEs[NP]; varying vec3 vU; vec3 gP,gN; void rostro(){ gP=position*uCab.w+uCab.xyz; gN=normalize(normal); }\n' : VS_CARA) + V)
         // la sombra se consulta un palmo hacia el sol: así no la ensucian las facetas de la cabeza sencilla, que es la que la proyecta

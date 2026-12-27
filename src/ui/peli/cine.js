@@ -1,6 +1,6 @@
 // Película: la cámara rueda, corta y cambia de escenario sola. Quien mira solo tiene tres botones: otra, grabar y salir.
 import { svg } from '../icons.js'; import { SECTORS } from '../../game/map.js'; import { PUEBLOS } from '../../game/ciudad.js'; import { isDeep } from '../../game/nav.js'; import { biomeAt } from '../../game/biomes.js';
-import { PLANOS, Sujeto, mano } from './planos.js'; import { Toma, formato, baja } from './rodaje.js'; import { ESCENAS, monta, mantiene, anade } from './escenas.js'; import { cl, mmss, sortea } from './util.js';
+import { PLANOS, Sujeto, mano } from './planos.js'; import { Toma, formato, baja } from './rodaje.js'; import { ESCENAS, monta, mantiene, anade } from './escenas.js'; import { cl, mmss, sortea } from './util.js'; import { vestuario, vestidos } from '../../engine/cuerpos.js';
 const $ = (s, e = document) => e.querySelector(s), R0 = Math.random, hyp = Math.hypot, TAU = Math.PI * 2, LETRA = '"Barlow Condensed", sans-serif';
 /** Cuánto sale cada clase de protagonista. */
 const CLASE = { sold: 3.2, zed: 3, band: 2.2, gente: 2, veh: 1.7, aire: 1, sitio: 0.35, misil: 60 };
@@ -27,11 +27,11 @@ export class Peli {
   /** Monta el escenario en un mundo limpio, que no se guarda ni cuenta como partida. */
   carga(E) {
     const A = this.app, sigue = this.on; if (sigue) this.suelta(); const g = A.open({ modo: 'historia', diff: 'normal' }); if (A.radio) A.radio.g = null; document.body.className = 'ingame'; A.fired = true; A.fallback = A.keepT = 1e9; A.tut = null; A.cine = []; A.state = 'play'; A.ctl.enabled = false; monta(g, E); g.stage.look(E.at[0], E.at[1], true); for (let i = 0; i < 30; i++) g.step(0.05); A.view(true); A.audio.music('battle');
-    this.entra(E); this.negro = 1; this.rot = { t: -0.3, T: 4.6, titulo: E.n, pie: E.d };
+    vestuario(A.stage.q); this.vT = 0; this.entra(E); this.negro = 1; this.rot = { t: -0.3, T: 4.6, titulo: E.n, pie: E.d };
   }
   /** Enciende la cámara sobre la partida en curso o sobre un escenario. */
   entra(E = null) {
-    const A = this.app, g = this.g; if (this.on || !g || !A.stage || g.over || A.state !== 'play') return; A.aterriza?.cierra(true); this.on = true; this.escena = E; this.antes = { ctl: A.ctl.enabled, vel: A.speed }; A.ctl.enabled = false; A.ctl.follow = null; if (A.tactical) A.setSpeed(0); A.speed = 1; this.vel = 1; A.hud.map?.(false); A.hud.factory?.toggle(null, false); A.overlay.hide = true; document.body.classList.add('encine'); this.el.hidden = this.cv.hidden = false; this.mide(); this.c = this.v = this.cambio = null; this.ult = []; this.vistos = new Set(); this.T = this.negro = this.quieto = this.paso1 = 0; this.eT = g.t; $('[data-p=otra] b', this.el).textContent = E ? 'Otra escena' : 'Otro plano'; $('[data-p=rec]', this.el).hidden = !formato(); this.pinta0(); this.elige();
+    const A = this.app, g = this.g; if (this.on || !g || !A.stage || g.over || A.state !== 'play') return; A.aterriza?.cierra(true); for (const [, f] of A.cine.splice(0)) f(); /* lo que quedara de la entrada se da por visto: si no, al salir no volvía el mando */ this.on = true; this.escena = E; this.antes = { ctl: A.ctl.enabled, vel: A.speed }; A.ctl.enabled = false; A.ctl.follow = null; if (A.tactical) A.setSpeed(0); A.speed = 1; this.vel = 1; A.hud.map?.(false); A.hud.factory?.toggle(null, false); A.overlay.hide = true; document.body.classList.add('encine'); this.el.hidden = this.cv.hidden = false; this.mide(); this.c = this.v = this.cambio = null; this.ult = []; this.vistos = new Set(); this.T = this.negro = this.quieto = this.paso1 = 0; this.eT = g.t; $('[data-p=otra] b', this.el).textContent = E ? 'Otra escena' : 'Otro plano'; $('[data-p=rec]', this.el).hidden = !formato(); this.pinta0(); this.elige();
   }
   suelta() { const A = this.app; this.on = false; this.rot = this.cambio = null; this.negro = 0; this.vel = 1; A.stage.toma(null); A.overlay.hide = false; }
   sal() {
@@ -89,7 +89,7 @@ export class Peli {
   // ---------- cada fotograma ----------
   /** dt: tiempo real transcurrido. Se llama antes de colocar la cámara del motor. */
   paso(dt) {
-    if (!this.on || !this.g) return; const g = this.g, E = this.escena; if (E) { mantiene(g, dt * this.vel); if (this.cambio) { this.cambio.t += dt; this.negro = cl(this.cambio.t / FUNDE); } else this.negro = cl(1 - this.T / 1.2); } else if (g.over) return this.sal(); this.T += dt;
+    if (!this.on || !this.g) return; const g = this.g, E = this.escena; if (E) { mantiene(g, dt * this.vel); if (!this.T && !vestidos() && (this.vT = (this.vT || 0) + dt) < 5) { this.negro = 1; if (this.c && this.v) this.app.stage.toma(this.v); return; } if (this.cambio) { this.cambio.t += dt; this.negro = cl(this.cambio.t / FUNDE); } else this.negro = cl(1 - this.T / 1.2); } else if (g.over) return this.sal(); this.T += dt;
     if (E && !this.cambio) { if (!this.paso1 && this.T > DURO) { this.paso1 = 1; anade(g, E, 'horda'); g.after(5, () => anade(g, E, E.golpe)); } if (this.T > DURA) this.otra(); }
     const e = dt * this.vel, c = this.c; if (!c) return this.elige(); c.t += e; c.S.lee(e); const v = this.calcula(c, e); if (!/^(cenital|paisaje)$/.test(c.id)) mano(v, c.t + c.r.a * 9, c.P.esc === 0 ? 0.003 : 0.0045); this.app.stage.toma(v);
     // motivos para cortar: el protagonista ha caído, algo lo tapa, sale un misil, estalla o ya ha durado bastante
