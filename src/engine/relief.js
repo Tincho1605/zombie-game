@@ -30,9 +30,18 @@ function veil(s) {
     if (vSee.y > 1.3) { float k = smoothstep(uCut-.05, uCut+.25, vSee.y)*.97; vec2 g = vSee.xz-uSl*vSee.y; for (int i=0;i<14;i++) { if (i >= uSeeN) break; vec2 d = g-uSee[i].xy; if (dot(vSee.xz-uSee[i].xy, uSl) < -.8 || vSee.y < uSee[i].w+1.3) continue; k = max(k, (1.-smoothstep(uSee[i].z*.55, uSee[i].z, length(d)))*.9); }
       if (k > .01) { const int B[16] = int[16](0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5); ivec2 b = ivec2(gl_FragCoord.xy) & 3; if ((float(B[b.y*4+b.x])+.5)/16. < k) discard; } }`);
 }
+/** Vista aérea: a 1, los modelos usan el color medio que lleva cada vértice (`aCol`, válido si su alfa es 0) y la cara plana de cada triángulo. */
+export const AEREA = { value: 0 }, AEREC = { value: 0 };
+function aerea(s, hoja, casa) {
+  s.uniforms.uAe = casa ? AEREC : AEREA; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aCol; varying vec4 vAe;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAe = vec4(pow(aCol.rgb, vec3(2.2)), aCol.a);');
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vAe; uniform float uAe;').replace('#include <color_fragment>', 'if (uAe > .5 && vAe.a < .5) diffuseColor.rgb = vAe.rgb;\n#include <color_fragment>').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nif (uAe > .5 && vAe.a < .5) { gS = min(gS, .03); normal = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition))' + (hoja ? '+normalize((viewMatrix*vec4(-.25,1.,.1,0.)).xyz)*.8' : '') + '); }');
+}
 const P = { metal: { bump: 0.03, spec: 0.16, gloss: 26, rim: 0.2, mat: GLASS }, build: { bump: 0.07, spec: 0.035, gloss: 12, rim: 0.08, mat: GLASS }, rock: { bump: 0.11, spec: 0.03, gloss: 10, rim: 0.08 }, leaf: { bump: 0, spec: 0.05, gloss: 14, rim: 0.12, trans: 0.17, mat: 'normal = normalize(mix(normal, (viewMatrix*vec4(-.25,1.,.1,0.)).xyz, .6));' } };
 const KIND = { metal: ['light', 'heavy', 'air', 'armor', 'helo', 'defs', 'cars', 'convoy', 'army', 'mining', 'industry', 'aurora', 'field'], rock: ['mesas', 'cliffs', 'ores', 'nest'], leaf: ['flora', 'fsnow', 'fjungle', 'fvalley'] };
-export const surface = (m, group) => { const k = Object.keys(KIND).find((q) => KIND[q].includes(group)) || 'build'; const old = envejece(group), see = (k === 'build') || k === 'leaf' || k === 'rock'; m.userData.viejo = old; m.onBeforeCompile = (s) => { relief(s, P[k]); if (see) veil(s); if (old) vejez(s, old); }; m.customProgramCacheKey = () => `relief-${k}-${old}`; return m; };
+const clase = (group) => Object.keys(KIND).find((q) => KIND[q].includes(group)) || 'build';
+/** Casas y bloques: desde lo alto conservan sus ventanas más tiempo que el resto. */
+export const esCasa = (group) => clase(group) === 'build';
+export const surface = (m, group) => { const k = clase(group); const old = envejece(group), see = (k === 'build') || k === 'leaf' || k === 'rock'; m.userData.viejo = old; m.onBeforeCompile = (s) => { aerea(s, k === 'leaf', k === 'build'); relief(s, P[k]); if (see) veil(s); if (old) vejez(s, old); }; m.customProgramCacheKey = () => `relief-${k}-${old}`; return m; };
 
 // ---------- edificios rotos ----------
 /** Quita lo que ya no está según la máscara de celdas: borde mellado, ladrillo o ferralla a la vista, hollín y grietas alrededor. */

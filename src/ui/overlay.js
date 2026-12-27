@@ -1,6 +1,8 @@
 // Capa 2D sobre el mundo: marcas de la tropa, retículas, alcances, sectores y avisos. Lo que no hace falta saber ahora mismo solo se cuenta al pasar el ratón.
 import { EN } from './onda.js'; import { Marcas } from './marcas.js'; import { COLOR_J } from '../net/red.js'; import { path } from './icons.js'; import { POWERS, UNITS } from '../game/data.js'; import { MATS } from '../game/industry.js';
 const SQ = Math.sin(42 * Math.PI / 180), TAU = Math.PI * 2, OR = '#ff9a2e', GR = '#8fd14a', RE = '#ff4b32', INK = 'rgba(18,17,14,.86)', BL2 = 'rgba(143,211,255,.7)';
+/** Nombres de zona: letrero, dónde va y tamaño. */
+const ZONAS = [['DESIERTO', 420, 250, 34], ['NIEVE', 60, -860, 40], ['SELVA', -900, -60, 40], ['VALLE', -60, 860, 40], ['CIUDAD', 1010, -20, 36]];
 const COL_EN = { a: '#b9d38a', b: '#b9d38a', h: '#a9cde6', u: '#a9cde6', t: '#dcb27a', p: '#dcb27a', c: '#dcb27a', s: '#e6b3a4', d: '#ff9d8c' };
 export class Overlay {
   constructor(cv, stage) { this.cv = cv; this.c = cv.getContext('2d'); this.stage = stage; this.floats = []; this.pings = []; this.plates = []; this.arrows = []; this.resize(); }
@@ -31,14 +33,21 @@ export class Overlay {
   arrow(x, z, t, label = '', col) { const o = this.arrows.find((a) => Math.hypot(a.x - x, a.z - z) < 14); if (o) { o.t = Math.max(o.t, t); o.label ||= label; return; } if (this.arrows.length > 4) this.arrows.shift(); this.arrows.push({ x, z, t, label, col }); }
   say(m, t) { if (this.mute) return; this.says = (this.says || []).filter((q) => q.m !== m); if (this.says.length < 7) this.says.push({ m, t, k: 0 }); }
   ping(x, z, kind) { this.pings.push({ x, z, t: 0, kind }); }
+  /** Desde lo alto, el nombre de cada zona en letras grandes y espaciadas, como en un mapa. */
+  zonas(z) {
+    const k = Math.max(0, Math.min(1, (z - 235) / 90)); if (!k || !this.stage.alto) return; const c = this.c, st = this.stage; c.save(); c.textAlign = 'center'; c.textBaseline = 'middle'; c.letterSpacing = '0.42em';
+    for (const [n, x, y, m] of ZONAS) { const [X, Y] = st.screen(x, 0, y), s = Math.max(17, Math.min(34, m * 300 / z)); if (X < -160 || X > st.w + 160 || Y < 70 || Y > st.h - 120) continue; c.font = `600 ${s}px "Barlow Condensed",sans-serif`; c.shadowColor = 'rgba(10,12,16,.85)'; c.shadowBlur = 9; c.fillStyle = 'rgba(255,250,238,.92)'; c.globalAlpha = 0.85 * k; c.fillText(n, X + s * 0.21, Y); c.shadowBlur = 3; c.fillText(n, X + s * 0.21, Y); }
+    c.letterSpacing = '0px'; c.restore();
+  }
   draw(g, ctl, dt, hint) {
     const c = this.c, st = this.stage; c.setTransform(this.d, 0, 0, this.d, 0, 0); c.clearRect(0, 0, st.w, st.h); if (!g || this.hide) return; const T = performance.now() / 1000; this.cola = []; this.urge = false;
     // lo que hay en el mapa: un dibujo pequeño y, al acercar el ratón o cuando importa, su nombre y lo que da
     const z = st.zoom, M = ctl.cur.on && !ctl.box && !st.per ? st.ground(ctl.cur.x, ctl.cur.y) : null, sobre = (o, r = 0) => !!M && Math.hypot(o.x - M.x, o.z - M.z) < Math.max(r, 20 / this.k), lejos = Math.max(0, Math.min(1, (z - 42) / 30));
     const sitio = (o, y, i, col, a, b, { viva = false, r = 0, bar, bc = GR } = {}) => { const h = viva || sobre(o, r), [X, Y] = st.screen(o.x, y, o.z); c.globalAlpha = h ? 1 : 0.62; if (i) { this.icon(i, X + 0.8, Y + 1, 15, 'rgba(0,0,0,.55)'); this.icon(i, X, Y, 15, col); } if (bar !== undefined) this.bar(X, Y + 13, 34, 3, bar, bc); c.globalAlpha = 1; if (h) this.nota(a, b, X, Y - 14, col); return h; };
+    this.zonas(z);
     for (const s of g.sectors) {
       if (!st.onScreen(s.x, s.z, 1.35) || !g.explored(s.x, s.z)) continue; const toma = s.p > 0 && s.p < 1, h = s.contested || toma || sobre(s, s.r * 0.8), col = s.own ? GR : s.contested ? OR : '#f3ecdc', [X, Y] = this.ring(s.x, s.z, s.r, s.own ? `rgba(160,220,95,${h ? 0.6 : 0.2})` : `rgba(255,255,255,${h ? 0.55 : 0.18})`, 1.5, [7, 9], 0, TAU, s.own ? `rgba(150,215,85,${0.03 + 0.09 * lejos})` : null);
-      if (toma) this.ring(s.x, s.z, s.r, s.own ? RE : GR, 4, null, -Math.PI / 2, -Math.PI / 2 + TAU * s.p); if (!h && z < 34) continue; const y = Y - s.r * this.k * SQ - 14; c.globalAlpha = h ? 1 : 0.6; this.tag(s.name.toUpperCase(), X, y, col, h ? 15 : 12.5); if (h && !s.own) this.text(s.contested ? `Quedan ${s.zeds} enemigos dentro` : toma ? 'Quedaos dentro del círculo' : `Mete tropa aquí · ${s.gives}`, X, y + 17, 13, s.contested ? '#ffcf96' : 'rgba(255,255,255,.92)'); c.globalAlpha = 1;
+      if (toma) this.ring(s.x, s.z, s.r, s.own ? RE : GR, 4, null, -Math.PI / 2, -Math.PI / 2 + TAU * s.p); if (!h && (z < 34 || z > 430)) continue; const y = Y - s.r * this.k * SQ - 14; c.globalAlpha = h ? 1 : 0.6 + 0.35 * (st.alto || 0); this.tag(s.name.toUpperCase(), X, y, col, h ? 15 : 12.5); if (h && !s.own) this.text(s.contested ? `Quedan ${s.zeds} enemigos dentro` : toma ? 'Quedaos dentro del círculo' : `Mete tropa aquí · ${s.gives}`, X, y + 17, 13, s.contested ? '#ffcf96' : 'rgba(255,255,255,.92)'); c.globalAlpha = 1;
     }
     for (const n of g.nests) if (n.alive && st.onScreen(n.x, n.z, 1.3) && g.explored(n.x, n.z)) sitio(n, 9, 'nest', '#ff9d88', n.name, 'Destrúyelo para que dejen de salir', { r: 9, bar: n.hp < n.maxHp ? n.hp / n.maxHp : undefined, bc: RE });
     for (const q of g.camps) if (q.alive && q.seen && st.onScreen(q.x, q.z, 1.35)) { if (q.p > 0) this.ring(q.x, q.z, q.r, GR, 4, null, -Math.PI / 2, -Math.PI / 2 + TAU * q.p); sitio(q, 6, 'grenade', '#ffb0e8', q.name, q.ours ? (q.foes ? `Quedan ${q.foes} bandidos` : 'Incendiando el campamento') : 'Campamento de bandidos', { viva: q.ours, r: 14 }); }

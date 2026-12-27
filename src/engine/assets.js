@@ -1,5 +1,5 @@
 // Carga de modelos (GLB horneados en Blender), atlas y personajes animados por vértice.
-import { contactos } from './contacto.js'; import * as THREE from 'three'; import { surface } from './relief.js'; import { leeCaras, melena } from './caras.js';
+import { contactos } from './contacto.js'; import * as THREE from 'three'; import { surface, esCasa, AEREA, AEREC } from './relief.js'; import { leeCaras, melena } from './caras.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 const GROUPS = ['apt_a', 'apt_b', 'house_a', 'house_b', 'walls', 'bunker', 'hospital', 'depot', 'radio', 'nest', 'light', 'heavy', 'air', 'armor', 'helo', 'defs', 'flora', 'market', 'cars', 'props', 'convoy', 'camp', 'army', 'mesas', 'field', 'fsnow', 'fjungle', 'fvalley', 'cliffs', 'ores', 'posts', 'industry', 'mining', 'aurora', 'rampart', 'torres1', 'torres2', 'torres3', 'urbano', 'tunel', 'ruinas', 'obras', 'zanjas'];
@@ -86,12 +86,12 @@ async function loadChar(name, base) {
   return contactos({ ...de, V, F, idx, pos, nor, col, skin, bones, clips, alt, J: m.J, soft: m.soft, height: m.height, mat, zombie: name[0] === 'z', bicho: m.bicho, bando: name[0] });
 }
 
-const SUELO = new Set(['g_sand', 'g_macro', 'g_snow', 'g_jungle', 'g_valley']); let ligeros = null, nv = 0, ns = 0;
+const SUELO = new Set(['g_sand', 'g_macro', 'g_snow', 'g_jungle', 'g_valley']); let ligeros = null, nv = 0, ns = 0, nc = 0;
 /**
- * Cuánto detalle se dibuja: 0 entero, 1 y 2 las versiones ligeras de tools/lod.cjs. La cámara de juego es ortográfica, así que todo se ve al mismo tamaño y vale un nivel para todos.
+ * Cuánto detalle se dibuja: 0 entero, 1 y 2 las versiones ligeras de tools/lod.cjs, 3 la de la vista aérea. La cámara de juego es ortográfica, así que todo se ve al mismo tamaño y vale un nivel para todos.
  * La sombra lleva el suyo: se queda con menos triángulos sin que se note.
  */
-export function detalle(k, s) { if (k === nv && s === ns) return; nv = k; ns = s; for (const n in A.geo) { const g = A.geo[n], L = g.userData.lod; if (L) { g.index = L[k]; g.sombra = L[s]; } } }
+export function detalle(k, s, c = k) { if (k === nv && s === ns && c === nc) return; nv = k; ns = s; nc = c; AEREA.value = k > 2 ? 1 : 0; AEREC.value = c > 2 ? 1 : 0; for (const n in A.geo) { const g = A.geo[n], L = g.userData.lod; if (L) { g.index = L[g.userData.casa ? c : k]; g.sombra = L[s]; } } }
 /** Índice de siempre de un modelo, para quien necesita su forma entera. */
 export const entero = (g) => g.userData.lod?.[0] || g.index;
 THREE.Mesh.prototype.onBeforeShadow = function (r, o, c, l, g) { if (g.sombra) { g.antes = g.index; g.index = g.sombra; } };
@@ -107,14 +107,14 @@ export async function loadAll(onProgress, low = false, subir = null) {
       const [model, map] = await Promise.all([bin(g + '_glb').then((b) => gltf.parseAsync(b, '')).then(tick), loadTex(g, true, false).then(tick)]);
       const mat = surface(new THREE.MeshLambertMaterial({ map, side: ['fsnow', 'fjungle', 'fvalley', 'posts', 'industry', 'mining'].includes(g) || g === 'flora' || g === 'bunker' || g === 'market' || g === 'convoy' || g === 'camp' || g === 'army' || g === 'obras' || g === 'zanjas' ? THREE.DoubleSide : THREE.FrontSide }), g);
       A.mat[g] = mat;
-      model.scene.traverse((o) => { if (o.isMesh) { const k = o.name.replace(/\.\d+$/, ''); A.geo[k] = o.geometry; o.geometry.name = k; o.geometry.userData.mat = mat; o.geometry.computeBoundingBox(); } });
+      model.scene.traverse((o) => { if (o.isMesh) { const k = o.name.replace(/\.\d+$/, ''); A.geo[k] = o.geometry; o.geometry.name = k; o.geometry.userData.mat = mat; o.geometry.userData.casa = esCasa(g); o.geometry.computeBoundingBox(); } });
     }),
     ...CHARS.map(async (c) => { A.char[c] = tick(await loadChar(c)); }),
 ...TEX.map(async (t) => { A.tex[t] = tick(await loadTex(t, t !== 'g_macro' && (!t.startsWith('fx_') || t === 'fx_crater' || t === 'fx_ejecta'), true, SUELO.has(t) ? (q) => { q.wrapS = q.wrapT = THREE.RepeatWrapping; if (t !== 'g_macro') q.anisotropy = 12; } : null)); }),
-    get('lod.json').then((r) => r.json()).then(async (q) => { ligeros = { h: q.h, d: new Uint16Array(await bytes(q.d)) }; }).catch(() => {}),
+    get('lod.json').then((r) => r.json()).then(async (q) => { ligeros = { h: q.h, d: new Uint16Array(await bytes(q.d)), c: new Uint8Array(await bytes(q.c)) }; }).catch(() => {}),
   ]);
   for (const n of Object.keys(await cast())) if (n.includes('~')) { const b = n.split('~')[0]; A.char[n] = await loadChar(n, A.char[b]); (A.otros[b] ||= []).push(n); }
-  if (ligeros) { let o = 0; for (const n of Object.keys(ligeros.h)) { const [V, I, a, b] = ligeros.h[n], g = A.geo[n], lee = (k) => { const L = new Uint16Array(k); for (let i = 0, v = 0; i < k; i++) L[i] = v = (v + ligeros.d[o++]) & 65535; return L; }, x = lee(a), y = lee(b); if (!g || g.attributes.position.count !== V || g.index.count !== I) continue; g.userData.lod = [g.index, new THREE.BufferAttribute(x, 1), new THREE.BufferAttribute(y, 1)]; } ligeros = null; }
+  if (ligeros) { let o = 0, oc = 0; for (const n of Object.keys(ligeros.h)) { const [V, I, ...N] = ligeros.h[n], g = A.geo[n], lee = (k) => { const L = new Uint16Array(k); for (let i = 0, v = 0; i < k; i++) L[i] = v = (v + ligeros.d[o++]) & 65535; return L; }, X = N.map(lee), us = N[2] ? [...new Set(X[2])].sort((a, b) => a - b) : [], c0 = oc; oc += us.length * 3; if (!g || g.attributes.position.count !== V || g.index.count !== I) continue; g.userData.lod = [g.index, ...X.map((x) => (x.length ? new THREE.BufferAttribute(x, 1) : g.index))]; if (us.length) { const c = new Uint8Array(V * 4).fill(255); us.forEach((i, k) => { for (let n = 0; n < 3; n++) c[i * 4 + n] = ligeros.c[c0 + k * 3 + n]; c[i * 4 + 3] = 0; }); g.setAttribute('aCol', new THREE.BufferAttribute(c, 4, true)); } } ligeros = null; }
 }
 
 export const mesh = (name) => {
@@ -154,11 +154,13 @@ export class FieldPool extends Pool {
   cerca(x, z, r, f) { const A = this.all; for (let c = Math.floor((x - r) / FC); c <= Math.floor((x + r) / FC); c++) for (let d = Math.floor((z - r) / FC); d <= Math.floor((z + r) / FC); d++) { const L = this.cells.get((c + 512) * 1024 + d + 512); if (L) for (const i of L) { const a = A[i * 16 + 12], b = A[i * 16 + 14]; if (Math.abs(a - x) < r && Math.abs(b - z) < r && Math.hypot(a - x, b - z) < r) f(i, a, b); } } }
   /** Dobla una pieza hacia (dx, dz) sin moverla de sitio: k cerca de 1,3 la deja pegada al suelo. */
   dobla(i, m, dx, dz, k) { const A = this.all, o = i * 16, h = Math.cos(Math.min(1.45, k)), s = Math.sin(Math.min(1.45, k)); for (let c = 0; c < 12; c += 4) { const y = m[c + 1]; A[o + c] = m[c] + dx * y * s; A[o + c + 1] = y * Math.max(0.1, h); A[o + c + 2] = m[c + 2] + dz * y * s; } this.dirty = true; }
-  /** Manda a la tarjeta gráfica solo lo que entra en la pantalla (`st.cabe`), con m metros de margen para no repetirlo a cada paso de la cámara. */
+  /** Más sitio en la tarjeta gráfica: desde lo alto se ven a la vez muchas más piezas que a ras de suelo. */
+  crece(k) { const M = this.m, v = M.instanceMatrix.array; this.max = Math.min(this.n, Math.max(k, this.max * 2)); M.dispose(); const a = M.instanceMatrix = new THREE.InstancedBufferAttribute(new Float32Array(this.max * 16), 16); a.array.set(v.subarray(0, Math.min(v.length, a.array.length))); return a.array; }
+  /** Manda a la tarjeta gráfica solo lo que entra en la pantalla (`st.cabe`), con m metros de margen para no repetirlo a cada paso de la cámara. Lo que mediría menos de dos píxeles no se manda. */
   cull(st, m) {
-    const A = this.all, B = this.m.instanceMatrix.array, V = st.vis, r = V.per ? V.R + m + 8 : Math.hypot(V.a, V.b) + m + 8, x = V.x, z = V.z, c0 = Math.floor((x - r) / FC), c1 = Math.floor((x + r) / FC), d0 = Math.floor((z - r) / FC), d1 = Math.floor((z + r) / FC); let k = 0;
-    if (!this.alto) { const g = A_geo(this.m.geometry); this.alto = g.y; this.ancho = g.r; } const h = this.alto * this.sm, w = m + this.ancho * this.sm;
-    for (let c = c0; c <= c1; c++) for (let d = d0; d <= d1; d++) { const L = this.cells.get((c + 512) * 1024 + d + 512); if (!L || !L.length || !st.cabe((c + 0.5) * FC, (d + 0.5) * FC, w + FC * 0.71, h)) continue; for (const i of L) { const o = i * 16; if (k >= this.max || !st.cabe(A[o + 12], A[o + 14], w, h)) continue; const e = k++ * 16; for (let q = 0; q < 16; q++) B[e + q] = A[o + q]; } }
+    const A = this.all, V = st.vis; let B = this.m.instanceMatrix.array; const r = V.per ? V.R + m + 8 : Math.hypot(V.a, V.b) + m + 8, x = V.x, z = V.z, c0 = Math.floor((x - r) / FC), c1 = Math.floor((x + r) / FC), d0 = Math.floor((z - r) / FC), d1 = Math.floor((z + r) / FC); let k = 0;
+    if (!this.alto) { const g = A_geo(this.m.geometry); this.alto = g.y; this.ancho = g.r; } if (V.px > 0.2 && this.bulto === undefined) { const b = this.m.geometry.boundingBox, X = b.max.x - b.min.x, Y = b.max.y - b.min.y, Z = b.max.z - b.min.z; this.bulto = Math.sqrt(X * Z * 0.67 + Math.max(X, Z) * Y * 0.74); } if (this.bulto * this.sm < V.px * 2.8) { this.m.count = 0; this.m.visible = false; this.dirty = false; return; } const h = this.alto * this.sm, w = m + this.ancho * this.sm;
+    for (let c = c0; c <= c1; c++) for (let d = d0; d <= d1; d++) { const L = this.cells.get((c + 512) * 1024 + d + 512); if (!L || !L.length || !st.cabe((c + 0.5) * FC, (d + 0.5) * FC, w + FC * 0.71, h)) continue; for (const i of L) { const o = i * 16; if (!st.cabe(A[o + 12], A[o + 14], w, h)) continue; if (k >= this.max) { if (V.px < 0.2) continue; B = this.crece(k + 1); } const e = k++ * 16; for (let q = 0; q < 16; q++) B[e + q] = A[o + q]; } }
     this.m.count = k; this.m.visible = k > 0; const a = this.m.instanceMatrix; if (k) { a.clearUpdateRanges(); a.addUpdateRange(0, k * 16); a.needsUpdate = true; } this.dirty = false;
   }
 }
