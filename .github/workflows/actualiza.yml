@@ -1,0 +1,17 @@
+# Comprueba en un Windows de verdad que una versión instalada se actualiza sola a la siguiente.
+name: Actualización
+on:
+  push:
+    branches: [claude/serene-dijkstra-6zyndx]
+    paths: [.github/workflows/actualiza.yml, tools/actualiza/**]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  publicada:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - shell: pwsh
+        run: tools/actualiza/prueba.ps1 -Desde v3.8.0
