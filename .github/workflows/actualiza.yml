@@ -14,4 +14,4 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - shell: pwsh
-        run: tools/actualiza/prueba.ps1 -Desde v3.8.0
+        run: tools/actualiza/prueba.ps1 -Desde v3.8.0 -SinGrafica
