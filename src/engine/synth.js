@@ -17,10 +17,6 @@ export async function synth(c) {
   make('click', 0.07, (d, n) => { const a = band(2300, 500), b = band(900, 160); for (let i = 0; i < n; i++) { const t = i / R, u = t - 0.032; d[i] = a() * 3 * Math.exp(-t * 420) + b() * 3 * Math.exp(-t * 260) + (u > 0 ? a() * 1.5 * Math.exp(-u * 520) : 0); } });
   // proyectil que cae: aire rasgado que baja de tono, no un silbato
   make('whistle', 1.15, (d, n) => { let y = 0, v = 0; for (let i = 0; i < n; i++) { const t = i / R, u = t / 1.15, w = 2 * Math.sin(Math.PI * (1500 - 950 * u) / R); y += w * v; v += w * (noise() - y - v * 0.16); d[i] = v * u ** 2 * Math.min(1, (1.15 - t) / 0.03); } });
-  // despertador de cuerda: el martillo repica entre dos campanas
-  make('timbre', 0.55, (d, n) => { const F = [[1980, 1], [2210, 0.9], [4870, 0.5], [5530, 0.4]], w = band(7000, 2500); for (let o = 0, k = 0; o < 0.5; o += 0.042, k++) for (let i = o * R | 0; i < n; i++) { const t = i / R - o, e = Math.exp(-t * 26); if (e < 0.01) break; d[i] += (Math.sin(TAU * F[k % 2][0] * t) + Math.sin(TAU * F[2 + k % 2][0] * t) * 0.5) * e * 0.5 + w() * 2.4 * Math.exp(-t * 300); } });
-  // un golpe al aire
-  make('swing', 0.24, (d, n) => { const w = band(2600, 500); for (let i = 0; i < n; i++) { const t = i / n; d[i] = w() * Math.sin(Math.PI * t) ** 2; } });
   // balas: chasquido supersónico al pasar (onda en N y silbido de la estela), rebotes y casquillos
   for (const [k, u] of [['', 1], ['2', 1.25], ['3', 0.8]]) {
     make('zumba' + k, 0.42, (d, n) => { const w = band(9000, 1800), l = band(1600, 300); let ph = 0; for (let i = 0; i < n; i++) { const t = i / R, p = t * 1000 / (0.55 / u); d[i] = (p < 1 ? (1 - 2 * p) * 1.7 : 0) + w() * 3.2 * Math.exp(-t * 210) + l() * 2.2 * Math.exp(-Math.max(0, t - 0.03) * 34) * Math.min(1, t / 0.03) * 0.5; ph += TAU * (3300 * u * Math.exp(-t * 7)) / R; d[i] += Math.sin(ph + w() * 0.8) * 0.09 * Math.exp(-t * 16) * Math.min(1, t / 0.01); } });

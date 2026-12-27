@@ -9,7 +9,7 @@ export const SIZE = 3200; const TILES = 25, T = SIZE / TILES, W2 = (HALF * 2).to
  */
 export class Ground {
   constructor(stage) {
-    this.stage = stage; this.huellas = new Huellas(stage); /* celdas excavadas: el suelo no se dibuja y se ve la zanja */ this.hoyos = new Uint8Array(NC * NC); const ht = this.tHoyo = new THREE.DataTexture(this.hoyos, NC, NC, THREE.RedFormat); ht.minFilter = ht.magFilter = THREE.NearestFilter; ht.unpackAlignment = 1; ht.needsUpdate = true; this.huellas.u.tHoyo = { value: ht }; this.ops = []; this.res = stage.q === 'high' ? 1536 : stage.q === 'mid' ? 1280 : 768; this.keep = stage.q === 'low' ? 9 : 14; this.clock = 0;
+    this.stage = stage; stage.mio(this); this.huellas = new Huellas(stage); /* celdas excavadas: el suelo no se dibuja y se ve la zanja */ this.hoyos = new Uint8Array(NC * NC); const ht = this.tHoyo = new THREE.DataTexture(this.hoyos, NC, NC, THREE.RedFormat); ht.minFilter = ht.magFilter = THREE.NearestFilter; ht.unpackAlignment = 1; ht.needsUpdate = true; this.huellas.u.tHoyo = { value: ht }; this.ops = []; this.res = stage.q === 'high' ? 1536 : stage.q === 'mid' ? 1280 : 768; this.keep = stage.q === 'low' ? 9 : 14; this.clock = 0;
     this.wres = stage.q === 'low' ? 2048 : 4096; this.wide = this.paper(this.wres); const bt = this.bio = new THREE.DataTexture(biomePixels(), GRID, GRID); bt.minFilter = bt.magFilter = THREE.LinearFilter; bt.needsUpdate = true; this.black = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); this.black.needsUpdate = true;
     this.tiles = []; this.has = new Set(); this.tgeo = new THREE.PlaneGeometry(T, T).rotateX(-Math.PI / 2);
     // plancha que se ve más allá de las zonas. Va en trozos: con dos triángulos de kilómetros, a ras de suelo se perdía precisión y tapaba la arena en blanco
@@ -79,7 +79,7 @@ export class Ground {
     for (const t of all ? near.map((n) => n[1]) : best ? [best] : []) { const p = this.paper(R); this.paint(p.g, R, T, t.x, t.z); t.tex?.dispose(); t.r = R; p.tex.onUpdate = () => { p.cv.width = p.cv.height = 1; p.tex.onUpdate = null; }; t.tex = p.tex; t.used = this.clock; t.m.u.tP.value = p.tex; t.m.u.uP.value.set(T, t.x, t.z); }
     const live = this.tiles.filter((t) => t.tex); if (live.length > this.keep) { const o = live.sort((a, b) => a.used - b.used)[0]; if (o.used < this.clock) { o.tex.dispose(); o.tex = null; o.m.u.tP.value = this.wide.tex; o.m.u.uP.value.set(SIZE, 0, 0); } }
   }
-  dispose() { this.huellas.dispose(); this.tHoyo.dispose(); for (const t of this.tiles) t.tex?.dispose(); this.wide.tex.dispose(); this.black.dispose(); }
+  dispose() { this.huellas.dispose(); this.tHoyo.dispose(); for (const t of this.tiles) t.tex?.dispose(); this.wide.tex.dispose(); this.black.dispose(); this.bio.dispose(); this.tgeo.dispose(); }
   /** El cráter enseña la tierra de debajo: oscura en la nieve, rojiza en la selva. */
   crater(x, z, r) { this.decals.crater.add(x, z, r * 2.15, 0, Math.random() * 4 | 0, 1, SOIL[biomeAt(x, z)] || 0); }
   scorch(x, z, r, a = 0.8) { this.decals.scorch.add(x, z, r * 2, Math.random() * 6.28, 4 + (Math.random() * 4 | 0), a); }

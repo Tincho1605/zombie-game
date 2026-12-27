@@ -1,4 +1,4 @@
-// Conducción: los vehículos van entre edificios sin dar vueltas, sin meterse en las paredes y sin quedarse atascados; también en grupo y con el coche de Supervivencia.
+// Conducción: los vehículos van entre edificios sin dar vueltas, sin meterse en las paredes y sin quedarse atascados; también en grupo y los bandidos.
 const abre = require('./navegador.cjs'), ok = (c, t, x) => console.log(c ? '  ok ' : 'FALLO', t, x === undefined ? '' : JSON.stringify(x));
 (async () => {
   const p = await abre({ width: 900, height: 560 }); await p.guerra(); await p.adv(0.5);

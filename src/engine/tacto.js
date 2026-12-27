@@ -10,8 +10,8 @@ export class Tacto {
   /** Una vez por fotograma: desde dónde se escucha y de quién es la partida. fx: para el polvo de lo que cae. */
   cuadro(g, st, dt) { this.g = g; this.st = st; this.cupo = Math.min(5, this.cupo + dt * 13); const S = this.a.s; OYE.r = !S || !g || this.a.muted ? 0 : S.per ? 26 : S.zoom < 64 ? 14 + S.zoom * 0.95 : 0; if (S) { OYE.x = S.target.x; OYE.z = S.target.z; } }
   /** Qué se pisa: el piso de una casa, el asfalto, una pista de tierra, barro si llueve… */
-  suelo(x, z) { const g = this.g, S = this.a.s; if (S.bajo) return 'tierra'; if (g?.yo?.dentro && Math.hypot(x - S.target.x, z - S.target.z) < 14) return 'calle'; const b = biomeAt(x, z), via = g?.nav?.onRoad?.(x, z); if (via) return b === 'ciudad' ? 'calle' : b === 'nieve' ? 'nieve' : this.moja() ? 'barro' : 'tierra'; if (b === 'selva' && this.moja()) return 'barro'; return SUELO[b] || 'tierra'; }
-  moja() { return (this.a.s.air?.rain || 0) > 0.45 || this.g?.vida?.llueve > 0; }
+  suelo(x, z) { const g = this.g, S = this.a.s; if (S.bajo) return 'tierra'; const b = biomeAt(x, z), via = g?.nav?.onRoad?.(x, z); if (via) return b === 'ciudad' ? 'calle' : b === 'nieve' ? 'nieve' : this.moja() ? 'barro' : 'tierra'; if (b === 'selva' && this.moja()) return 'barro'; return SUELO[b] || 'tierra'; }
+  moja() { return (this.a.s.air?.rain || 0) > 0.45; }
   toca(que, c, x, z, pie, v, s) {
     const A = this.a, S = A.s; if (!A.c || A.c.state !== 'running' || !A.b.p_tierra) return; const d = Math.hypot(x - S.target.x, z - S.target.z), k = c.k, zo = k.zombie, bes = k.bicho || k.height > 2.4, cerca = S.per ? 1 : Math.max(0, Math.min(1, (46 - S.zoom) / 26)) ** 1.2, K = Math.max(0, 1 - d / OYE.r) ** 1.5 * (S.per ? (d < 0.9 ? 0.75 : 1.2) : 1); if (K < 0.02) return; const lado = A.lado(x, z), lp = S.per ? Math.max(1500, 16000 * Math.exp(-d / 12)) : 0; this.n++; this.ultimo = que;
     if (que === 'paso') {
@@ -21,7 +21,7 @@ export class Tacto {
       if (zo && !bes && c.g !== 'run' && R() < 0.4) A.breve('p_arrastra', TOMA.arrastra[0], h * 0.9, lado, 0.85 + R() * 0.25, lp || 5200, 0.05);
     } else if (que === 'cae') {
       const w = K * Math.max(bes ? 0.6 : 0.12, cerca); A.breve('cae', 4, w * (bes ? 1.1 : 0.62), lado, bes ? 0.62 : 0.9 + R() * 0.2, bes ? 1800 : lp); if (bes) A.breve('p_pesado', 3, w * 1.6, lado, 0.6); const t = this.suelo(x, z); A.breve('p_' + t, TOMA[t][0], w * 0.4, lado, 0.7 + R() * 0.1); if (!zo) A.breve('tela', 4, w * 0.5, lado, 1, 0, 0.09);
-      const fx = this.g?.fx; if (fx && !this.g.vida?.dentro && t !== 'calle') fx.dust(x, z, bes ? 6 : 1, bes ? 1.6 : 0.55); if (bes && this.st) this.st.shake += 0.3 * w;
+      const fx = this.g?.fx; if (fx && t !== 'calle') fx.dust(x, z, bes ? 6 : 1, bes ? 1.6 : 0.55); if (bes && this.st) this.st.shake += 0.3 * w;
     } else if (que === 'postura') this.ropa(x, z, 0.8 + v * 0.35);
     else if (que === 'arrastra') { if (this.cupo < 1) return; this.cupo--; A.breve('p_arrastra', 4, K * cerca * 0.45, lado, 0.75 + R() * 0.2, lp || 6000); }
     else if (que === 'golpe') { const w = K * Math.max(0.15, cerca); A.breve(R() < 0.6 ? 'imp_muro' : 'imp_tierra', 3, w * 0.42, lado, 0.9 + R() * 0.2, lp); const yaw = c.yaw; this.g?.fx?.puff(x + Math.sin(yaw) * 1.5, 0.25, z + Math.cos(yaw) * 1.5, { r: 0.55, g: 0.5, b: 0.42, al: 0.35, s0: 0.2, s1: 1, life: 0.6, vy: 0.9, drag: 2 }); }

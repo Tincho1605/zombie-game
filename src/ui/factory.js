@@ -8,7 +8,7 @@ export class Factory {
     this.e.addEventListener('pointerdown', (e) => e.stopPropagation()); this.e.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && !b.disabled) this.act(b.dataset); });
   }
   get open() { return !this.e.hidden; }
-  toggle(tab, v) { const same = !tab || tab === this.tab; if (tab) this.tab = tab; this.e.hidden = !(v ?? (this.e.hidden || !same)) || this.app.state !== 'play'; this.key = ''; if (this.open) this.draw(this.app.game); }
+  toggle(tab, v) { const same = !tab || tab === this.tab; if (tab) this.tab = tab; this.e.hidden = !(v ?? (this.e.hidden || !same)) || this.app.state !== 'play'; this.key = ''; if (this.open) { this.app.hud.cierra(); this.draw(this.app.game); } }
   act(d) {
     const g = this.app.game, n = +d.n; if (d.tab) { this.tab = d.tab; this.key = ''; } if (d.a === 'close') return this.toggle(null, false); if (d.a === 'send') g.sendMiners(g.deps[n]); if (d.a === 'recall') g.recall(g.deps[n]); if (d.a === 'see') this.app.stage.look(g.deps[n].x, g.deps[n].z); if (d.a === 'sci') g.setSci(g.sci + n); if (d.a === 'make') g.turnoKit(d.k); if (d.a === 'tech') g.research(d.k); if (d.a === 'piece') g.orderPiece(n); if (d.a === 'launch' && g.launch()) this.toggle(null, false); if (d.a === 'nest') { const q = g.nests.find((o) => o.mother === d.k); this.app.stage.look(q.x, q.z); } this.app.audio.play('click'); this.draw(g, true);
   }

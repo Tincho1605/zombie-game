@@ -2,8 +2,8 @@
 // Solo se vuelven infectados de verdad, con cuerpo, vida y hambre, cuando hay alguien cerca o les cae algo encima.
 import { A } from '../engine/assets.js'; import { CITY } from './biomes.js'; import { AUTOPISTAS, PUEBLOS } from './ciudad.js'; import { HQ } from './map.js'; import { HALF, isDeep } from './nav.js';
 const TAU = Math.PI * 2, SC = 1.42, G = 4, GN = Math.ceil(HALF * 2 / G), TIPO = ['man', 'woman'], CH = ['z_man', 'z_woman'], ENTRA = 60, SALE = 118;
-/** Cuántos vecinos hay según el modo: en las misiones y en Supervivencia manda el guion y el sigilo. */
-const DENSO = { horda: 1, historia: 0.5, supervivencia: 0.62 }, VIVO = 0, MUERTO = 1, FUERA = 2;
+/** Cuántos vecinos hay según el modo: en las misiones manda el guion. */
+const DENSO = { horda: 1, historia: 0.5 }, VIVO = 0, MUERTO = 1, FUERA = 2;
 
 export const Gentio = {
   initGentio() {
@@ -42,7 +42,7 @@ export const Gentio = {
   caeVecino(q) { this.vecE[q.vec - 1] = MUERTO; q.vecB.v--; },
   /** Cada medio segundo: entran los que tienen a alguien cerca y vuelven a su calle los que ya no. */
   stepGentio(dt) {
-    if (!this.gentio || (this.vecT -= dt) > 0) return; this.vecT = 0.4; const O = [], E = this.vecE, t = this.t; for (const s of this.squads) if (!isDeep(s.z)) O.push([s.x, s.z, Math.max(ENTRA, Math.min(88, (s.d.arty ? 0 : s.d.range || 0) + 14))]); if (this.hq.alive) O.push([this.hq.x, this.hq.z, 66]); for (const a of this.air) O.push([a.cx, a.cz, 44]); if (this.vida) for (const s of this.camps) if (s.alive) O.push([s.x, s.z, 40]);
+    if (!this.gentio || (this.vecT -= dt) > 0) return; this.vecT = 0.4; const O = [], E = this.vecE, t = this.t; for (const s of this.squads) if (!isDeep(s.z)) O.push([s.x, s.z, Math.max(ENTRA, Math.min(88, (s.d.arty ? 0 : s.d.range || 0) + 14))]); if (this.hq.alive) O.push([this.hq.x, this.hq.z, 66]); for (const a of this.air) O.push([a.cx, a.cz, 44]);
     for (const b of this.gentio) {
       if (b.v < b.n * 0.75 && (b.t += 0.4) > 34) { b.t = 0; if (!O.some((o) => Math.abs(o[0] - b.x) < 190 && Math.abs(o[1] - b.z) < 190)) for (let i = b.i0; i < b.i0 + b.n; i++) if (E[i] === MUERTO) { E[i] = VIVO; b.v++; break; } }
       if (!b.v) continue; const C = O.filter((o) => Math.abs(o[0] - b.x) < b.r + o[2] && Math.abs(o[1] - b.z) < b.r + o[2]); if (!C.length) continue;

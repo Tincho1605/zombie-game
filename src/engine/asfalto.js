@@ -5,7 +5,7 @@ import { HUE } from './huellas.js'; import { VE, RUIDO } from './vejez.js';
 export const FIRME = { pista: 0, carretera: 1, avenida: 2, acera: 3, cruce: 4, solar: 5, cueva: 6 };
 const CH = 192;
 export class Asfalto {
-  constructor(stage, ground) { this.stage = stage; this.ground = ground; this.ch = new Map(); this.mesh = []; }
+  constructor(stage, ground) { this.stage = stage; stage.mio(this); this.ground = ground; this.ch = new Map(); this.mesh = []; }
   bin(x, z) { const k = Math.floor(x / CH) * 4096 + Math.floor(z / CH); let c = this.ch.get(k); if (!c) this.ch.set(k, c = { p: [], q: [], k: [], i: [] }); return c; }
   quad(c, P, Q, kind, y) { const n = c.p.length / 3; for (let j = 0; j < 4; j++) { c.p.push(P[j][0], y, P[j][1]); c.q.push(...Q[j]); c.k.push(kind); } c.i.push(n, n + 1, n + 2, n, n + 2, n + 3); }
   /** Cinta a lo largo de unos puntos seguidos; fade(x, z) de 0 a 1 borra las marcas cerca de los cruces. */

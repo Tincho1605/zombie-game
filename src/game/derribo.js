@@ -20,7 +20,7 @@ export const Derribo = {
   ruina(b) {
     if (b.R) return b.R; const P = this.map.pool, [M, v] = this.moldeDe(b);
     if (b.tower) { P[`${b.type}_bajo`].hide(b.base); for (const [k, i] of b.fl) P[k].hide(i); P[b.roof[0]].hide(b.roof[1]); }
-    const viva = new Uint8Array(M.T); for (const o of M.occ) viva[o] = 1; const mk = new Mascara(M), R = b.R = { b, M, v, viva, cae: new Uint8Array(M.T), tiz: new Uint8Array(M.T), n: M.N, mk, seed: (b.x * 7.31 + b.z * 3.17) % 90, cos: Math.cos(b.ry), sin: Math.sin(b.ry), carry: 0, cola: [], monte: [], sucio: true, nav: 0, rev: 0, h0: b.h };
+    const viva = new Uint8Array(M.T); for (const o of M.occ) viva[o] = 1; const mk = this.masc(M), R = b.R = { b, M, v, viva, cae: new Uint8Array(M.T), tiz: new Uint8Array(M.T), n: M.N, mk, seed: (b.x * 7.31 + b.z * 3.17) % 90, cos: Math.cos(b.ry), sin: Math.sin(b.ry), carry: 0, cola: [], monte: [], sucio: true, nav: 0, rev: 0, h0: b.h };
     mk.pinta(viva, R.tiz); R.sucio = false; if (b.mesh) this.scene.remove(b.mesh); R.obj = casco(M, mk, R.seed); R.obj.position.set(b.x, 0, b.z); R.obj.rotation.y = b.ry; R.obj.updateMatrixWorld(true); this.scene.add(R.obj); b.mesh = R.obj; this.rotos.push(R); return R;
   },
   aLocal(R, x, z) { const a = x - R.b.x, c = z - R.b.z; return [a * R.cos - c * R.sin, a * R.sin + c * R.cos]; },
@@ -80,7 +80,7 @@ export const Derribo = {
     for (const v of l) { R.viva[v] = 0; R.cae[v] = 0; viva[v] = 1; const x = M.x0 + (v % nx + 0.5) * c, y = ((v / L | 0) + 0.5) * c, z = M.z0 + ((v / nx | 0) % nz + 0.5) * c; sx += x; sy += y; sz += z; a = [Math.min(a[0], x), Math.min(a[1], y), Math.min(a[2], z)]; b = [Math.max(b[0], x), Math.max(b[1], y), Math.max(b[2], z)]; }
     const n = l.length, V = n * c ** 3, C = new V3(sx / n, sy / n, sz / n); R.n -= n; R.sucio = true; R.nav = 0.5; const [wx, wz] = this.aMundo(R, C.x, C.z), on = this.ve(wx, wz, 1.5); if (on) this.polvo(wx, C.y, wz, Math.min(6, 2 + V / 40 | 0), 1.4, R);
     if (n < 7 || !on || this.trozos.length > (this.cal === 'low' ? 7 : 16)) { if (on) for (let i = 0; i < Math.min(12, n / 2); i++) this.fx.chunk(wx + (rnd() - 0.5) * 3, C.y, wz + (rnd() - 0.5) * 3, 0.3 + rnd() * 0.6, (rnd() - 0.5) * 6, rnd() * 3, (rnd() - 0.5) * 6); this.caido(R, wx, wz, V, 6); return; }
-    const mk = new Mascara(M); mk.pinta(viva, R.tiz); const e = c * 1.5, g = casco(M, mk, R.seed, 0.02, recorte(M, a.map((v) => v - e), b.map((v) => v + e))), o = new THREE.Group(); g.position.copy(C).negate(); o.add(g); o.position.set(wx, C.y, wz); o.quaternion.setFromAxisAngle(new V3(0, 1, 0), R.b.ry); this.scene.add(o);
+    const mk = this.masc(M); mk.pinta(viva, R.tiz); const e = c * 1.5, g = casco(M, mk, R.seed, 0.02, recorte(M, a.map((v) => v - e), b.map((v) => v + e))), o = new THREE.Group(); g.position.copy(C).negate(); o.add(g); o.position.set(wx, C.y, wz); o.quaternion.setFromAxisAngle(new V3(0, 1, 0), R.b.ry); this.scene.add(o);
     // sale empujado hacia fuera; si cedió una planta, vuelca hacia el lado sin apoyo
     let dx = C.x / (M.W / 2), dz = C.z / (M.D / 2); if (q.dir) { const k = hyp(...q.dir) || 1; dx = q.dir[0] / k * 1.5 + dx * 0.3; dz = q.dir[1] / k * 1.5 + dz * 0.3; } const d = new V3(dx, 0, dz).applyAxisAngle(new V3(0, 1, 0), R.b.ry), m = 0.5 + rnd() * 0.9; const f = this.empuje && this.t - this.empuje.t < 0.7 ? this.empuje : null; if (f) { const D = hyp(wx - f.x, wz - f.z) || 1, k = f.k * Math.max(0, 1 - D / f.r); d.x += (wx - f.x) / D * k; d.z += (wz - f.z) / D * k; }
     const h = [(b[0] - a[0] + c) / 2, (b[1] - a[1] + c) / 2, (b[2] - a[2] + c) / 2]; this.trozos.push({ R, o, g, V, h, v: new V3(d.x * m, f ? 1.2 : 0, d.z * m), w: new V3(d.z * 0.5 + (rnd() - 0.5) * 0.4, (rnd() - 0.5) * 0.3, -d.x * 0.5 + (rnd() - 0.5) * 0.4), t: 0, ero: 0.02, meta: 0 });
@@ -132,8 +132,10 @@ export const Derribo = {
     });
   },
   /** Dibuja una pieza de muestra bajo el suelo al empezar, para que los sombreadores estén listos antes del primer derrumbe. */
-  templa() { if (this.muestra === null) return; if (!this.muestra) { const [M] = this.moldeDe({ type: 'house_b', ry: 0, w: 9.6, d: 8.6 }), mk = new Mascara(M); mk.pinta(new Uint8Array(M.T).fill(1), new Uint8Array(M.T)); this.muestra = { o: casco(M, mk, 1), n: 0 }; this.muestra.o.traverse((o) => { o.frustumCulled = false; }); this.scene.add(this.muestra.o); } const m = this.muestra; m.o.position.set(this.stage.target.x, -40, this.stage.target.z); if (++m.n > 40) { m.o.visible = false; this.muestra = null; } },
-  tira(q) { this.scene.remove(q.o); q.g.userData.tira(); },
+  templa() { if (this.muestra === null) return; if (!this.muestra) { const [M] = this.moldeDe({ type: 'house_b', ry: 0, w: 9.6, d: 8.6 }), mk = this.masc(M); mk.pinta(new Uint8Array(M.T).fill(1), new Uint8Array(M.T)); this.muestra = { o: casco(M, mk, 1), n: 0 }; this.muestra.o.traverse((o) => { o.frustumCulled = false; }); this.scene.add(this.muestra.o); } const m = this.muestra; m.o.position.set(this.stage.target.x, -40, this.stage.target.z); if (++m.n > 40) { m.o.visible = false; this.muestra = null; } },
+  /** Máscara de rotura de un edificio o de un trozo: se suelta con él o, a más tardar, con el mundo. */
+  masc(M) { const m = new Mascara(M); this.stage.mio(m.t); return m; },
+  tira(q) { this.scene.remove(q.o); q.g.userData.tira(); this.stage.mios.delete(q.g.userData.t); },
   /** Estado de los edificios dañados para la partida guardada: tramos alternos de celdas en pie y caídas. */
   guardaDerribo() { return this.rotos.filter((R) => !R.b.propia && (R.b.id < this.map.fijos || R.b.tower)).map((R) => { const l = []; let c = 1, n = 0; for (const v of R.M.occ) { const a = R.viva[v] && !R.cae[v] ? 1 : 0; if (a === c) n++; else { l.push(n.toString(36)); n = 1; c = a; } } l.push(n.toString(36)); return [R.b.id, R.b.alive ? Math.round(Math.min(9e8, R.b.hp)) : -1, l.join('.'), R.monte.map((m) => [m[0], ...m.slice(1, 6).map((v) => Math.round(v * 100) / 100)])]; }); },
   cargaDerribo(D) {

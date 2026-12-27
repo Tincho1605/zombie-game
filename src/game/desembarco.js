@@ -18,7 +18,7 @@ export const Desembarco = {
   },
   /** Vuelo con tres especialistas más: mineros, técnicos o constructores. */
   pideVuelo() {
-    if (!this.tiene('helipuerto')) return this.emit('deny', 'Construye antes un helipuerto'), false; if (this.vueloCd > 0) return this.emit('deny', `El próximo vuelo sale en ${Math.ceil(this.vueloCd)} s`), false; if (this.supply < 90) return this.emit('deny', 'Faltan suministros'), false; this.supply -= 90; this.vueloCd = 75;
+    if (!this.tiene('helipuerto')) return this.emit('deny', 'Construye antes un helipuerto'), false; if (this.vueloCd > 0) return this.emit('deny', `El próximo vuelo sale en ${Math.ceil(this.vueloCd)} s`), false; if (this.supply < 90) return this.emit('deny', 'Faltan suministros', 90), false; this.supply -= 90; this.vueloCd = 75;
     const h = this.hechas.find((o) => o.id === 'helipuerto'), p = this.nav.free(h ? h.x - 12 : HQ.x + 24, h ? h.z + 3 : HQ.z + 14, 14, true); this.llega('heli', { x: p[0], z: p[1] }, [{ k: 'peon' }, { k: 'peon' }, { k: this.sci < 4 ? 'sci' : 'peon' }]); this.emit('toast', 'Vuelo de personal en camino', 'good'); return true;
   },
   /** Rumbo de entrada más despejado para algo que va a ras de suelo. */
@@ -41,7 +41,7 @@ export const Desembarco = {
   /** Baja una persona, un vehículo o una caja. */
   baja(L, c) {
     const [x, z, a] = this.puerta(L), Z = L.Z; this.sfx(c.k === 'caja' ? 'crate' : 'garrison', x, z, { v: 0.6 }); if (c.k === 'tropa') {
-      if (!c.s) { const p = this.nav.free(Z.x + Math.sin(a) * 13, Z.z + Math.cos(a) * 13, 10), s = c.s = this.squad(c.type, x, z, a); if (this.red) this.dueno(s, this.eq[c.due] ? c.due : 0); while (s.members.length) s.members.pop(); s.x = p[0]; s.z = p[1]; s.base = { x: p[0], z: p[1] }; if (this.mod.startRank) { /* ya asciende al crearse */ } c.i = 0; }
+      if (!c.s) { const p = this.nav.free(Z.x + Math.sin(a) * 13, Z.z + Math.cos(a) * 13, 10), s = c.s = this.squad(c.type, x, z, a); if (this.red) s.due = this.eq[c.due] ? c.due : 0; while (s.members.length) s.members.pop(); s.x = p[0]; s.z = p[1]; s.base = { x: p[0], z: p[1] }; if (this.mod.startRank) { /* ya asciende al crearse */ } c.i = 0; }
       const s = c.s; this.addMember(s, c.i++); const m = s.members.at(-1); m.x = x; m.z = z; m.yaw = a; m.post = null; if (c.i < c.n) return false; return true;
     }
     if (c.k === 'veh') { const s = this.squad(c.type, x, z, a); this.move(s, x + Math.sin(a) * 9, z + Math.cos(a) * 9); return true; }

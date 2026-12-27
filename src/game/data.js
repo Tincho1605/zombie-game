@@ -1,6 +1,5 @@
 // Números del juego: unidades, zombis, poderes, cartas de mejora y mejoras permanentes.
 export const UNITS = {
-  vivo: { name: 'Superviviente', icon: 'people', ch: 'v_mano', n: 1, hp: 100, speed: 3.9, range: 0, dmg: 0, rate: 1, cost: 0, time: 0, pop: 0, radius: 0.5, vivo: true, unarmed: true },
   rifle: { name: 'Fusileros', icon: 'rifle', ch: 's_rifle', n: 5, hp: 62, speed: 5.6, range: 27, dmg: 12.5, rate: 2.5, cost: 80, time: 7, pop: 1, desc: 'Escuadra equilibrada. Dispara en movimiento.' },
   mg: { name: 'Ametralladora', icon: 'mg', ch: 's_mg', n: 3, hp: 66, speed: 4.6, range: 33, dmg: 11, rate: 6.2, cost: 120, time: 9, pop: 1, still: true, pose: 'prone', desc: 'Barre hordas. Tiene que estar parada para disparar.' },
   sniper: { name: 'Tiradores', icon: 'sniper', ch: 's_sniper', n: 2, hp: 50, speed: 5.4, range: 54, dmg: 210, rate: 0.62, cost: 150, time: 10, pop: 1, still: true, pose: 'prone', elite: true, req: 'cuartel', desc: 'Alcance enorme. Busca brutos y aulladoras.' },
@@ -33,15 +32,22 @@ export const ALLIES = {
   civ2: { name: 'Supervivientes', icon: 'people', ch: 'c_civ2', n: 3, hp: 90, speed: 6, range: 0, npc: true, civil: true, unarmed: true, pop: 0 },
   dumper: { name: 'Volquete', icon: 'truck', veh: ['dumper', null, null], n: 1, hp: 780, speed: 10.5, range: 0, npc: true, unarmed: true, pop: 0, radius: 2.2, crush: 3 },
 };
-/** Pestañas de la barra: cada una con sus tarjetas, que responden a las teclas 1 a 7. */
+/** Las cinco bandejas de la barra: cada una con sus tarjetas, que responden a las teclas 1 a 9 mientras está abierta. */
 export const TABS = [
-  { id: 'inf', name: 'Infantería', icon: 'rifle', list: ['rifle', 'mg', 'medic', 'sap', 'gren', 'sniper', 'flame', 'at', 'op'] },
-  { id: 'veh', name: 'Vehículos', icon: 'tank', list: ['technical', 'apc', 'bradley', 'tank', 'mlrs', 'paladin', 'tel', 'logi'] },
-  { id: 'air', name: 'Aire y defensas', icon: 'apache', list: ['blackhawk', 'apache', 'a10', 'ac130', 'reaper', 'cram', 'claymore'] },
-  { id: 'obra', name: 'Construir', icon: 'wrench', list: ['puesto', 'refugio', 'cuartel', 'lab', 'fundicion', 'taller', 'polvorin', 'cisterna', 'medico', 'helipuerto', 'plataforma', 'personal'] },
-  { id: 'campo', name: 'Fortificar', icon: 'dig', list: ['zanja', 'nido', 'alambre', 'saco', 'gavion', 'erizo', 'foso', 'bengala', 'torre'] },
+  { id: 'inf', name: 'Tropa', icon: 'rifle', list: ['rifle', 'mg', 'medic', 'sap', 'gren', 'sniper', 'flame', 'at', 'op'] },
+  { id: 'veh', name: 'Vehículos', icon: 'tank', list: ['technical', 'apc', 'bradley', 'tank', 'blackhawk', 'apache', 'mlrs', 'paladin', 'tel', 'logi'] },
+  { id: 'def', name: 'Defensas', icon: 'shield', list: ['turret', 'alambre', 'zanja', 'nido', 'wall', 'claymore', 'torre', 'cram', 'saco', 'gavion', 'erizo', 'foso', 'bengala'] },
+  { id: 'obra', name: 'Construir', icon: 'wrench', list: ['puesto', 'refugio', 'cuartel', 'lab', 'fundicion', 'taller', 'medico', 'helipuerto', 'plataforma', 'polvorin', 'cisterna', 'hq', 'personal'] },
+  { id: 'apoyo', name: 'Apoyo', icon: 'plane', list: ['mortar', 'air', 'a10', 'ac130', 'reaper', 'convoy'] },
 ];
-export const BUILD_ORDER = TABS.flatMap((t) => t.list);
+/** Lo que se pide desde la barra y no es ni tropa, ni edificio, ni apoyo aéreo. */
+export const OTROS = {
+  wall: { name: 'Muralla', icon: 'wall', tecla: 'B', desc: 'Arrastra para trazarla. Cada tramo cuesta 1 de acero. Deja huecos para que pase tu tropa.' },
+  convoy: { name: 'Convoy de suministros', corto: 'Convoy', icon: 'truck', tecla: 'V', desc: 'Tres camiones rellenan las reservas de la base. Vienen solos cuando quedan pocas, pero puedes adelantarlos.' },
+  hq: { name: 'Mejorar la base', corto: 'Mejorar base', icon: 'hq', desc: 'La base aguanta más y trabaja mejor.' },
+};
+/** Lo que la interfaz sencilla se guarda: en Ajustes, «Interfaz: completa» lo enseña todo. */
+export const DE_MAS = new Set(['saco', 'gavion', 'erizo', 'foso', 'bengala', 'logi', 'polvorin', 'cisterna']);
 
 export const ZOMBIES = {
   man: { ch: 'z_man', hp: 62, speed: 2.35, dmg: 12, cd: 1.1, clip: 'walk', xp: 1, sup: 1, r: 0.5 },

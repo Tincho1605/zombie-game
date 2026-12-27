@@ -44,6 +44,8 @@ async function comprueba() {
 const CSP = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob: data:; font-src 'self' data:; worker-src 'self' blob:; connect-src 'self' blob: data: ws: wss: https:";
 app.whenReady().then(() => {
   protocol.handle('horda', async (q) => { const u = new URL(q.url), f = path.normalize(path.join(RAIZ, decodeURIComponent(u.pathname))); if (u.host !== 'juego' || !f.startsWith(RAIZ + path.sep) || !fs.existsSync(f)) return new Response('', { status: 404 }); const r = await net.fetch(pathToFileURL(f).toString()), h = new Headers(r.headers); if (f.endsWith('.html')) h.set('Content-Security-Policy', CSP); return new Response(r.body, { status: r.status, headers: h }); });
+  // lo que se graba en la Película va solo a Vídeos › Horda Cero, sin preguntar dónde
+  session.defaultSession.on('will-download', (_, it, wc) => { const n = path.basename(it.getFilename()).replace(/[^\p{L}\p{N} ._-]/gu, '_').slice(-120); if (!wc?.getURL().startsWith(CASA) || !/\.(webm|mp4)$/i.test(n)) return it.cancel(); let d = PRUEBA; try { d ||= app.getPath('videos'); } catch { d = app.getPath('userData'); } d = path.join(d, 'Horda Cero'); fs.mkdirSync(d, { recursive: true }); it.setSavePath(path.join(d, n)); });
   session.defaultSession.setPermissionRequestHandler((_, p, ok) => ok(p === 'fullscreen' || p === 'pointerLock'));
   ventana(); app.on('activate', () => { if (!BrowserWindow.getAllWindows().length) { fuera = false; ventana(); } });
   require('./actualiza.cjs')({ avisa: (E) => { if (win && !win.isDestroyed()) win.webContents.send('version', E); }, mio, cierra: () => { fuera = true; } });

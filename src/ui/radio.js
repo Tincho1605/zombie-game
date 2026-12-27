@@ -22,7 +22,7 @@ const R0 = () => Math.random(), uno = (L) => L[R0() * L.length | 0], entre = (a,
 const GRITA = new Map(Object.entries(GRITOS).flatMap(([q, L]) => L.map((t) => [t, q]))); // quién sabe gritar cada frase
 export class Radio {
   constructor(audio) { this.audio = audio; this.modo = 'normal'; this.fin = -99; this.last = {}; this.prev = {}; this.sub = () => {}; this.calla = 0; try { this.oidas = JSON.parse(localStorage.getItem('hc-radio')) || []; } catch { this.oidas = []; } }
-  /** Enciende el aparato para una partida. En Supervivencia basta con esto: no hay tropa que hable. */
+  /** Enciende el aparato para una partida. */
   abre(g) { this.last = {}; this.g = g; this.quieto = 0; }
   bind(g) {
     this.abre(g); this.t = 0; this.espera = entre(30, 50); this.pelea = 0; this.dura = 0; this.antes = -1; const A = this.audio, on = (k, f) => g.listen(k, f), S = (key, who = 'm', s) => this.say(key, who, s), C = (...a) => this.charla(...a), seen = (s) => g.stage.onScreen(s.x, s.z);
@@ -49,13 +49,13 @@ export class Radio {
   any() { return Math.random() < 0.5 ? 'a' : 'b'; }
   /** Desde dónde se habla: la escuadra, el vehículo o el sitio de quien tiene la palabra. Nada si está fuera del mapa o en la base. */
   quien(q) {
-    const g = this.g; if (!g || g.vida) return null; const T = g.stage.target, cerca = (L) => { let b = null, d = 1e9; for (const s of L || []) { const D = Math.hypot(s.x - T.x, s.z - T.z); if (D < d) { d = D; b = s; } } return b; }, S = (f) => cerca(g.squads.filter((s) => !s.d.npc && !s.d.fixed && f(s)));
+    const g = this.g; if (!g) return null; const T = g.stage.target, cerca = (L) => { let b = null, d = 1e9; for (const s of L || []) { const D = Math.hypot(s.x - T.x, s.z - T.z); if (D < d) { d = D; b = s; } } return b; }, S = (f) => cerca(g.squads.filter((s) => !s.d.npc && !s.d.fixed && f(s)));
     if (q === 'a' || q === 'b') { const s = S((w) => w.voice === q && w.members?.length && !w.veh) || S((w) => !w.voice && w.members?.length && !w.veh) || S((w) => w.voice === q && !w.d.air && !w.d.arty); if (s) s.voice ||= q; return s; } if (q === 'c') return cerca(g.convoy?.cars.filter((s) => s.alive && !s.done)); if (q === 'd') return cerca(g.bandits.filter((z) => !z.dead)); if (q === 'p') return cerca(g.sites?.filter((s) => s.dep && !s.broken).map((s) => s.dep));
     return q === 'h' ? S((s) => s.d.air) : q === 'u' ? S((s) => s.type === 'sniper') : q === 't' ? S((s) => s.type === 'sap') : q === 's' ? S((s) => s.type === 'medic') : null;
   }
   /** Lo sucia que llega la voz (0 a 1): empeora con la distancia a la base, la tormenta, la aurora y los túneles; con la Antena de radio en nuestras manos llega mucho mejor. */
   senal(q, s) {
-    const g = this.g, casa = q === 'm' || q === 'V'; if (!g) return 0.2; const ant = g.sectors?.some((w) => w.id === 'radio' && w.own), lejos = s && !g.rap && !g.vida && !(g.mission && !g.mission.def.base) ? Math.min(1, Math.hypot(s.x - g.hq.x, s.z - g.hq.z) / 1500) : 0, bajo = (s ? s.z : g.stage.target.z) > 1354;
+    const g = this.g, casa = q === 'm' || q === 'V'; if (!g) return 0.2; const ant = g.sectors?.some((w) => w.id === 'radio' && w.own), lejos = s && !g.rap && !(g.mission && !g.mission.def.base) ? Math.min(1, Math.hypot(s.x - g.hq.x, s.z - g.hq.z) / 1500) : 0, bajo = (s ? s.z : g.stage.target.z) > 1354;
     return Math.min(0.9, (RUIDO[q] ?? 0.16) + lejos * (ant ? 0.2 : 0.5) + (casa ? 0.12 : 0.36) * (g.storm || 0) + (g.phase === 'tide' ? 0.12 : 0) + (bajo ? 0.32 : 0));
   }
   /**
@@ -73,7 +73,7 @@ export class Radio {
   cuadro(dt) { const e = this.en, A = this.audio; if (!e) return; EN.t += dt; EN.v = A.rad?.nivel() || 0; if (e.m && !e.m.dead) { e.m.an.habla = performance.now() / 1000 + 0.15; e.m.an.voz = 1; } }
   // ---------- conversaciones ----------
   /** ¿Existe ahora mismo quien tendría que hablar? */
-  esta(q) { const g = this.g; if (g.vida || q === 'm') return true; if (q === 'V') return !g.mission && !g.rap && (!g.cero || g.tiene('lab')); if (q === 'p') return g.sites?.some((s) => s.dep && !s.broken); return true; }
+  esta(q) { const g = this.g; if (q === 'm') return true; if (q === 'V') return !g.mission && !g.rap && (!g.cero || g.tiene('lab')); if (q === 'p') return g.sites?.some((s) => s.dep && !s.broken); return true; }
   /** Elige conversación: que esté grabada, que quien habla exista y que no se haya oído hace poco. */
   elige(sit, o = {}) {
     const [k, a = 0, b] = TROZO[sit] || [sit], A = this.audio, L = []; (CHARLAS[k] || []).forEach((s, i) => { if (i < a || i >= (b ?? 1e9)) return; const T = lee(s); if (o.con && T[0][0] !== o.con) return; if (T.some(([q, t]) => q === o.sin || !(o.libre || this.esta(q)) || !(t ? A.hay(idVoz(q, t)) : OK[q].some((x) => A.hay(idVoz(q, x)))))) return; L.push([k + i, T]); });
@@ -84,7 +84,7 @@ export class Radio {
   toca(pri) { return pri >= 5 || performance.now() / 1000 - this.fin >= this.rato.calla[pri < 2 ? 0 : pri < 4 ? 1 : 2]; }
   /** Lanza una conversación sobre ese asunto. pri: con qué derecho interrumpe. o.rad: ruido fijo; o.con y o.sin: quién la abre y quién no puede salir. */
   charla(sit, pri = 2, o = {}) {
-    const A = this.audio, g = this.g, k = TROZO[sit]?.[0] || sit, now = performance.now() / 1000; if (!g || (g.over && !g.vida) || !A.libre(pri) || !(o.ya || this.toca(pri)) || now - (this.last['#' + sit] ?? -99) < (PAUSA[k] ?? 20) || (pri < 3 && now - this.calla < 3)) return false; const E = this.elige(sit, o); if (!E) return false;
+    const A = this.audio, g = this.g, k = TROZO[sit]?.[0] || sit, now = performance.now() / 1000; if (!g || g.over || !A.libre(pri) || !(o.ya || this.toca(pri)) || now - (this.last['#' + sit] ?? -99) < (PAUSA[k] ?? 20) || (pri < 3 && now - this.calla < 3)) return false; const E = this.elige(sit, o); if (!E) return false;
     const T = E.T.map(([q, t]) => [q, t || uno(OK[q].filter((x) => A.hay(idVoz(q, x))))]), ch = { pri, id: E.id, T, corta: () => { ch.fin = true; clearTimeout(ch.tm); this.calla = performance.now() / 1000; } }; if (!A.reserva(ch)) return false;
     this.last['#' + sit] = now; this.quieto = 0; this.oidas = this.oidas.filter((q) => q !== E.id); this.oidas.push(E.id); if (this.oidas.length > 190) this.oidas.shift(); try { localStorage.setItem('hc-radio', JSON.stringify(this.oidas)); } catch { /* da igual */ }
     const acaba = () => { if (ch.fin) return; ch.corta(); A.suelta(ch); }, di = (i, B) => {
@@ -119,8 +119,6 @@ export class Radio {
     const falta = g.nextWave - g.t; if (!g.rap && g.phase === 'war' && this.antes !== g.wave && falta > 5 && falta < 17) { this.antes = g.wave; if (R0() < 0.8 && this.charla('antes', 2)) return; }
     if (this.quieto > this.espera) { this.quieto = 0; const S = this.rato.solo; if (!S) { this.espera = 60; return; } this.espera = entre(...S[this.pelea > 0.12 ? 1 : 0]); this.ambiente(); }
   }
-  /** Supervivencia: con un transistor encima, a ratos se cuela alguien. */
-  escucha(dt, lleva) { if (!lleva) { this.quieto = 0; return; } const A = this.audio; if (A.cur || A.charla) this.quieto = 0; else this.quieto += dt; if (this.quieto > (this.espera2 ||= entre(45, 80))) { this.quieto = 0; this.espera2 = entre(80, 170); this.mundo(); } }
   /** Las respuestas a tus órdenes son cortas: una de vez en cuando basta para saber que te oyen. */
   contesta(now) { return now - this.fin >= Math.min(12, this.rato.calla[0]); }
   say(key, who, s) {

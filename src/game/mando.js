@@ -13,11 +13,11 @@ export const Mando = {
   initMando() { this.cmd = { on: false, doc: 'eq', buy: true }; this.forces = []; this.mT = 0; this.fN = 1; },
   /** Pone o quita el modo automático a unas escuadras. */
   setAuto(L, v = !L.every((s) => s.auto)) { L = L.filter((s) => !s.d.npc && !s.d.fixed); if (!L.length) return; for (const s of L) { s.auto = v; s.manT = 0; if (!v) this.release(s); } this.emit('auto', v, L); },
-  setCmd(on) { if (this.red) { const D = this.cmd.de ||= []; on ??= !D[this.quien]; D[this.quien] = on; this.cmd.on = D.some(Boolean); if (!on) for (const s of this.squads) if (!s.auto && s.due === this.quien) this.release(s); this.sfx(on ? 'capture' : 'order', undefined, undefined, { v: 0.5 }); return this.emit('cmd', on); } on ??= !this.cmd.on; this.cmd.on = on; if (!on) for (const s of this.squads) if (!s.auto) this.release(s); this.sfx(on ? 'capture' : 'order', undefined, undefined, { v: 0.5 }); this.emit('cmd', on); },
+  setCmd(on) { on ??= !this.cmd.on; this.cmd.on = on; if (!on) for (const s of this.squads) if (!s.auto) this.release(s); this.sfx(on ? 'capture' : 'order', undefined, undefined, { v: 0.5 }); this.emit('cmd', on); },
   release(s) { if (!s.force) return; s.force.sq = s.force.sq.filter((q) => q !== s); s.force = null; s.duty = ''; s.pace = 1; },
   /** Una orden tuya aparta a la escuadra del plan durante medio minuto. */
-  override(L) { for (const s of L) if (s.auto || this.enMando(s)) { s.manT = this.t + 30; this.release(s); } },
-  eligible(s) { return s.alive && s.type !== 'logi' && !s.d.npc && !s.d.fixed && !s.d.civil && !s.d.arty && !s.d.air && !s.aboard && (s.auto || this.enMando(s)) && this.t > (s.manT || 0); },
+  override(L) { for (const s of L) if (s.auto || this.cmd.on) { s.manT = this.t + 30; this.release(s); } },
+  eligible(s) { return s.alive && s.type !== 'logi' && !s.d.npc && !s.d.fixed && !s.d.civil && !s.d.arty && !s.d.air && !s.aboard && (s.auto || this.cmd.on) && this.t > (s.manT || 0); },
   fit(s) { return (s.veh ? s.hp / s.maxHp : s.members.reduce((n, m) => n + (ok(m) ? Math.min(1, m.hp / m.maxHp) : 0), 0) / Math.max(1, s.d.n)) * Math.min(1, 0.35 + Math.min(s.mun ?? 1, s.gas ?? 1) * 3); },
   might(F) { return F.sq.reduce((n, s) => n + (POWER[s.type] || 3) * this.fit(s) * (1 + s.rank * 0.15) * this.mod.dmg, 0); },
   /** Fuerza enemiga alrededor de un punto, en la misma unidad. */
@@ -99,7 +99,7 @@ export const Mando = {
   doPatrol(F, T) { if (!F.at || F.t > 18) { const a = rnd() * TAU, p = this.nav.free(T.x + Math.sin(a) * 17, T.z + Math.cos(a) * 17, 8, true), t = F.t; F.at = { x: p[0], z: p[1] }; F.t = Math.max(0.1, t > 18 ? 0.1 : t); } F.sq.forEach((s, i) => { if (this.mission && (s.goBuilding || s.cqb || s.garrison)) { s.duty = 'Vigila desde el edificio'; return; } this.go(s, F.at.x + (i % 2 ? 5 : -5), F.at.z + (i >> 1) * 5, 5); s.duty = 'Patrulla'; }); },
   // ---------- artillería y reclutas ----------
   autoGuns() {
-    this.agT = (this.agT || 0) + 1; if (this.agT % 3) return; const G = this.squads.filter((s) => s.alive && s.d.arty && (s.auto || this.enMando(s)) && this.t > (s.manT || 0) && s.reload <= 0 && s.state !== 'deploy'); if (!G.length) return; const H = this.zeds.filter((q) => !q.dead && (q.hunt || q.d.bandit) && !isDeep(q.z)); if (!H.length) return;
+    this.agT = (this.agT || 0) + 1; if (this.agT % 3) return; const G = this.squads.filter((s) => s.alive && s.d.arty && (s.auto || this.cmd.on) && this.t > (s.manT || 0) && s.reload <= 0 && s.state !== 'deploy'); if (!G.length) return; const H = this.zeds.filter((q) => !q.dead && (q.hunt || q.d.bandit) && !isDeep(q.z)); if (!H.length) return;
     for (const s of G) { const need = s.d.arty === 'missile' ? 42 : s.d.arty === 'gun' ? 6 : 13, r = s.d.blast * this.mod.blast + 4; let b = null, bn = need; for (let i = 0; i < 26; i++) { const q = H[rnd() * H.length | 0], d = dist(q, s); if (d < s.d.min || d > s.d.range || !this.explored(q.x, q.z)) continue; const n = this.count(q.x, q.z, r); if (n > bn && !this.squads.some((o) => !(o.alt > 2) && dist(o, q) < r + 5) && dist(q, HQ) > r + 13) { bn = n; b = q; } } if (b && this.fire(s, b.x + (b.dx || 0) * 3, b.z + (b.dz || 0) * 3)) return; }
   },
   autoBuy() {

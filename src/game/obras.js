@@ -51,7 +51,7 @@ export const Obras = {
   sitio(id) { const d = OBRAS[id], [sx, sz] = d.s, HQ = id === 'puesto' ? HQ0 : this.mandoEn(); for (let r = 0; r < 30; r += 3) for (let i = 0, n = r ? Math.ceil(r * 1.2) : 1; i < n; i++) { const a = i / n * TAU + 0.4, x = Math.round(HQ.x + sx + Math.cos(a) * r), z = Math.round(HQ.z + sz + Math.sin(a) * r); if (!this.cabe(id, x, z)) return [x, z, 0]; } return null; },
   /** Marca un solar: descarga el material y espera a que llegue quien lo trabaje. */
   planta(id, x, z, ry = 0, gratis) {
-    const d = OBRAS[id]; if (!gratis) { const no = this.cabe(id, x, z, ry); if (no) return this.emit('deny', no), null; if (this.supply < d.cost) return this.emit('deny', 'Faltan suministros'), null; this.supply -= d.cost; }
+    const d = OBRAS[id]; if (!gratis) { const no = this.cabe(id, x, z, ry); if (no) return this.emit('deny', no), null; if (this.supply < d.cost) return this.emit('deny', 'Faltan suministros', d.cost), null; this.supply -= d.cost; }
     const m = this.map, [w, d2] = this.medidas(id, ry), old = VIEJO[id] && m[VIEJO[id]]; let b = null;
     if (d.plano) { b = { x, z, w, d: d2, h: 0, hp: 1, maxHp: 1, alive: true, mesh: mesh(d.type) }; b.mesh.position.set(x, 0.02, z); b.mesh.castShadow = false; this.scene.add(b.mesh); }
     else if (old?.off) { b = old; Object.assign(b, { x, z, ry, w, d: d2, off: false, oculta: false }); b.mesh.position.set(x, 0, z); b.mesh.rotation.y = ry; b.mesh.updateMatrix(); this.nav.rect(x, z, w, d2, 1, true, b.id); this.ground.blob(x, z, Math.max(w, d2) * 0.75, 'rgb(0,60,0)'); }

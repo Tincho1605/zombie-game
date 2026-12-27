@@ -7,8 +7,8 @@ export class Guia {
     this.app = app; this.cual = cual; this.i = 0; this.t = 0; this.vistos = {}; const g = this.g = app.game; g.listen('garrison', () => { this.gar = 1; }); g.listen('obra', (o) => { if (o.def.campo) this.campo = 1; });
     this.steps = cual === 'rapida' ? this.rapida(g) : [...(cual === 'cero' ? this.cero(g) : this.base(g)), ...this.comun(g)]; this.sueltos = cual === 'rapida' ? [] : this.avisos(g);
   }
-  /** Botón de la barra, o su pestaña si está escondido en otra. */
-  carta(t) { const H = this.app.hud, e = H.cards[t]; if (!e) return null; return e.hidden ? H.tabs.querySelector(`[data-tab="${TABS.findIndex((q) => q.list.includes(t))}"]`) : e; }
+  /** La tarjeta, si su bandeja está abierta; si no, el botón que la abre. */
+  carta(t) { const H = this.app.hud, e = H.cards[t]; if (!e) return null; const k = TABS.findIndex((q) => q.list.includes(t)); return H.abierta && H.ti === k ? e : H.tabs.querySelector(`[data-tab="${k}"]`); }
   propias(g) { return g.squads.filter((s) => !s.d.arty && !s.d.fixed && !s.d.npc); }
   base(g) {
     const a = this.app, M = g.sectors.find((s) => s.id === 'mercado');
@@ -36,7 +36,7 @@ export class Guia {
     const a = this.app, casa = () => { if (!this.casa?.alive) { const s = this.propias(g).find((q) => !q.veh) || g.hq; this.casa = g.map.buildings.filter((b) => b.alive && b.slots && !b.seg && !b.campo).sort((p, q) => hyp(p.x - s.x, p.z - s.z) - hyp(q.x - s.x, q.z - s.z))[0]; } return this.casa; };
     return [
       { g: ':E+der', t: 'Ocupa un edificio', v: 'g_edificio', at: casa, ok: () => this.gar, max: 45 }, { g: ':N', t: 'Abre la industria', v: 'g_industria', el: () => a.hud.pw.ind, ok: () => a.hud.factory.open, max: 25 },
-      { g: ':Tab', t: 'Más armas', v: 'g_armas', el: () => a.hud.tabs.querySelector('[data-tab="1"]'), ok: () => a.hud.ti > 0 && this.t > 2, max: 18 }, { g: ':M', t: 'Abre el mapa', v: 'g_mapa', ok: () => !a.hud.mapa.big.hidden, max: 18 },
+      { g: 'izq', t: 'Más armas', v: 'g_armas', el: () => a.hud.tabs.querySelector('[data-tab="2"]'), ok: () => a.hud.abierta && a.hud.ti > 0 && this.t > 2, max: 18 }, { g: ':M', t: 'Abre el mapa', v: 'g_mapa', ok: () => !a.hud.mapa.big.hidden, max: 18 },
     ];
   }
   /** Lo que solo se explica cuando pasa, una vez. */

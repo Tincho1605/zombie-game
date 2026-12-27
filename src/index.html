@@ -10,14 +10,22 @@
 <body class="inmenu">
 <canvas id="gl"></canvas><canvas id="ov"></canvas>
 <div id="hud">
-  <div id="res"><div class="r"><i id="supic"></i><b id="sup">0</b><span id="inc"></span></div><div class="r"><i id="popic"></i><b id="pop"></b><span>mando</span></div><div class="xp"><span id="lvl"></span><u><i id="xpbar"></i></u></div><div class="xp" id="stbox"><span><i id="stic"></i>Reservas <b id="stock"></b></span><u><i id="stbar"></i></u></div><button id="mats" aria-label="Abrir industria"></button><button class="xp" id="evbox" aria-label="Lo que la plaga ha aprendido"><span><i id="evic"></i>Plaga <b id="evo"></b></span><u><i id="evbar"></i></u></button></div>
-  <div id="wavebox"><span id="wname"></span><b id="wtime"></b><div id="nests"></div></div>
-  <button id="goal" aria-label="Proyecto Aurora"></button><button id="convoy" hidden></button>
-  <div id="top"><div class="k"><b id="kills">0</b><span>bajas</span></div><div id="time"></div><button id="bsound" aria-label="Sonido"></button><button id="bpause" aria-label="Menú"></button></div>
-  <canvas id="minimap" width="480" height="480" aria-label="Minimapa"></canvas>
-  <div id="cmd"></div><div id="sel"></div><div id="talk"></div><div id="onda"></div><div id="tact">PAUSA TÁCTICA<small>Da órdenes con calma · Espacio para seguir</small></div>
-  <div id="bar"><div id="build"></div><div id="powers"></div></div>
-  <div id="hint" hidden></div><div id="flecha" hidden></div><div id="toasts"></div><div id="chase">Siguiendo el misil · Esc o clic para volver</div><div id="combo"></div><div id="deny"></div>
+  <div id="izq">
+    <div id="res"><span class="r" id="supbox"><i id="supic"></i><b id="sup">0</b><em id="inc"></em></span><span class="r" id="popbox"><i id="popic"></i><b id="pop"></b></span><span class="r" id="stbox"><i id="stic"></i><b id="stock"></b></span><span class="r mas" id="lvbox"><b id="lvl"></b><u><i id="xpbar"></i></u></span><button class="r mas" id="evbox" aria-label="Lo que la plaga ha aprendido"><i id="evic"></i><b id="evo"></b></button></div>
+    <button id="mats" class="mas" aria-label="Abrir industria"></button>
+    <button id="goal" aria-label="Objetivo"></button>
+  </div>
+  <div id="arriba">
+    <div id="wavebox"><span id="wname"></span><b id="wtime"></b><u><i id="wbar"></i></u><div id="nests" class="mas"></div></div>
+    <div id="tact"><b>Pausa</b> Da órdenes con calma y pulsa Espacio para seguir</div>
+    <button id="convoy" hidden></button>
+    <div id="hint" hidden></div><div id="talk"></div>
+  </div>
+  <div id="der"><div id="top"><div id="time"></div><button id="bpause" aria-label="Menú"></button></div><div id="toasts"></div></div>
+  <div id="mini"><canvas id="minimap" width="480" height="480" aria-label="Minimapa"></canvas></div>
+  <div id="sel"></div>
+  <div id="pie"><div id="onda"></div><div id="consejo" hidden></div><div id="bar"><div id="build"></div></div></div>
+  <div id="flecha" hidden></div><div id="chase">Siguiendo el misil · Esc o clic para volver</div><div id="combo"></div><div id="deny"></div>
 </div>
 <div id="factory" hidden></div>
 <div id="bigmap" hidden><canvas width="1400" height="1400" aria-label="Mapa"></canvas><p>Rueda: acercar · Arrastrar: mover<span> · Clic: ir allí · Clic derecho: enviar la selección</span> · M: cerrar</p></div>

@@ -91,7 +91,7 @@ export function casco(M, mk, seed, ero = 0, idx = null) {
   const U = { uMask: { value: mk.t }, uM0: { value: M.min }, uM1: { value: M.size }, uRo: { value: new THREE.Vector4(seed, ero, M.hueco ? 1 : 0, 0) }, uLad: { value: new THREE.Vector3(...M.col) } }, g = new THREE.Group(), mats = [];
   const add = (geom, base, inside) => { const u = inside ? { ...U, uLad: { value: new THREE.Vector3(...HORM) } } : U, m = rotura(base, u, inside), z = rotura(null, u), o = new THREE.Mesh(geom, m); o.castShadow = o.receiveShadow = true; o.customDepthMaterial = z; mats.push(m, z); g.add(o); return o; };
   let gp = M.piel; if (idx) { gp = new THREE.BufferGeometry(); for (const k in M.piel.attributes) gp.setAttribute(k, M.piel.attributes[k]); gp.setIndex(new THREE.BufferAttribute(idx, 1)); gp.boundingSphere = M.piel.boundingSphere; }
-  add(gp, M.mat, false); if (M.dentro) add(M.dentro, null, true); g.userData = { U, tira() { for (const m of mats) m.dispose(); mk.t.dispose(); } }; return g;
+  add(gp, M.mat, false); if (M.dentro) add(M.dentro, null, true); g.userData = { U, t: mk.t, tira() { for (const m of mats) m.dispose(); mk.t.dispose(); } }; return g;
 }
 /** Triángulos de la piel que tocan una caja (en coordenadas del modelo). */
 export function recorte(M, a, b) { const t = M.tb, I = entero(M.piel), n = t.length / 6, out = []; for (let i = 0, o = 0; i < n; i++, o += 6) if (t[o] < b[0] && t[o + 3] > a[0] && t[o + 1] < b[1] && t[o + 4] > a[1] && t[o + 2] < b[2] && t[o + 5] > a[2]) out.push(I.getX(i * 3), I.getX(i * 3 + 1), I.getX(i * 3 + 2)); return new Uint32Array(out); }

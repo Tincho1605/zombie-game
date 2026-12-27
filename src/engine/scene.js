@@ -89,10 +89,12 @@ export class Stage {
     const gl = this.r.getContext(), X = this.cX === undefined ? (this.cX = gl.getExtension('EXT_disjoint_timer_query_webgl2')) : this.cX; if (!X) return; if (fin) { if (this.cV) { gl.endQuery(X.TIME_ELAPSED_EXT); this.cV = false; this.cQ = this.cN; } return; }
     if (this.cQ) { if (gl.getQueryParameter(this.cQ, gl.QUERY_RESULT_AVAILABLE)) { if (!gl.getParameter(X.GPU_DISJOINT_EXT)) { const v = gl.getQueryParameter(this.cQ, gl.QUERY_RESULT) / 1e9; if (v > 0 && v < 0.5) this.gpu = this.gpu ? this.gpu * 0.8 + v * 0.2 : v; } this.cQ = null; } return; } if ((this.cT = (this.cT || 0) + 1) % 8) return; this.cN ||= gl.createQuery(); gl.beginQuery(X.TIME_ELAPSED_EXT, this.cN); this.cV = true;
   }
+  /** Apunta algo que ocupa sitio en la tarjeta gráfica y se va con este mundo. */
+  mio(o) { this.mios.add(o); return o; }
   /** Escena limpia para cada partida; libera lo que la anterior tenía en la GPU. */
   newScene() {
-    const quality = this.q;
-    if (this.scene) { this.scene.traverse((o) => { if (o.isInstancedMesh) o.dispose(); else if (o.isMesh && (o.geometry.isInstancedBufferGeometry || o.geometry.type === 'PlaneGeometry')) o.geometry.dispose(); }); this.sun.shadow.map?.dispose(); }
+    const quality = this.q; for (const o of this.mios ||= new Set()) o.dispose(); this.mios.clear();
+    if (this.scene) { this.scene.traverse((o) => { if (o.isInstancedMesh) o.dispose(); else if (o.isMesh && (o.geometry.isInstancedBufferGeometry || o.geometry.type === 'PlaneGeometry' || o.geometry.type === 'SphereGeometry')) o.geometry.dispose(); }); this.sun.shadow.map?.dispose(); }
     this.scene = new THREE.Scene(); this.scene.background = new THREE.Color(0xb98c57); this.scene.fog = new THREE.FogExp2(0xffffff, 0); if (this.macro) { this.cielo = new Boveda(this.macro, SUN); this.scene.add(this.cielo.m); this.cielo.m.visible = !!this.per; } else this.cielo = null;
     const sun = this.sun = new THREE.DirectionalLight(0xffe9cf, 4.0);
     sun.castShadow = true; const s = quality === 'high' ? 4096 : quality === 'mid' ? 2048 : 1024; sun.shadow.mapSize.set(s, s);

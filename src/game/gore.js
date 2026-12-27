@@ -27,7 +27,7 @@ export const Gore = {
   /** Se incorpora desde la postura exacta en que quedó tirado: el personaje pasa a estar donde ha caído el cuerpo. */
   levanta(q) {
     q.down = 0; q.an.play('getup', true, q.an.var); q.an.corta = true; q.busy = q.an.cur.dur; const j = q.an.cur.salto; if (!j) return; const S = Math.sin(q.yaw) * q.s, C = Math.cos(q.yaw) * q.s, dx = j[0] * C + j[1] * S, dz = j[1] * C - j[0] * S; q.yaw += j[2];
-    const D = q.dentro; if (D) { const R = D.c.R, P = D.c.P; D.x += dx * R.cos - dz * R.sin; D.z += dx * R.sin + dz * R.cos; this.choca(P.pisos[D.f], D, 0.34, P); this.enMundo(q, D); } else if (!this.nav.isBlocked(q.x + dx, q.z + dz)) { q.x += dx; q.z += dz; }
+    if (!this.nav.isBlocked(q.x + dx, q.z + dz)) { q.x += dx; q.z += dz; }
   },
   /** Muere quien ya estaba en el suelo: se queda tendido donde está. */
   tendido(q) { const a = q.an; a.play('die_b', true); a.t = a.cur.dur * 0.97; const f = a.cur.fin; if (!f) return; const S = Math.sin(q.yaw) * q.s, C = Math.cos(q.yaw) * q.s; q.x -= f[0] * C + f[1] * S; q.z -= f[1] * C - f[0] * S; },
