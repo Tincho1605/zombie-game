@@ -25,5 +25,6 @@ export function vejez(s, tipo) {
     float mus = smoothstep(.62,.74,n1*.55+n2*.25+ve*.30)*pl; c = mix(c, hoja*1.25, mus*min(.92,ve*1.25));
     float sube = ve*8.5*(.35+1.15*vn3(vec3(lar*.23,1.,p.x*.05+p.z*.05))), hi = smoothstep(sube, sube*.55, p.y+(n2-.5)*2.6)*smoothstep(.40,.52,vn3(vec3(lar*1.1,p.y*.7,7.))*.6+n2*.4+min(.12,ve*.1))*(1.-pl)*smoothstep(.22,.5,ve); c = mix(c, hoja, hi*.94);`;
   const chapa = `float n1 = vn3(p*1.3), n2 = vn3(p*4.7+3.), ve = uVe*(.7+.6*vn3(vec3(p.xz/7.,1.))), ox = smoothstep(.66,.84,n1*.6+n2*.4+ve*.30); float lu = dot(c,vec3(.33)); c = mix(c, vec3(lu)*vec3(1.05,1.,.92), min(.5,ve*.45)); c = mix(c, mix(vec3(.21,.085,.035), vec3(.36,.17,.075), n2)*(.45+lu*1.6), ox*min(.95,ve*1.5)); vec3 pn = normalize(cross(dFdx(p), dFdy(p))); c = mix(c, vec3(.10,.12,.05), smoothstep(.60,.72,n1*.5+n2*.2+ve*.22)*abs(pn.y)*smoothstep(.5,1.,ve)*.85);`;
-  s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>\n if (uVe > .01) { vec3 p = ${pos}, c = diffuseColor.rgb; ${tipo === 1 ? piedra : chapa} diffuseColor.rgb = c; }`);
+  // el hueco oscuro de una ventana no se desconcha
+  s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>\n if (uVe > .01) { vec3 p = ${pos}, c = diffuseColor.rgb; float vid = smoothstep(.05,.02,max(c.r,max(c.g,c.b))); ${tipo === 1 ? piedra : chapa} diffuseColor.rgb = mix(c, diffuseColor.rgb, vid); }`);
 }

@@ -42,6 +42,14 @@ Todas de Sketchfab, con licencia [CC BY 4.0](https://creativecommons.org/license
 - **100STYLE**, de Ian Mason, Sebastian Starke y Taku Komura: <https://ianxmason.github.io/100style/>. CC BY 4.0. Pasos de lado, hacia atrás, agachado y andares de infectado.
 - **Carnegie Mellon University Motion Capture Database**: <http://mocap.cs.cmu.edu/>. Los datos de este proyecto proceden de mocap.cs.cmu.edu. La base de datos se creó con fondos de la NSF (EIA-0196217).
 
+## Física
+
+- **[Jolt Physics](https://github.com/jrouwe/JoltPhysics)** y **[JoltPhysics.js](https://github.com/jrouwe/JoltPhysics.js)**, de Jorrit Rouwe. MIT. El texto de la licencia está en `vendor/jolt/LICENSE`.
+
+## Texturas de cerca
+
+- **[Poly Haven](https://polyhaven.com)**, [CC0](https://polyhaven.com/license): concrete_wall_003, concrete_floor_worn_001, green_metal_rust, rusty_metal_02, rock_face_03, rough_linen, gravelly_sand, snow_02, forrest_ground_01, asphalt_02, bark_brown_02 y wood_planks. En el juego van en gris: solo aportan relieve, tono y brillo.
+
 ## Sonido y voces
 
 - **The Free Firearm Sound Library**, de Ben Jaszczak, Brian Nelson, Kevin Heras y Matthew Nanney: <https://opengameart.org/content/the-free-firearm-sound-library>. CC0.

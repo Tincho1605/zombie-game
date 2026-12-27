@@ -1,6 +1,6 @@
 // Mundo abierto: niebla de exploración, reservas de la base, convoyes del cuartel y bandidos.
 import { rnd } from './azar.js'; import * as THREE from 'three';
-import { mesh } from '../engine/assets.js'; import { Anim } from '../engine/crowd.js'; import { HALF } from './nav.js'; import { HQ, FORT, CAMPS, ROUTES } from './map.js'; import { BANDITS, STOCK } from './data.js';
+import { mesh } from '../engine/assets.js'; import { quema } from '../engine/relief.js'; import { Anim } from '../engine/crowd.js'; import { HALF } from './nav.js'; import { HQ, FORT, CAMPS, ROUTES } from './map.js'; import { BANDITS, STOCK } from './data.js';
 const TAU = Math.PI * 2, pick = (a) => a[rnd() * a.length | 0], hyp = Math.hypot, EC = 8, E = HALF * 2 / EC;
 const turn = (a, b, k) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return a + Math.max(-k, Math.min(k, d)); };
 const DROP = { x: 122, z: 95 };   // muelle de descarga, junto a la base
@@ -124,5 +124,5 @@ export const Frontier = {
     if (T && !this.over) { const x = T.s ? T.s.x : T.o ? T.o.x : T.x, z = T.s ? T.s.z : T.o ? T.o.z : T.z, a = Math.atan2(x - q.x, z - q.z); q.tyaw = turn(q.tyaw, a, dt * 5); let e = Math.abs(a - q.tyaw) % TAU; if (e > Math.PI) e = TAU - e; if (q.cd <= 0 && e < 0.2) { q.cd = 1 / q.d.rate; this.banditShot(q, T, q.x + Math.sin(a) * 1.4, 2.6, q.z + Math.cos(a) * 1.4, 0.16); } } else q.tyaw = turn(q.tyaw, q.yaw, dt * 3);
     q.obj.position.set(q.x, Math.abs(Math.sin(this.t * 14 + q.i)) * 0.02 * q.v / 6, q.z); q.obj.rotation.y = q.yaw; q.turret.rotation.y = q.tyaw - q.yaw;
   },
-  killRaider(q, s) { q.dead = true; this.stats.kills++; this.supply += q.d.sup; this.addXp(q.d.xp); if (s && s.alive) s.kills += 8; q.obj.traverse((o) => { if (o.isMesh) o.material = this.burnt ||= new THREE.MeshLambertMaterial({ color: 0x1c1815 }); }); q.obj.remove(q.turret); this.fx.burn(q.x, q.z, 24, 1.5, 0.8); this.fx.debris(q.x, q.z, 8, 0.8); this.after(38, () => this.scene.remove(q.obj)); this.after(0.05, () => this.explode(q.x, q.z, 5, 90, { medium: 0.85 })); if (rnd() < 0.6) this.dropCrate(q.x, q.z); this.emit('toast', 'Camioneta bandida destruida', 'good'); },
+  killRaider(q, s) { q.dead = true; this.stats.kills++; this.supply += q.d.sup; this.addXp(q.d.xp); if (s && s.alive) s.kills += 8; quema(q.obj); q.obj.remove(q.turret); this.fx.burn(q.x, q.z, 24, 1.5, 0.8); this.fx.debris(q.x, q.z, 8, 0.8); this.after(38, () => this.scene.remove(q.obj)); this.after(0.05, () => this.explode(q.x, q.z, 5, 90, { medium: 0.85 })); if (rnd() < 0.6) this.dropCrate(q.x, q.z); this.emit('toast', 'Camioneta bandida destruida', 'good'); },
 };

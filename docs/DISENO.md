@@ -282,7 +282,7 @@ Para quien quiere disparar sin aprender nada antes. Usa el mismo mundo, los mism
 
 Escenas de cinco segundos, grabadas del propio juego con ratón y teclas de verdad. Debajo, el gesto (el botón del ratón encendido o la tecla) y como mucho cuatro palabras, que también se dicen en voz alta. No hay párrafos.
 
-- **Al estrenar el juego** salen seis: elegir, mover, capturar, pedir refuerzos, lanzar el misil y aguantar la horda. Supervivencia, Película y Cooperativo tienen las suyas la primera vez que se entra.
+- **Al estrenar el juego** salen seis: elegir, mover, capturar, pedir refuerzos, lanzar el misil y aguantar la horda. Cooperativo tiene las suyas la primera vez que se entra.
 - **«Cómo se juega»**, en el menú, las reúne todas en once temas (`src/ui/tutorial.js`): una tarjeta con imagen por tema, y una marca verde en los ya vistos. Son 47 escenas.
 - **En plena partida**, la primera vez que se puede hacer algo, una tarjeta pequeña lo enseña en vídeo (`src/ui/leccion.js`). Cada lección tiene su condición: abrir la pestaña Fortificar, ver una boca de túnel, quedarse sin reservas, tener una herida abierta. Sale una cada vez, dura trece segundos, espera otros cuarenta hasta la siguiente, no para la partida y no se repite. Lo ya visto en el menú no vuelve a salir.
 
@@ -292,7 +292,20 @@ Dentro de la partida, cada paso de la guía (`src/ui/guia.js`) es un dibujo, dos
 
 La cámara del juego es ortográfica; la de cine es una de perspectiva aparte (`src/engine/libre.js`) que comparte escena. Cada plano es una función que, con un protagonista y un tiempo, dice dónde está la cámara, a dónde mira y con qué objetivo. El director mira lo que ocurre (disparos, choques, explosiones, huidas), elige protagonista y plano, comprueba que nada tape la vista y corta.
 
-El visor del casco solo enseña datos que la partida tiene: munición real del cargador, pulso según el peligro y las heridas, compañeros de la escuadra.
+La versión anterior tenía veinte planos a mano, visores y mesa de montaje. Nadie necesitaba tantos botones: ahora rueda solo y quedan tres.
+
+## Física
+
+Se investigó qué usa *Death Stranding*. Su motor, [Decima](https://en.wikipedia.org/wiki/Decima_(game_engine)), es de Guerrilla y no es público. Lo que sí es libre (MIT) es [Jolt Physics](https://github.com/jrouwe/JoltPhysics), el motor de física que cita entre sus usuarios a *Horizon Forbidden West* y *Death Stranding 2*. Es el que lleva el juego.
+
+- **Cuerpos**: al morir, cada personaje pasa de su animación a trece piezas articuladas con el impulso que traía. Chocan con casas, muros, coches y entre sí, y se duermen al quedar quietos. Hay un tope según la calidad; al pasarlo, los más viejos se quedan como están.
+- **Objetos**: miembros, cascotes, barriles, cajas, coches y torretas salen despedidos con su peso.
+- **Vehículos**: la suspensión cabecea al frenar, se inclina al girar y acusa el cañonazo.
+- **Solo es imagen**: quién muere, cuándo y qué queda bloqueado lo decide la simulación, igual en todos los ordenadores. La física no le devuelve nada.
+
+## Materia de cerca
+
+Los atlas dan el dibujo de cada modelo, pero de cerca se quedan borrosos. `grano.js` añade encima doce materias fotografiadas (yeso, hormigón, pintura, óxido, roca, tela, arena, nieve, bosque, asfalto, corteza y madera), con relieve, tono y brillo, proyectadas por los tres lados para que no se estiren. Se desvanecen cuando un píxel abarca más de unos centímetros, así que de lejos no cuestan. En calidad baja no se usan.
 
 ## Conversaciones por radio
 
@@ -334,9 +347,9 @@ Un vehículo ve su ruta entera, no solo el siguiente punto (`src/game/conduce.js
 
 En una marcha larga por la ciudad, comparado con la 3.8: de 101 vueltas enteras de más a 7; del 16 % del tiempo rozando un edificio al 2 %; y dentro de una pared, del 8,9 % al 1,4 %. `tests/conduce.cjs` lo repite.
 
-## Cuatro modos
+## Modos
 
-Partida rápida, Historia, Supervivencia y Horda comparten mundo, motor e infectados, pero no reglas ni partida guardada. Partida rápida es de diez minutos y sin lectura; Horda es de ejército y base; Supervivencia es de una persona, con necesidades, ruido e interiores; Historia lleva guion. Separarlos en el menú evita que quien quiere una cosa tenga que aprender las otras.
+Partida rápida, Historia y Horda comparten mundo, motor e infectados, pero no reglas ni partida guardada. Partida rápida es de diez minutos y sin lectura; Horda es de ejército y base; Historia lleva guion. Separarlos en el menú evita que quien quiere una cosa tenga que aprender las otras.
 
 ## Erosión
 
@@ -348,8 +361,8 @@ Cada edificio tiene su edad, que sale de la del mundo, del bioma y de un poco de
 - **Turnos**: el anfitrión reúne lo que pide cada uno en turnos de 1/15 s y los reparte. Si alguien se retrasa, los demás frenan un poco antes que cortar.
 - **Que dé lo mismo en todos**: seno, coseno y compañía varían entre navegadores, así que el juego lleva los suyos (`src/engine/mates.js`). Los sorteos de la simulación y los del dibujo van por separado, y nada de la simulación mira la cámara, la calidad ni el reloj.
 - **Red de seguridad**: cada 4 segundos se comparan huellas de la partida. Si una no cuadra, todos recargan la copia del anfitrión.
-- **Suavidad**: el dibujo se interpola entre pasos, y en Supervivencia tu personaje responde al instante y se corrige sin que se note.
-- **Economía común, mando propio** en Horda: compartir la base obliga a hablar; compartir las escuadras solo estorba. Cada jugador de más suma un 35 % de horda y un 30 % de ingresos.
+- **Suavidad**: el dibujo se interpola entre pasos.
+- **Todo es de todos**: base, dinero y tropas. Cualquiera puede dar órdenes a cualquier escuadra; manda la última orden y el color de cada jugador rodea lo que tiene elegido, para no quitárselo sin querer. Cada jugador de más suma un 35 % de horda y un 30 % de ingresos.
 - **Sin pausa**: las mejoras se ofrecen sin parar el juego y vale la primera que elija alguien.
 
 ## Fuentes consultadas

@@ -1,6 +1,6 @@
 # Horda Cero
 
-Juego de zombis para ordenador con cámara isométrica y cuatro modos: una partida rápida de diez minutos, una historia de doce misiones, una supervivencia en la que llevas a una sola persona y una guerra contra hordas que aprenden de ti. Los dos últimos se juegan también en cooperativo, de 2 a 8 jugadores. Un mundo abierto de 3 × 2,9 km con cinco biomas (nieve, selva, desierto, valle y ciudad) que envejece y se derrumba con el tiempo. Todos los modelos, animaciones y explosiones están hechos con Blender.
+Juego de zombis para ordenador con cámara isométrica y tres modos: una partida rápida de diez minutos, una historia de doce misiones y una guerra contra hordas que aprenden de ti. Esta última se juega también en cooperativo, de 2 a 8 jugadores que comparten tropas. La supervivencia llegará más adelante. Un mundo abierto de 3 × 2,9 km con cinco biomas (nieve, selva, desierto, valle y ciudad) que envejece y se derrumba con el tiempo. Todos los modelos, animaciones y explosiones están hechos con Blender.
 
 ## Descargar
 
@@ -22,39 +22,24 @@ npm start
 
 - **Partida rápida**: para jugar sin leer. La base ya está montada, solo hay dinero, seis tropas y tres ataques, y todo se hace con el ratón. Diez hordas; entre una y otra eliges una de tres cartas. Cada victoria abre un nivel más difícil. En solitario.
 - **Historia**: un prólogo narrado cuenta cómo empezó la plaga y cinco campañas llevan de la caída de la ciudad al lanzamiento del Aurora: *Zona Cero*, *Ciudad muerta*, *Bajo tierra*, *Hielo negro* y *Aurora*. Cada misión da hasta tres estrellas (objetivos, bajas y tiempo) y medallas para las mejoras permanentes. En solitario.
-- **Supervivencia**: una persona, una casa y una historia propia por capítulos. En solitario o en cooperativo.
+- **Supervivencia**: próximamente.
 - **Horda**: todo un ejército, tu base y el proyecto Aurora. En solitario o en cooperativo.
 
 En cualquiera de ellos, **F2** abre el modo película, que también está en el menú.
 
 Cada modo guarda su partida por separado, y las de cooperativo aparte de las tuyas. De Partida rápida solo se guarda el nivel.
 
-La primera vez sale un tutorial de imágenes: seis escenas del propio juego en bucle, con el gesto del ratón y dos o tres palabras. Supervivencia tiene cuatro más al estrenarla. Se salta cuando quieras y se repasa desde **Cómo se juega**, en el menú. Dentro de la partida, una flecha señala dónde pulsar.
+La primera vez sale un tutorial de imágenes: seis escenas del propio juego en bucle, con el gesto del ratón y dos o tres palabras. Se salta cuando quieras y se repasa desde **Cómo se juega**, en el menú. Dentro de la partida, una flecha señala dónde pulsar.
 
 ## Modo película
 
-Sirve para rodar escenas con el propio juego. Desde el menú se elige un plató (Zona Cero, Ciudad tomada, Noche en la base, Asalto, Frente del hielo, La selva o La huida); con **F2** se rueda la partida que tengas en marcha.
-
-- **Planos**: veinte, repartidos en cinco grupos. En primera persona, el casco del soldado enseña balas, pulso, compañeros, brújula y minimapa; bandidos, supervivientes e infectados tienen su propia mirada.
-- **Automático**: un director busca lo más interesante, corta entre planos según el estilo (guerra, terror, documental o épica) y procura no repetir. En cuanto eliges un plano o un protagonista, se aparta.
-- **Una película entera**: se eligen título, estilo y duración, y se rueda sola.
-- **Montaje**: las tomas se ordenan, se recortan y llevan títulos, transiciones y música. El resultado se guarda como vídeo. Las tomas quedan en tu ordenador.
-
-## Supervivencia
-
-Despiertas en un pueblo, una aldea nevada o un piso de la ciudad con lo puesto. Hay que comer, beber, dormir y no pasar frío; las heridas sangran y un mordisco puede infectar.
-
-- Las casas se ven por dentro. Registra armarios, neveras y botiquines, y tapia puertas y ventanas con tablas.
-- El ruido atrae: agáchate, usa armas blancas y guarda los disparos para cuando no quede otra.
-- Los coches se arrancan con llave o con herramientas. Un tejado aguanta mejor que una planta baja.
-- Si mueres, el mundo sigue: despierta otra persona y lo que llevabas se queda donde caíste.
+Rueda solo. Desde el menú se elige una escena (Zona Cero, Ciudad tomada, Noche en la base, Asalto, Frente del hielo, La selva o La huida) y con **F2** se rueda la partida que tengas en marcha. Un director busca lo más interesante, elige el plano y corta. Hay tres botones: **Otra cámara**, **Grabar** y **Salir**. Lo grabado se guarda como vídeo en tu ordenador.
 
 ## Cooperativo
 
 - **Por internet**: quien crea la partida recibe un código de cinco letras y los demás entran con él. La primera conexión del día puede tardar hasta un minuto, mientras despierta la sala de encuentro.
 - **En red local**: desde la aplicación de escritorio, sin internet. Los demás escriben la dirección que ve el anfitrión.
-- En **Horda** la base, el dinero y las mejoras son de todos y cada uno manda la tropa de su color. Las hordas crecen con cada jugador.
-- En **Supervivencia** cada uno es una persona del mismo mundo. Si alguien muere, vuelve con otra junto a los demás.
+- La base, el dinero, las mejoras y las tropas son de todos: cualquiera puede mover cualquier escuadra. Lo que tiene elegido cada compañero se ve rodeado de su color. Las hordas crecen con cada jugador.
 - Se puede entrar con la partida empezada. La partida se guarda en el ordenador del anfitrión.
 - Intro abre el chat y Alt + clic señala un punto del mapa a los demás.
 
@@ -219,34 +204,13 @@ Lo que dejas de usar, lo olvida. Destruir un nido le borra parte de la memoria y
 | Alto, postura, humo, parapeto o hundir un túnel | L, O, I, T |
 | Cámara de superficie o de túnel | U |
 
-### Supervivencia
-
-| Acción | Control |
-|---|---|
-| Moverse | WASD; Mayús corre, C se agacha |
-| Apuntar y atacar | Botón derecho y botón izquierdo |
-| Empujar | Espacio |
-| Usar, abrir, registrar | E |
-| Segunda opción: tapiar, talar, forzar | X |
-| Subir al coche o hacer un puente | V |
-| Cambiar de arma | 1 – 4 (0, manos vacías) |
-| Recargar, linterna | R, F |
-| Vendarse, comer, beber | H, Z, Q |
-| Cogerlo todo | G |
-| Inventario, fabricar, salud | I o Tab, B, O |
-| Mapa | M |
-
 ### Modo película
 
 | Acción | Control |
 |---|---|
-| Otro plano, otro protagonista | Espacio, flechas izquierda y derecha |
-| Elegir plano, cambiar de grupo | 1 – 9, G |
-| Director automático | X |
+| Otra cámara | Espacio |
 | Grabar y parar | R |
-| Velocidad, color, barras, visor | V, C, B, U |
-| Vuelo libre | WASD, Q y E baja y sube, Mayús corre |
-| Esconder la mesa, salir | H, Escape o F2 |
+| Salir | Escape o F2 |
 
 ## Estructura
 
@@ -277,7 +241,9 @@ Lo que dejas de usar, lo olvida. Destruir un nido le borra parte de la memoria y
 - `servidor/sala.cjs`: la sala de encuentro. Solo reúne a los jugadores y pasa mensajes; no guarda nada.
 - `desktop/`: la aplicación de escritorio. `.github/workflows/instaladores.yml` la compila para Windows, Mac y Linux.
 - `src/ui/`: interfaz, controles y tutorial. `menu.js`, los menús y las campañas; `escuadra.js`, el panel de la selección, el mando y el tiempo; `prologo.js`, el prólogo; `charlas.js` y `radio.js`, las conversaciones por radio.
-- `src/ui/peli/`: el modo película. `cine.js`, el director y la mesa; `planos.js`, las cámaras; `casco.js`, los visores; `escenas.js`, los platós; `rodaje.js`, la grabación; `montaje.js`, el montaje.
+- `src/ui/peli/`: el modo película. `cine.js`, el director; `planos.js`, las cámaras; `escenas.js`, las escenas; `rodaje.js`, la grabación.
+- `src/engine/fisica.js`: los cuerpos, miembros, cascotes, barriles, coches y torretas con peso. Usa [Jolt Physics](https://github.com/jrouwe/JoltPhysics), copiado en `vendor/jolt/`. Solo afecta a lo que se ve: la partida se decide sin ella, y por eso en cooperativo todos calculan lo mismo.
+- `src/engine/grano.js`: el relieve y el poro de cerca de paredes, chapa, roca, tela y suelo. Las doce fotografías salen de [Poly Haven](https://polyhaven.com) (CC0) y las prepara `tools/texturas/detalle.py`.
 - `docs/CREDITOS.md`: autores y licencias de lo que no es nuestro. El juego lo enseña en **Ajustes > Créditos**.
 - `docs/DISENO.md`: decisiones de diseño y fuentes.
 
@@ -400,10 +366,6 @@ node tests/historia.cjs prologo
 `historia.cjs` también juega cualquier misión con el modo automático: `barricada`, `ruta`, `base`, `azoteas`, `renacer`, `cuarentena`, `cuervos`, `minada`, `matadero`, `ultimaluz`, `madre` o `aurora`.
 
 ```bash
-node tests/vida.cjs casa
-```
-
-```bash
 node tests/erosion.cjs
 ```
 
@@ -411,7 +373,7 @@ node tests/erosion.cjs
 node tests/conduce.cjs
 ```
 
-`conduce.cjs` lleva vehículos entre edificios, solos, en grupo y con el coche de Supervivencia: que no den vueltas, no se metan en las paredes y no se queden atascados.
+`conduce.cjs` lleva vehículos entre edificios, solos y en grupo: que no den vueltas, no se metan en las paredes y no se queden atascados.
 
 ```bash
 node tests/ritmo.cjs
@@ -438,13 +400,13 @@ node tests/ropa.cjs
 node tests/igual.cjs tropa
 ```
 
-`igual.cjs` comprueba que dos ordenadores con pantalla, calidad y cámara distintas simulan exactamente lo mismo: `tropa`, `base`, `noche`, `mapa`, `carga`, `pelea`, `coche`, `noches` o `cargavida`. Con `LUPA=0,4` delante dice cuál es el primer dato que difiere.
+`igual.cjs` comprueba que dos ordenadores con pantalla, calidad y cámara distintas simulan exactamente lo mismo: `tropa`, `base`, `noche`, `mapa` o `carga`. Con `LUPA=0,4` delante dice cuál es el primer dato que difiere.
 
 ```bash
 node tests/coop.cjs horda
 ```
 
-`coop.cjs` abre una sala y varias ventanas y juega de verdad: `horda`, `vida`, `entra` (alguien llega tarde), `p2p` (conexión directa), `desvio`, `sigue` (guardar y continuar), `muerte`, `mejora`, `lejos` (conexión lenta y mensajes perdidos) u `ocho` (ocho jugadores).
+`coop.cjs` abre una sala y varias ventanas y juega de verdad: `horda`, `entra` (alguien llega tarde), `p2p` (conexión directa), `desvio`, `sigue` (guardar y continuar), `mejora`, `lejos` (conexión lenta y mensajes perdidos) u `ocho` (ocho jugadores).
 
 ```bash
 node tests/sala.cjs wss://horda-cero-sala.onrender.com
@@ -454,13 +416,19 @@ node tests/sala.cjs wss://horda-cero-sala.onrender.com
 node tests/solapes.cjs guerra
 ```
 
-`solapes.cjs` recorre las pantallas en tres tamaños buscando textos que se pisen, se corten o se salgan. Los casos son `menu`, `guerra`, `rapida`, `vida`, `historia` y `peli`; con `FOTO=carpeta` guarda capturas.
+`solapes.cjs` recorre las pantallas en tres tamaños buscando textos que se pisen, se corten o se salgan. Los casos son `menu`, `guerra`, `rapida`, `historia` y `peli`; con `FOTO=carpeta` guarda capturas.
 
 ```bash
 node tests/cuerpos.cjs batalla
 ```
 
 `cuerpos.cjs` mide quién se mete dentro de quién en una marcha, una batalla o la ciudad (`marcha`, `batalla`, `ciudad`).
+
+```bash
+node tests/fisica.cjs
+```
+
+`fisica.cjs` comprueba los cuerpos y objetos con peso: que caigan, que se queden quietos en el suelo, que nadie se estire ni se hunda y que una explosión los mueva.
 
 ```bash
 node tests/peli.cjs
@@ -495,7 +463,7 @@ Todo lo que se oye sale de grabaciones o de voces, no de pitidos:
 - **Voces de Mando, Salas, Dávila, Ibarra, el narrador y las instrucciones, y la música**: generadas con [ElevenLabs](https://elevenlabs.io), con un plan gratuito. Ese plan solo permite usos no comerciales y pide citar a ElevenLabs. Antes de vender o monetizar el juego hace falta un plan de pago o cambiar esas voces.
 - **Voces de la tropa y del resto de personajes**: 504 frases hechas con [VoxCPM2](https://huggingface.co/openbmb/VoxCPM2) (Apache 2.0), un modelo libre que permite uso comercial. Son voces inventadas a partir de una descripción.
 
-Las conversaciones por radio, los gritos y los personajes de las misiones y de Supervivencia son 596 frases en `assets/radio/`. Los avisos sueltos están en `assets/sfx/v_*.mp3` y su texto, en `src/ui/avisos.js`. Las instrucciones habladas están en `assets/guia/`.
+Las conversaciones por radio, los gritos y los personajes de las misiones son 596 frases en `assets/radio/`. Los avisos sueltos están en `assets/sfx/v_*.mp3` y su texto, en `src/ui/avisos.js`. Las instrucciones habladas están en `assets/guia/`.
 
 Cada archivo se llama como su frase, así que para mejorar una voz basta con poner otra grabación con el mismo nombre. Para ver la lista:
 

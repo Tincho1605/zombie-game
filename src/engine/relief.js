@@ -1,5 +1,5 @@
 // Relieve, brillo y luz de contorno para todos los materiales: el sol rasante dibuja el grano de la arena, el metal y los cristales.
-import * as THREE from 'three'; import { RUIDO, envejece, vejez } from './vejez.js';
+import * as THREE from 'three'; import { RUIDO, envejece, vejez } from './vejez.js'; import { grano } from './grano.js';
 const CH = THREE.ShaderChunk, pars = CH.lights_lambert_pars_fragment;
 /**
  * Amplía un material Lambert dentro de onBeforeCompile.
@@ -41,7 +41,9 @@ const KIND = { metal: ['light', 'heavy', 'air', 'armor', 'helo', 'defs', 'cars',
 const clase = (group) => Object.keys(KIND).find((q) => KIND[q].includes(group)) || 'build';
 /** Casas y bloques: desde lo alto conservan sus ventanas más tiempo que el resto. */
 export const esCasa = (group) => clase(group) === 'build';
-export const surface = (m, group) => { const k = clase(group); const old = envejece(group), see = (k === 'build') || k === 'leaf' || k === 'rock'; m.userData.viejo = old; m.onBeforeCompile = (s) => { aerea(s, k === 'leaf', k === 'build'); relief(s, P[k]); if (see) veil(s); if (old) vejez(s, old); }; m.customProgramCacheKey = () => `relief-${k}-${old}`; return m; };
+/** Qué grano lleva cada clase de cosa: yeso en las paredes y hormigón en lo que mira hacia arriba; pintura gastada en lo del ejército y óxido en lo abandonado. */
+const LISO = 'gt *= 1.-gl; gr *= 1.-gl;', TEJE = ['camp', 'market'], GRANOS = { build: { capa: 'gn.y > .7 ? 1. : 0.', esc: 'gn.y > .7 ? 2.6 : 3.7', tono: 0.62, rel: 0.8, antes: LISO }, metal: { capa: '2.', esc: '1.5', tono: 0.55, rel: 0.35, antes: LISO }, rock: { capa: '4.', esc: '3.4', tono: 0.8, rel: 1.1 } }, OXIDO = { capa: '3.', esc: '1.9', tono: 0.7, rel: 0.5, antes: LISO }, TELA = { capa: '5.', esc: '.55', tono: 0.45, rel: 0.5, antes: LISO };
+export const surface = (m, group) => { const k = clase(group); const old = envejece(group), gr = TEJE.includes(group) ? TELA : old === 2 ? OXIDO : GRANOS[k], see = (k === 'build') || k === 'leaf' || k === 'rock'; m.userData.viejo = old; m.onBeforeCompile = (s) => { aerea(s, k === 'leaf', k === 'build'); relief(s, P[k]); if (see) veil(s); if (old) vejez(s, old); if (gr) grano(s, gr); }; m.customProgramCacheKey = () => `relief-${k}-${old}-${gr?.capa}`; return m; };
 
 // ---------- edificios rotos ----------
 /** Quita lo que ya no está según la máscara de celdas: borde mellado, ladrillo o ferralla a la vista, hollín y grietas alrededor. */
@@ -59,5 +61,17 @@ function agujero(s, U, color) {
 /** Material de un edificio dañado: con `base`, el suyo; sin ella, el interior (`dentro`) o el de las sombras. */
 export function rotura(base, U, dentro) {
   if (!base && !dentro) { const m = new THREE.MeshDepthMaterial({ side: THREE.DoubleSide }); m.onBeforeCompile = (s) => agujero(s, U, 0); m.customProgramCacheKey = () => 'roto-sombra'; return m; }
-  const m = new THREE.MeshLambertMaterial(dentro ? { vertexColors: true, side: THREE.DoubleSide } : { map: base.map, side: THREE.DoubleSide }); const old = !dentro && base.userData.viejo; m.onBeforeCompile = (s) => { relief(s, P.build); veil(s); agujero(s, U, dentro ? 0.55 : 0.88); if (old) vejez(s, old); }; m.customProgramCacheKey = () => (dentro ? 'roto-dentro' : 'roto-piel-' + (old || 0)); return m;
+  const m = new THREE.MeshLambertMaterial(dentro ? { vertexColors: true, side: THREE.DoubleSide } : { map: base.map, side: THREE.DoubleSide }); const old = !dentro && base.userData.viejo; m.onBeforeCompile = (s) => { relief(s, P.build); veil(s); agujero(s, U, dentro ? 0.55 : 0.88); if (old) vejez(s, old); if (!dentro) grano(s, GRANOS.build); }; m.customProgramCacheKey = () => (dentro ? 'roto-dentro' : 'roto-piel-' + (old || 0)); return m;
 }
+
+/** Chapa quemada: conserva su dibujo, muy oscurecido, con hollín, óxido recién hecho y ceniza clara en lo que mira hacia arriba. */
+const QUE = new Map();
+const quemada = (m) => {
+  let n = QUE.get(m.map); if (n) return n; n = new THREE.MeshLambertMaterial({ map: m.map, side: m.side });
+  n.onBeforeCompile = (s) => {
+    relief(s, { bump: 0.03, spec: 0.05, gloss: 12, rim: 0.08 }); grano(s, { capa: '3.', esc: '1.4', tono: 0.85, rel: 0.7 });
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + RUIDO).replace('#include <color_fragment>', `#include <color_fragment>
+      { vec3 p = vGp; float lu = dot(diffuseColor.rgb, vec3(.33)), n1 = vn3(p*.9), n2 = vn3(p*3.6+4.), ox = smoothstep(.50,.72,n1*.6+n2*.4), ce = smoothstep(.55,.95,normalize(vGn).y)*smoothstep(.42,.66,n2*.6+n1*.4); vec3 c = vec3(.016,.014,.013)+diffuseColor.rgb*.10; c = mix(c, mix(vec3(.085,.034,.014), vec3(.19,.085,.035), n2)*(.6+lu), ox*.75); diffuseColor.rgb = mix(c, vec3(.17,.16,.15), ce*.55); }`);
+  }; n.customProgramCacheKey = () => 'quemada'; QUE.set(m.map, n); return n;
+};
+export const quema = (o) => o.traverse((q) => { if (q.isMesh && q.material.isMeshLambertMaterial) q.material = Array.isArray(q.material) ? q.material.map(quemada) : quemada(q.material); });

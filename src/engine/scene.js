@@ -1,5 +1,5 @@
 // Render: cámara isométrica fija, sol bajo con sombras largas y posproceso propio.
-import * as THREE from 'three'; import { CAM, PITCH, OJO, CIELO, Boveda, isometrica } from './libre.js'; import { Lamps } from './lights.js'; import { SEE } from './relief.js'; import { HALF } from '../game/nav.js'; import { detalle } from './assets.js';
+import * as THREE from 'three'; import { CAM, PITCH, OJO, CIELO, Boveda, isometrica } from './libre.js'; import { Lamps } from './lights.js'; import { SEE } from './relief.js'; import { HALF } from '../game/nav.js'; import { detalle } from './assets.js'; import { GRANO, pideGrano } from './grano.js';
 /** Luz ambiente que reciben el humo y el polvo, que no pasan por la iluminación normal. */
 export const AMB = { value: new THREE.Vector3(1, 1, 1) }, SUNC = { value: new THREE.Vector3(1.2, 1.1, 0.95) }, SKYC = { value: new THREE.Vector3(0.45, 0.5, 0.62) };
 
@@ -95,7 +95,7 @@ export class Stage {
     this.resize(); this.mide();
   }
   /** Cambia sombras y suavizado en caliente. */
-  setQuality(q, escala = 1) {
+  setQuality(q, escala = 1) { if (GRANO.ya) pideGrano(q);
     if (q !== this.q || !this.shadowRes) { this.q = q; this.relief.value = q === 'low' ? 0 : 1; const s = this.shadowRes = q === 'high' ? 4096 : q === 'mid' ? 2048 : 1024, sh = this.sun.shadow; sh.mapSize.set(s, s); sh.map?.dispose(); sh.map = null; sh.camera.right = 0; this.rt.samples = q === 'low' ? 0 : q === 'mid' ? 2 : 4; this.rt.dispose(); }
     this.scale = escala; this.resize();
   }

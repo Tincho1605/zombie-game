@@ -138,6 +138,7 @@ export class Pool {
     const o = this.o; o.position.set(x, y, z); o.rotation.set(rx, ry, rz); o.scale.setScalar(s); o.updateMatrix();
     this.m.setMatrixAt(i, o.matrix); this.m.instanceMatrix.needsUpdate = true;
   }
+  matriz(i, m) { this.m.setMatrixAt(i, m); this.m.instanceMatrix.needsUpdate = true; }
   hide(i) { this.set(i, 0, -500, 0, 0, 0.0001); }
   /** Para huecos que se reutilizan: dibuja solo hasta el último ocupado. */
   trim(last) { this.m.count = last + 1; }

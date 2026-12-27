@@ -1,5 +1,5 @@
 // Asfalto, aceras y solares: cintas y losas planas que se apoyan sobre el terreno, con marcas viales, grietas y suciedad calculadas en el sombreador.
-import * as THREE from 'three'; import { A } from './assets.js'; import { relief } from './relief.js'; import { HALF } from '../game/nav.js';
+import * as THREE from 'three'; import { A } from './assets.js'; import { relief } from './relief.js'; import { granoSuelo } from './grano.js'; import { HALF } from '../game/nav.js';
 import { HUE } from './huellas.js'; import { VE, RUIDO } from './vejez.js';
 /** Clases de superficie. */
 export const FIRME = { pista: 0, carretera: 1, avenida: 2, acera: 3, cruce: 4, solar: 5, cueva: 6 };
@@ -21,7 +21,7 @@ export class Asfalto {
     const m = this.mat ||= this.material(); for (const c of this.ch.values()) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(c.p, 3)); g.setAttribute('aQ', new THREE.Float32BufferAttribute(c.q, 4)); g.setAttribute('aK', new THREE.Float32BufferAttribute(c.k, 1)); const n = new Float32Array(c.p.length); for (let i = 1; i < n.length; i += 3) n[i] = 1; g.setAttribute('normal', new THREE.BufferAttribute(n, 3)); g.setIndex(c.i); g.computeBoundingSphere(); const o = new THREE.Mesh(g, m); o.receiveShadow = true; o.renderOrder = 0.5; o.matrixAutoUpdate = false; this.stage.scene.add(o); this.mesh.push(o); } this.ch.clear();
   }
   dispose() { for (const o of this.mesh) o.geometry.dispose(); }
-  material() {
+  material() { // el firme lleva grano de asfalto donde se ve el betún, y de tierra o nieve donde lo tapan
     const m = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -0.5, polygonOffsetUnits: -0.5 });
     m.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, { tS: { value: A.tex.g_sand }, tM: { value: A.tex.g_macro }, tB: { value: this.ground.bio }, tSn: { value: A.tex.g_snow } }, this.ground.huellas.u, VE);
@@ -50,7 +50,7 @@ export class Asfalto {
           if (kd < 2.5 || (kd > 3.5 && kd < 4.5)) { float bo = smoothstep(.02,.5,vHo)*smoothstep(1.,.5,vHo); c = mix(c, vec3(.20,.155,.105)*(.45+d*1.1), vHo*.86); c *= 1.-bo*.45; c = mix(c, vec3(.035,.045,.05), smoothstep(.9,1.,vHo)*smoothstep(.5,.7,A2.b)*(1.-W.r)*.8); }
           float ju = kd > 2.5 && kd < 3.5 ? smoothstep(.40,.5,max(abs(fract(wp.x/1.6)-.5),abs(fract(wp.y/1.6)-.5))) : 0., ce = kd < 3. ? exp(-max(0.,q.z-abs(q.x))*1.1) : 0., ver = smoothstep(.62,.84, vn3(vec3(wp*2.1,6.))*.34+A2.g*.34+min(.36,ve*.27)+max(gri,ju*.8)*.26+ce*.22)*smoothstep(.18,.55,ve); vec3 hj = mix(vec3(.075,.10,.035), vec3(.23,.21,.085), vn3(vec3(wp*3.7,1.))); c = mix(c, hj*(.6+d*1.1), ver*(1.-W.r*.8)*.93); mk *= 1.-ver; }
         c = mix(c, vec3(.17,.135,.095)*(.5+d), min(.62,hC.b*.75)); c = mix(c, vec3(.17,.010,.008), min(1.,hC.a)*.7); diffuseColor = vec4(c*1.25, al);`);
-      relief(s, { bump: 0.05, spec: 0.05, gloss: 16, rim: 0.04, mat: 'gS += mk*.05+smoothstep(.9,1.,vHo)*.5; gB += min(.05,uVe*.05);' });
+      relief(s, { bump: 0.05, spec: 0.05, gloss: 16, rim: 0.04, mat: 'gS += mk*.05+smoothstep(.9,1.,vHo)*.5; gB += min(.05,uVe*.05);' }); granoSuelo(s, 'wp', 'vec4(smoothstep(.015,.07,diffuseColor.r-diffuseColor.b), 0., 0., 1.-smoothstep(.015,.07,diffuseColor.r-diffuseColor.b))', '.8');
     }; m.customProgramCacheKey = () => 'asfalto'; return m;
   }
 }

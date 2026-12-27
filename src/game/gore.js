@@ -54,7 +54,7 @@ export const Gore = {
       const lie = 0.1 * g.s; if (g.y < lie && g.vy < 0) { g.y = lie; if (g.vy < -7) { g.vy *= -0.28; g.vx *= 0.45; g.vz *= 0.45; g.w *= 0.5; if (rnd() < 0.7) this.ground.blood(g.x, g.z, 0.5 + rnd() * 0.5); } else { g.rest = g.t + 34 + rnd() * 22; g.spin = Math.round((g.spin - Math.PI / 2) / Math.PI) * Math.PI + Math.PI / 2; if (rnd() < 0.5) this.ground.blood(g.x, g.z, 0.55); } } return true;
     });
   },
-  drawGibs(C, on) { for (const g of this.gibs) if (on(g)) C[g.ch].push(g.x, g.y, g.z, g.yaw, g.an, g.s, g.r, g.g, g.bl, 0, g.m, g.seed, g.b, g.spin); },
+  drawGibs(C, on) { const F = this.fis; for (const g of this.gibs) { const v = on(g); if (F) F.trozo(g, v); if (v) C[g.ch].push(g.x, g.y, g.z, g.yaw, g.an, g.s, g.r, g.g, g.bl, 0, g.m, g.seed, g.b, g.spin); } },
 
   // ---------- bajo tierra ----------
   mound(x, z, s = 1) { const i = this.mi++ % MOUNDS; this.mounds[i] = { x, z, s, t: 0, ry: rnd() * 6 }; },

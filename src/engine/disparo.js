@@ -37,12 +37,12 @@ const MAT = {
 };
 const PRE = { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor, transparent: true, depthWrite: false, side: THREE.DoubleSide };
 /** Tiras y láminas que se orientan con una dirección del mundo: una sola llamada de dibujo por capa. */
-function capa(scene, max, attrs, vs, fs, uniforms, order) {
+export function capa(scene, max, attrs, vs, fs, uniforms, order) {
   const g = new THREE.InstancedBufferGeometry(), q = new THREE.PlaneGeometry(1, 1); g.index = q.index; g.attributes.position = q.attributes.position; g.instanceCount = 0;
   const at = attrs.map((n) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(n, a); return a; }), m = new THREE.Mesh(g, new THREE.ShaderMaterial({ ...PRE, uniforms, vertexShader: `attribute vec4 ${attrs.join(',')}; ` + vs, fragmentShader: fs })); m.frustumCulled = false; m.renderOrder = order; m.visible = false; scene.add(m);
   return { max, a: at.map((a) => a.array), fin(n) { g.instanceCount = n; m.visible = n > 0; if (n) for (const a of at) { a.clearUpdateRanges(); a.addUpdateRange(0, n * 4); a.needsUpdate = true; } } };
 }
-const LADO = MIRA + ' vec3 lado(vec3 d, vec3 p){ vec3 s = cross(d,ojo(p)); float l = length(s); return l < .001 ? oR : s/l; }';
+export const LADO = MIRA + ' vec3 lado(vec3 d, vec3 p){ vec3 s = cross(d,ojo(p)); float l = length(s); return l < .001 ? oR : s/l; }';
 
 /** Punta del cañón de un personaje, en reposo: los puntos del arma que más se adelantan al apuntar. */
 function punta(c) {

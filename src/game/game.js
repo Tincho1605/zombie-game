@@ -1,6 +1,6 @@
 // Simulación: escuadras, zombis, combate, artillería, sectores, hordas y progresión.
 import { rnd } from './azar.js'; import * as THREE from 'three'; import { Erosion } from './erosion.js'; import { Equipo } from './equipo.js'; import { Misil, flightTime } from './misil.js';
-import { mesh, Pool, A } from '../engine/assets.js';
+import { mesh, Pool, A } from '../engine/assets.js'; import { quema } from '../engine/relief.js';
 import { CrowdType, Anim, VISTA } from '../engine/crowd.js'; import { cuadro } from '../engine/mueve.js';
 import { HALF, CELL, N } from './nav.js';
 import { SECTORS, NESTS, HQ } from './map.js';
@@ -166,7 +166,7 @@ export class Game {
     if (m.hp <= 0) { if (this.survives(s, m, dmg)) this.fall(s, m); else this.lose(s, m, dmg, emp); }
   }
   dropSquad(s) { s.alive = false; s.sel = false; if (s.garrison) s.garrison.squads = s.garrison.squads.filter((q) => q !== s); this.squads.splice(this.squads.indexOf(s), 1); if (s.d.npc) { if (s.type === 'truck') this.convoyLoss(s); } else this.emit('lost', s); }
-  wreck(s) { if (s.d.air) return this.crash(s); const { x, z } = s; this.dropSquad(s); if (s.marker) s.marker.t = 0; if (s.d.fixed) this.nav.clear(5000 + s.id); this.explode(x, z, 5, 90, { medium: 0.8, fuel: true }); if (s.turret) { s.obj.remove(s.turret); } s.obj.traverse((o) => { if (o.isMesh) { o.material = this.burnt ||= new THREE.MeshLambertMaterial({ color: 0x1c1815 }); } }); this.fx.burn(x, z, 26, 1.5, 0.8); this.after(40, () => this.scene.remove(s.obj)); if (!s.d.npc) this.stats.lost++; }
+  wreck(s) { if (s.d.air) return this.crash(s); const { x, z } = s; this.dropSquad(s); if (s.marker) s.marker.t = 0; if (s.d.fixed) this.nav.clear(5000 + s.id); this.explode(x, z, 5, 90, { medium: 0.8, fuel: true }); if (s.turret) { const t = s.turret; if (this.fis?.torreta(t, 36)) quema(t); else s.obj.remove(t); } quema(s.obj); this.fx.burn(x, z, 26, 1.5, 0.8); this.after(40, () => this.scene.remove(s.obj)); if (!s.d.npc) this.stats.lost++; }
   alert(x, z, s) { this.lastAlert = { x, z }; if (this.t - (this.alertT || -99) > 9 && !this.ve(x, z, 0.95)) { this.alertT = this.t; this.emit('alert', x, z, s); } }
   /** Explosión: daña zombis, unidades, edificios, muros y decorado. */
   explode(x, z, r, dmg, o = {}) {
@@ -183,8 +183,8 @@ export class Game {
   }
   breakProp(p, x, z, r) {
     p.alive = false; const P = this.map.pool[p.k], a = Math.atan2(p.x - x, p.z - z); if (p.kind === 'palm') { p.alive = true; this.tumba(p, Math.sin(a), Math.cos(a), 6); if (r > 12 || rnd() < 0.3) this.fx.burn(p.x + Math.sin(a) * 3, p.z + Math.cos(a) * 3, 12 + rnd() * 14, 0.9); }
-    else if (p.kind === 'car') { P.hide(p.i); this.map.pool.car_wreck.add(p.x + Math.sin(a) * 1.2, p.z + Math.cos(a) * 1.2, p.ry + rnd() - 0.5, p.s); this.fx.burn(p.x, p.z, 16 + rnd() * 14, 1.2, 0.5); this.fx.debris(p.x, p.z, 5, 0.6); }
-    else { P.hide(p.i); this.fx.debris(p.x, p.z, 4, 0.5); this.nav.clear(p.id); if (p.k === 'barrel') this.after(0.12 + rnd() * 0.2, () => this.explode(p.x, p.z, 5, 150, { medium: 0.62, fuel: true })); }
+    else if (p.kind === 'car') { P.hide(p.i); { const P = this.map.pool.car_wreck, i = P.add(p.x + Math.sin(a) * 1.2, p.z + Math.cos(a) * 1.2, p.ry + rnd() - 0.5, p.s); this.fis?.coche(p, P, i, x, z, r); } this.fx.burn(p.x, p.z, 16 + rnd() * 14, 1.2, 0.5); this.fx.debris(p.x, p.z, 5, 0.6); }
+    else { P.hide(p.i); this.fis?.vuela(p, x, z, r); this.fx.debris(p.x, p.z, 4, 0.5); this.nav.clear(p.id); if (p.k === 'barrel') this.after(0.12 + rnd() * 0.2, () => this.explode(p.x, p.z, 5, 150, { medium: 0.62, fuel: true })); }
   }
   damageBuilding(b, dmg, o) {
     if (!b.alive) return; if (b.seg) return this.hitWall(b.seg, dmg); if (b.campo) { b.hp -= dmg; if (rnd() < 0.3) this.fx.dust(b.x, b.z, 1, 1); if (b.hp <= 0) this.caeNido(b); return; } const was = b.hp; if (this.romper(b, dmg, o)) this.derrumbe(b);
@@ -252,6 +252,14 @@ export class Game {
     if (s.d.npc) return; const hosp = this.sectors[1], close = (x, z, r) => Math.hypot(s.x - x, s.z - z) < r, safe = (!this.short && close(HQ.x, HQ.z, 34) && (!this.cero || this.tiene('cuartel'))) || this.hechas.some((o) => o.id === 'medico' && !o.b.broken && close(o.x, o.z, 26)) || (hosp.own && close(hosp.x, hosp.z, 24)) || this.sectors.some((q) => q.fwd && q.own && close(q.x, q.z, 26)), sup = safe || this.mod.regen || this.squads.some((o) => (o.d.reinforce || o.type === 'medic') && o !== s && close(o.x, o.z, 14)); s.safe = safe; if (!sup) return;
     if (safe) for (const m of s.members) if (m.st === 'ok') m.hp = Math.min(m.maxHp, m.hp + 4 * dt); if (s.members.length >= s.d.n) { s.regen = 0; return; } s.regen += dt / (safe ? 4.5 : this.mod.regen ? 9 : 6); if (s.regen >= 1 && this.supply >= 10) { s.regen = 0; this.supply -= 10; const used = new Set(s.members.map((m) => m.i)); let i = 0; while (used.has(i)) i++; this.addMember(s, i); if (s.garrison) { const m = s.members.at(-1), b = s.garrison; m.x = b.x + (rnd() - 0.5) * (b.w - 4); m.z = b.z + b.d / 2 - 1.3; m.y = b.h; if (b.seg) this.man(s, b); } }
   }
+  /** Suspensión: la carrocería cabecea al arrancar y frenar, se tumba en las curvas, bota con el firme y recula con cada cañonazo. Solo se ve. */
+  amortigua(s, dt) {
+    const o = s.obj, v = s.v || 0, u = s.sus ||= { p: 0, r: 0, y: 0, P: 0, R: 0, Y: 0, v, a: s.yaw, d: 0 }, h = Math.min(dt, 0.05), oruga = s.d.crush ? 0.6 : 1; if (h > 1e-4) {
+      let g = s.yaw - u.a; if (g > Math.PI) g -= TAU; else if (g < -Math.PI) g += TAU; const ac = Math.max(-9, Math.min(9, (v - u.v) / h)), la = Math.max(-7, Math.min(7, g / h * v)), f = v / 6; u.v = v; u.a = s.yaw; u.d += v * h; const n = u.d * 1.7 + s.id * 9; // el firme se nota según lo recorrido, no según el reloj
+      const fp = -ac * 1.0 * oruga + (Math.sin(n) + Math.sin(n * 2.33 + 1)) * 0.5 * f, fr = la * 1.2 * oruga + (Math.sin(n * 0.83 + 2) + Math.sin(n * 1.91)) * 0.42 * f, fy = Math.sin(n * 1.37 + 3) * 0.55 * f;
+      for (let k = 0; k < 2; k++) { const e = h / 2; u.P += (fp - u.p * 95 - u.P * 8.5) * e; u.p += u.P * e; u.R += (fr - u.r * 85 - u.R * 7.5) * e; u.r += u.R * e; u.Y += (fy - u.y * 130 - u.Y * 9) * e; u.y += u.Y * e; } u.p = Math.max(-0.11, Math.min(0.11, u.p)); u.r = Math.max(-0.1, Math.min(0.1, u.r)); }
+    o.position.set(s.x, Math.max(0, u.y) + Math.abs(u.p) * 0.5, s.z); o.rotation.set(u.p, s.yaw, u.r, 'YXZ');
+  }
   stepVeh(s, dt) {
     const d = s.d, M = this.mod, o = s.obj; s.hurt = Math.max(0, s.hurt - dt); if (s.reload > 0) { s.reload -= dt; if (s.reload <= 0) { s.reload = 0; s.lids?.forEach((l) => { l.visible = true; }); this.emit('loaded', s); } }
     if (Math.hypot(s.x - HQ.x, s.z - HQ.z) < 34 || (!d.npc && this.sectors.some((q) => q.fwd && q.own && Math.hypot(s.x - q.x, s.z - q.z) < 26))) s.hp = Math.min(s.maxHp, s.hp + s.maxHp * 0.02 * dt);
@@ -260,13 +268,13 @@ export class Game {
       const p = s.path[0]; if (s.attack && (!s.attack.alive || Math.hypot(s.attack.x - s.x, s.attack.z - s.z) < this.range(s) * (d.arty ? 0.9 : 1) - 2)) { s.path = []; if (!s.attack.alive) s.attack = null; }
       if (p) { const vm = d.speed * (s.gas <= 0 ? 0.22 : 1) * (d.npc ? s.pace ?? 1 : M.speed * this.march(s, dt)) * (s.convoy ? 1 : this.nav.onRoad(s.x, s.z) ? 1.3 : BIOMES[s.bio || 'desierto'].veh); this.rueda(s, this.conduceRuta(s, dt, vm)); s.speed = Math.abs(s.v); s.dust = (s.dust || 0) - dt; if (s.dust <= 0 && s.v > 3) { s.dust = 0.09; this.fx.dust(s.x - Math.sin(s.yaw) * 2.6, s.z - Math.cos(s.yaw) * 2.6, 1, 1.35); } s.eng = (s.eng || 0) - dt; if (s.eng <= 0) { s.eng = 0.3; const k = Math.min(1, s.speed / (d.speed || 8)); this.sfx(d.crush ? 'engine_t' : 'engine', s.x, s.z, { v: 0.36 + 0.24 * k, r: 0.84 + 0.36 * k }); } if (d.crush && s.v > 4) this.near(s.x + Math.sin(s.yaw) * 1.5, s.z + Math.cos(s.yaw) * 1.5, d.radius, (q) => { if (q.d.heavy) return; q.vx = Math.sin(s.yaw) * s.v * 1.1; q.vz = Math.cos(s.yaw) * s.v * 1.1; q.vy = 2.5 + rnd() * 3; q.crushed = true; this.hitZed(q, 30 + s.v * d.crush * 2.4, s); q.crushed = false; if (!q.dead) { q.vy = 0; this.topple(q, 0.5); } s.v *= 0.965; this.sfx('crush', q.x, q.z); }); }
       else { s.v = 0; s.speed = 0; if (s.state === 'move') s.state = 'idle'; if (d.armor && !d.arty && !d.npc) this.faceThreat(s, dt); }
-      const tilt = Math.min(0.05, Math.abs(s.v || 0) * 0.004); o.position.set(s.x, Math.abs(Math.sin(this.t * 13 + s.id)) * 0.02 * (s.v || 0) / 6, s.z); o.rotation.set(-tilt * Math.sin(this.t * 7), s.yaw, tilt * 0.5 * Math.sin(this.t * 9 + 2));
+      this.amortigua(s, dt);
     }
     if (d.arty) return this.stepArty(s, dt); if (d.unarmed) return; s.think -= dt; if (s.think <= 0) { s.think = 0.25; s.targets = this.acquire(s, this.range(s)); } s.targets = s.targets.filter((q) => (q.nest ? q.alive : !q.dead)); s.cd -= dt; const q = s.targets[0];
     if (s.type === 'cram') this.stepCram(s, dt); if (d.anti) { s.acd = (s.acd ?? 2) - dt; if (s.acd <= 0) { const h = this.hard(s, d.anti.range * M.range); if (h) { s.acd = d.anti.cd / M.rate; const a = s.tyaw + Math.PI / 2; this.guided(s, s.x + Math.sin(a) * 1.3, d.anti.h, s.z + Math.cos(a) * 1.3, h, d.anti); } else s.acd = 0.5; } }
     if (q) {
       const a = Math.atan2(q.x - s.x, q.z - s.z), [mf, my] = d.muzzle; s.tyaw = angTo(s.tyaw, a, dt * (d.fixed && d.turn || (d.turn ? 1.9 : 7))); let e = Math.abs(a - s.tyaw) % TAU; if (e > Math.PI) e = TAU - e;
-      if (d.cannon) { s.gcd = (s.gcd ?? 1) - dt; if (s.gcd <= 0 && e < 0.09) { let b = q, bn = 0; for (const t of s.targets) { const n = t.nest ? 9 : this.count(t.x, t.z, d.cannon.r * 0.7) + (t.d.heavy ? 10 : 0); if (n > bn && Math.hypot(t.x - s.x, t.z - s.z) > 9 && Math.abs(Math.sin((Math.atan2(t.x - s.x, t.z - s.z) - s.tyaw) / 2)) < 0.12) { bn = n; b = t; } } if (bn > 2) { s.gcd = d.cannon.cd / M.rate * (s.mun <= 0 ? 2.6 : 1); this.gastaV(s, d.rate * 4.5); s.tyaw = Math.atan2(b.x - s.x, b.z - s.z); this.tankShot(s, b, s.tyaw); } } }
+      if (d.cannon) { s.gcd = (s.gcd ?? 1) - dt; if (s.gcd <= 0 && e < 0.09) { let b = q, bn = 0; for (const t of s.targets) { const n = t.nest ? 9 : this.count(t.x, t.z, d.cannon.r * 0.7) + (t.d.heavy ? 10 : 0); if (n > bn && Math.hypot(t.x - s.x, t.z - s.z) > 9 && Math.abs(Math.sin((Math.atan2(t.x - s.x, t.z - s.z) - s.tyaw) / 2)) < 0.12) { bn = n; b = t; } } if (bn > 2) { s.gcd = d.cannon.cd / M.rate * (s.mun <= 0 ? 2.6 : 1); this.gastaV(s, d.rate * 4.5); s.tyaw = Math.atan2(b.x - s.x, b.z - s.z); this.tankShot(s, b, s.tyaw); if (s.sus) { const r = s.tyaw - s.yaw; s.sus.P -= Math.cos(r) * 0.75; s.sus.R += Math.sin(r) * 0.75; } } } }
       if (s.cd <= 0 && e < 0.15) { s.cd = (s.mun <= 0 ? 3 : 1) / (d.rate * M.rate); this.gastaV(s); const f = d.cannon ? 2.2 : mf; this.shoot(s, null, pick(s.targets.slice(0, 2)), s.x + Math.sin(a) * (f - 1.1), my, s.z + Math.cos(a) * (f - 1.1), d.splash ? 0.24 : 0.17); this.sfx(s.type === 'cram' ? 'cram' : d.splash ? 'cannon' : d.cannon ? 'mg' : 'hmg', s.x, s.z); if (!d.cannon) s.kick = 0.12; }
     } else if (s.speed > 0) s.tyaw = angTo(s.tyaw, s.yaw, dt * (d.turn && !d.fixed ? 1.2 : 3));
     if (s.turret) { const y = d.veh[2], r = s.tyaw - s.yaw; s.kick = Math.max(0, (s.kick || 0) - dt); s.turret.rotation.y = r; s.turret.position.set(y[0] - Math.sin(r) * s.kick * 0.9, y[1], y[2] - Math.cos(r) * s.kick * 0.9); }
@@ -368,7 +376,7 @@ export class Game {
 
   // ---------- dibujo ----------
   /** Los cuerpos que caen con física, si el motor ya ha llegado. Solo cambia lo que se ve. */
-  fisica(dt) { if (!FIS.lista || !FIS.on) return null; const F = this.fis ||= new Fisica(this); F.paso(dt); return F; }
+  fisica(dt) { if (!FIS.lista || !FIS.on) return null; const F = this.fis ||= this.fx.fis = new Fisica(this); F.paso(dt); return F; }
   casco(t) { return CASCO[t]; }
   draw(dt = this.dt) {
     cuadro(dt, !!this.red);

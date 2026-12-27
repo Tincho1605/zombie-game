@@ -1,6 +1,6 @@
 // Terreno: arena en mosaico + variación amplia + pintura de caminos y huellas; calcomanías persistentes.
 import * as THREE from 'three'; import { VE } from './vejez.js';
-import { A } from './assets.js'; import { relief } from './relief.js'; import { biomePixels, biomeAt, GRID } from '../game/biomes.js'; import { HALF, N as NC } from '../game/nav.js'; import { Huellas, HUE } from './huellas.js';
+import { A } from './assets.js'; import { relief } from './relief.js'; import { granoSuelo } from './grano.js'; import { biomePixels, biomeAt, GRID } from '../game/biomes.js'; import { HALF, N as NC } from '../game/nav.js'; import { Huellas, HUE } from './huellas.js';
 
 export const SIZE = 3200; const TILES = 25, T = SIZE / TILES, W2 = (HALF * 2).toFixed(1);
 /**
@@ -56,7 +56,7 @@ export class Ground {
         ${alto ? 'if (uRel > .5) { float e = max(5., fwidth(wp.x)*2.); vec2 X = vec2(e,0.), Z = vec2(0.,e); float h = loma(wp); normal = normalize((viewMatrix*vec4(-clamp((loma(wp+X)-h)/e,-.5,.5), 1., -clamp((loma(wp+Z)-h)/e,-.5,.5), 0.)).xyz); } if (false)' : ''}
         if (uRel > .5) { float e = max(.08, fwidth(wp.x)*1.1), h0, h1, h2, k; ${['wS.r > .5:tSn:15.:.16', 'wS.g > .5:tJ:13.:.34', 'wS.b > .5:tV:14.:.30', ':tS:11.:.30'].map((q) => { const [c, t, d, k] = q.split(':'), S = (o) => `dot(textureLod(${t}, (wp+${o})/${d}, log2(max(1., e*1024./${d}*.75))).rgb, vec3(.33))`; return `${c ? `if (${c})` : ''} { h0 = ${S('vec2(0.)')}; h1 = ${S('vec2(e,0.)')}; h2 = ${S('vec2(0.,e)')}; k = ${k}; }`; }).join(' else ')}
           vec2 sl = clamp((vec2(h1,h2)-h0)/e*k*(1.-wR*.55)*(1.-hC.r*.6), -.55, .55); { float e2 = max(.045, fwidth(wp.x)), q0 = hAlt(hC), am = (wS.r*.16+wS.g*.12+wS.b*.085+max(0.,1.-wS.r-wS.g-wS.b)*.10)*(1.-wR*.35); sl += clamp(vec2(hAlt(hue(wp+vec2(e2,0.)))-q0, hAlt(hue(wp+vec2(0.,e2)))-q0)/e2*am, -.85, .85); } normal = normalize((viewMatrix*vec4(-sl.x, 1., -sl.y, 0.)).xyz); }` });
-    }; if (alto) m.customProgramCacheKey = () => 'suelo-alto'; return { mat: m, u };
+      if (!alto) granoSuelo(s, 'wp', 'vec4(1.-wS.r-wS.g-wS.b, wS.r, wS.g+wS.b, 0.)', '(1.-wR*.5)'); }; if (alto) m.customProgramCacheKey = () => 'suelo-alto'; return { mat: m, u };
   }
   /** Repite los trazos que tocan una zona sobre un lienzo de resolución `res`. */
   paint(g, res, size, x, z) {

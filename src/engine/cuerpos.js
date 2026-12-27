@@ -1,8 +1,8 @@
 // Cuerpos de cerca. Desde lejos basta la malla ligera, con un color por vértice; cuando la cámara se acerca, el mismo individuo se dibuja con
 // la malla detallada y su lámina de tela: pliegues, costuras, correas, manchas y roturas. Cada familia (tropa, refugio, infectados…) se baja la primera vez que hace falta.
-import * as THREE from 'three'; import { A, bytes, raw } from './assets.js'; import { relief } from './relief.js'; import { melena } from './caras.js'; import { VIVO, PIEL } from './esqueleto.js';
+import * as THREE from 'three'; import { A, bytes, raw } from './assets.js'; import { relief } from './relief.js'; import { GRANO } from './grano.js'; import { melena } from './caras.js'; import { VIVO, PIEL } from './esqueleto.js';
 export const ROPA = { umbral: 9, base: 9, tope: 90, n: 0, fam: {}, malla: {} };
-const DATOS = ['iPos', 'iAnim', 'iTint', 'iEx', 'iBl', 'iDy', 'iPv', 'iMi', 'iCa']; let cola = Promise.resolve();
+const DATOS = ['iPos', 'iAnim', 'iTint', 'iEx', 'iBl', 'iDy', 'iPv', 'iMi', 'iCa'];
 
 async function lamina(b64, srgb, media) {
   const op = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }; let b = await createImageBitmap(new Blob([raw(b64)], { type: 'image/webp' }), op);
@@ -16,14 +16,18 @@ function malla(buf) {
   for (let i = 0; i < V * 3; i++) pos[i] = p[i] / 8192; for (let i = 0; i < V; i++) { const s = w[i * 4] + w[i * 4 + 1] || 1; sk[i * 3] = b[i * 4]; sk[i * 3 + 1] = b[i * 4 + 1]; sk[i * 3 + 2] = w[i * 4] / s; }
   return { h, idx: new THREE.BufferAttribute(idx, 1), position: new THREE.BufferAttribute(pos, 3), uv: new THREE.BufferAttribute(uv, 2, true), normal: new THREE.BufferAttribute(nor, 3, true), aSkin: new THREE.BufferAttribute(sk, 3), aHu: new THREE.BufferAttribute(b, 4), aPe: new THREE.BufferAttribute(w, 4, true) };
 }
-/** Pide la ropa de una familia; mientras llega sigue la malla ligera. Van de una en una para no dar tirones. */
-export function pideRopa(lam, q) {
-  if (!lam || ROPA.fam[lam]) return ROPA.fam[lam]; const f = ROPA.fam[lam] = { lista: false };
-  cola = cola.then(async () => { try { const d = await (await fetch(`assets/ropa_${lam}.json`)).json(); for (const k in d.m) ROPA.malla[k] = malla(await bytes(d.m[k])); [f.color, f.relieve] = await Promise.all([lamina(d.c, true, q !== 'high'), lamina(d.n, false, q !== 'high')]); f.lista = true; } catch (e) { f.mal = true; console.warn('Sin ropa de cerca:', lam, e.message); } }); return f;
+/** Baja una familia: mallas y láminas. */
+async function baja(f, lam, q) { try { const d = await (await fetch(`assets/ropa_${lam}.json`)).json(); for (const k in d.m) ROPA.malla[k] = malla(await bytes(d.m[k])); [f.color, f.relieve] = await Promise.all([lamina(d.c, true, q !== 'high'), lamina(d.n, false, q !== 'high')]); f.lista = true; } catch (e) { f.mal = true; console.warn('Sin ropa de cerca:', lam, e.message); } }
+const COLA = []; let ocupada = false;
+const sigue = () => { const f = !ocupada && COLA.shift(); if (!f) return; ocupada = true; f.va = true; baja(f, f.lam, f.q).then(() => { ocupada = false; sigue(); }); };
+/** Pide la ropa de una familia; mientras llega sigue la malla ligera. Van de una en una para no dar tirones, y la que se está viendo pasa delante de las que solo se preparan. */
+export function pideRopa(lam, q, prisa = true) {
+  if (!lam) return; let f = ROPA.fam[lam]; if (f) { if (prisa && !f.va && !f.urge) { f.urge = true; COLA.splice(COLA.indexOf(f), 1); const i = COLA.findIndex((x) => !x.urge); COLA.splice(i < 0 ? COLA.length : i, 0, f); } return f; }
+  f = ROPA.fam[lam] = { lista: false, lam, q, urge: prisa }; if (prisa) { const i = COLA.findIndex((x) => !x.urge); COLA.splice(i < 0 ? COLA.length : i, 0, f); } else COLA.push(f); sigue(); return f;
 }
 
 /** Toda la ropa, en fila y sin prisa, antes de que haga falta: así nadie sale en primer plano con el cuerpo de lejos. */
-export function vestuario(q) { if (q !== 'low') for (const n in A.char) pideRopa(A.char[n].lam, q); }
+export function vestuario(q) { if (q !== 'low') for (const n in A.char) pideRopa(A.char[n].lam, q, false); }
 export const vestidos = () => Object.values(ROPA.fam).every((f) => f.lista || f.mal);
 
 const MANCHAS = {
@@ -48,13 +52,14 @@ export class Cuerpos {
     const V = VS.replace('attribute vec4 vcol;', 'attribute vec4 aHu,aPe;').replace('varying vec4 vC;', '').replace(PIEL, CUATRO), F = FS.replace('varying vec4 vC;', '');
     const m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, shadowSide: THREE.BackSide }); m.customProgramCacheKey = () => 'cuerpo-' + (bicho ? 'm' : z ? 'z' : 'h');
     m.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 iCa; varying vec2 vU; varying vec3 vPl,vTi; varying float vAr;\n' + V).replace('#include <beginnormal_vertex>', 'vec3 pz = pose(); vec3 objectNormal = rotY(poseN(), iPos.w);')
+      Object.assign(s.uniforms, U, { tGr: GRANO.tex, uGr: GRANO.k }); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 iCa; varying vec2 vU; varying vec3 vPl,vTi; varying float vAr;\n' + V).replace('#include <beginnormal_vertex>', 'vec3 pz = pose(); vec3 objectNormal = rotY(poseN(), iPos.w);')
         .replace('#include <begin_vertex>', 'vU = uv; vR = position; vSd = iEx.w; vFl = iTint.w; vPl = iCa.rgb; vTi = iTint.rgb; vPi = 0.; vAr = aSkin.x > 13.5 && aSkin.x < 14.5 ? 1. : 0.; vec3 transformed = rotY(pz, iPos.w)+iPos.xyz;');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uRopa,uReli; uniform vec3 uKp; uniform float uAl; varying vec2 vU; varying vec3 vPl,vTi; varying float vAr; float pi, corte;\n' + F)
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uRopa,uReli; uniform highp sampler2DArray tGr; uniform float uGr; vec4 tel; uniform vec3 uKp; uniform float uAl; varying vec2 vU; varying vec3 vPl,vTi; varying float vAr; float pi, corte;\n' + F)
         .replace('#include <map_fragment>', `{ vec4 t = texture2D(uRopa, vU); pi = smoothstep(.62,.88,t.a); vec3 q = vR, c = t.rgb*mix(vec3(1.40), 1.26*uKp*vPl, pi)*mix(vec3(1.), vTi, 1.-.75*max(pi,vAr)); ${bicho ? MANCHAS.m : z ? MANCHAS.z : 'if (vAr < .5) ' + MANCHAS.h}
+          { vec3 qx = dFdx(vR), qy = dFdy(vR), an = abs(cross(qx,qy)); float px = max(length(qx),length(qy)); tel = vec4(.5,.5,.5,0.); if (uGr > 0. && px < .008) { vec2 u = an.x > an.y && an.x > an.z ? vR.zy : an.z > an.y ? vR.xy : vR.xz; float hz = smoothstep(.008,.0018,px)*(1.-pi)*(vAr > .5 ? .35 : 1.); tel = textureGrad(tGr, vec3(u/.26,5.), (an.x > an.y && an.x > an.z ? qx.zy : an.z > an.y ? qx.xy : qx.xz)/.26, (an.x > an.y && an.x > an.z ? qy.zy : an.z > an.y ? qy.xy : qy.xz)/.26); c *= mix(1., clamp(tel.b*2.,.4,1.6), hz*.6); tel = vec4(tel.xy-.5, 0., hz); } else tel = vec4(0.); }
           corte = smoothstep(.02,.22,vGo); c = mix(c, mix(vec3(.23,.016,.012), vec3(.62,.50,.36), smoothstep(.80,.92,vGo)), corte); wet = max(wet, corte*.7); diffuseColor.rgb = c; }`)
         .replace('#include <opaque_fragment>', 'outgoingLight = outgoingLight*(1.+vFl*vec3(1.3,.5,.4)) + vFl*vec3(.10,.018,.01);\n#include <opaque_fragment>');
-      relief(s, { bump: 0, spec: 0.1, gloss: 14, rim: bicho ? 0.05 : 0.15, mat: `{ vec3 r = texture2D(uReli, vU).xyz; vec2 e = (r.xy*2.-1.)*(1.-corte)*1.25, u = vec2(vU.x, -vU.y*uAl); vec3 q0 = dFdx(-vViewPosition), q1 = dFdy(-vViewPosition); vec2 s0 = dFdx(u), s1 = dFdy(u); vec3 a = cross(q1, normal), b = cross(normal, q0), T = a*s0.x+b*s1.x, B = a*s0.y+b*s1.y;
+      relief(s, { bump: 0, spec: 0.1, gloss: 14, rim: bicho ? 0.05 : 0.15, mat: `{ vec3 r = texture2D(uReli, vU).xyz; vec2 e = ((r.xy*2.-1.)*1.25+tel.xy*tel.w*.9)*(1.-corte), u = vec2(vU.x, -vU.y*uAl); vec3 q0 = dFdx(-vViewPosition), q1 = dFdy(-vViewPosition); vec2 s0 = dFdx(u), s1 = dFdy(u); vec3 a = cross(q1, normal), b = cross(normal, q0), T = a*s0.x+b*s1.x, B = a*s0.y+b*s1.y;
           float k = max(dot(T,T), dot(B,B)); k = k == 0. ? 0. : inversesqrt(k)*faceDirection; normal = normalize(T*(e.x*k)+B*(e.y*k)+normal*sqrt(max(.05, 1.-dot(e,e)))); gS = r.z*.55+wet*.5+pi*.04; gG = mix(10.+46.*r.z, 55., wet);
           // un corte no tiene normal propia: se usa la del plano que se ve, sin el brillo del cielo
           normal = normalize(mix(normal, normalize(cross(q0, q1)), corte)); gS = mix(gS, .16, corte); gG = mix(gG, 24., corte); }` });
