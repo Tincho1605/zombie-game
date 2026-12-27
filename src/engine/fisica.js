@@ -103,11 +103,13 @@ export class Fisica {
     // dónde estaba cada pieza en el fotograma anterior y dónde está en este: de ahí sale la velocidad con la que empieza a caer
     const antes = this.mundo(c, m, m.x, m.yaw0y ?? q.y, m.z, yaw, s); m.ve(q.an, q.x, q.z, q.yaw, s); const ahora = this.mundo(c, m, m.x, q.y, m.z, m.yaw + m.tw, s), cut = q.mask | 0, H = c.fis.H * s / 1.42;
     const bv = q.vx || q.vz || q.vy ? [(q.vx || 0) * 0.76, (q.vy || 0) * 0.76, (q.vz || 0) * 0.76] : null, vu = bv ? 1 : 0, kx = bv ? 0 : q.kx || m.ux * 0.35 || 0, kz = bv ? 0 : q.kz || m.uz * 0.35 || 0, km = Math.hypot(kx, kz), kf = km > 0.01 ? Math.min(1.3, 0.25 + km * 0.16) / km / (q.d.heavy ? 3 : 1) : 0, tuerce = bv ? 0 : (Math.random() - 0.5) * Math.min(5, km * 1.1), rx = (Math.random() - 0.5) * 7 * vu, ry = (Math.random() - 0.5) * 9 * vu, rz = (Math.random() - 0.5) * 7 * vu;
+    // la inercia del cuerpo entero: hasta 3,5 m/s; si es mucho más, no corría, es que la partida lo ha cambiado de sitio de golpe
+    let ex = 0, ez = 0, en = 0; for (let b = 0; b < N; b++) if (F.R[b]) { ex += ahora[b].p[0] - antes[b].p[0]; ez += ahora[b].p[2] - antes[b].p[2]; en++; } ex /= en * dt; ez /= en * dt; const em = Math.hypot(ex, ez), eq = em > 9 ? 0 : Math.min(1, 3.5 / (em || 1));
     this.cerca(q.x, q.z);
     for (let b = 0; b < N; b++) {
       if (!F.R[b] || cut >> b & 1) { mu.B[b] = null; continue; } const a = ahora[b], z = antes[b], vm = (i) => cl((a.p[i] - z.p[i]) / dt, -7, 7), d = por(a.q, [-z.q[0], -z.q[1], -z.q[2], z.q[3]], []), sg = (d[3] < 0 ? -2 : 2) / dt, wv = [cl(d[0] * sg, -14, 14), cl(d[1] * sg, -14, 14), cl(d[2] * sg, -14, 14)];
       const B = mu.B[b] = this.pieza(mu, c, b, a, H);
-      const alto = b === 2 || b === 3 ? 1 : b === 4 || b === 6 || b === 1 ? 0.7 : b === 0 ? 0.35 : 0.2, n = 0.85 + Math.random() * 0.3; let V; if (bv) V = [bv[0] * n, bv[1] * n, bv[2] * n]; else { V = [vm(0) + kx * kf * alto, Math.min(1.2, vm(1)), vm(2) + kz * kf * alto]; if (b > 0 && b < 8) wv[1] += tuerce * alto; }
+      const alto = b === 2 || b === 3 ? 1 : b === 4 || b === 6 || b === 1 ? 0.7 : b === 0 ? 0.35 : 0.2, n = 0.85 + Math.random() * 0.3; let V; if (bv) V = [bv[0] * n, bv[1] * n, bv[2] * n]; else { V = [cl((a.p[0] - z.p[0]) / dt - ex, -4, 4) + ex * eq + kx * kf * alto, Math.min(1.2, vm(1)), cl((a.p[2] - z.p[2]) / dt - ez, -4, 4) + ez * eq + kz * kf * alto]; if (b > 0 && b < 8) wv[1] += tuerce * alto; }
       const o = gira(a.q, F.R[b].cen.map((v) => v * s)), w = bv ? [rx + (Math.random() - 0.5) * 5, ry, rz + (Math.random() - 0.5) * 5] : wv; W.bi.SetLinearAndAngularVelocity(B.GetID(), v3(W.v, V[0] + w[1] * o[2] - w[2] * o[1], V[1] + w[2] * o[0] - w[0] * o[2], V[2] + w[0] * o[1] - w[1] * o[0]), v3(W.w, ...w));
     }
     this.junta(mu, ahora, H, true);

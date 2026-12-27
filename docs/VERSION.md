@@ -1,10 +1,47 @@
-Versión de escritorio de Horda Cero, con cuatro modos y cooperativo.
+Versión de escritorio de Horda Cero, con tres modos y cooperativo.
 
 ## Qué descargar
 
 - **Windows**: `HordaCero-Windows.exe`. Como el juego aún no está firmado, Windows puede mostrar «Windows protegió su PC». Pulsa **Más información** y después **Ejecutar de todas formas**.
 - **Linux**: `HordaCero-Linux.AppImage`. Dale permiso de ejecución y ábrelo.
 - **Mac**: `HordaCero-Mac.dmg`. Puede tardar un poco más en aparecer aquí. Como no está firmado, la primera vez el Mac lo bloquea: intenta abrirlo, ve a **Ajustes del Sistema > Privacidad y seguridad** y pulsa **Abrir igualmente**. En versiones antiguas de macOS basta con clic derecho y **Abrir**.
+
+## Novedades de la 4.0
+
+**Todo pesa**
+
+- El juego lleva ahora un motor de física de verdad, [Jolt Physics](https://github.com/jrouwe/JoltPhysics), que según su autor también usan *Horizon Forbidden West* y *Death Stranding 2*. Los infectados caen según de dónde venga la bala, resbalan por las paredes y quedan tendidos sobre los coches.
+- Las explosiones lanzan cuerpos, cascotes, barriles, coches y torretas. Los vehículos cabecean al frenar y acusan su propio cañonazo.
+- La ropa y las correas se mueven con el cuerpo.
+
+**Más realista de cerca**
+
+- Paredes, chapa, roca, tela, arena, nieve y asfalto tienen relieve y poro sacados de fotografías.
+- Los personajes ya no se estiran ni se deforman en los primeros planos.
+- La sangre son gotas que vuelan y salpican. Los vehículos destruidos quedan con hollín, óxido y ceniza.
+
+**Pantalla limpia**
+
+- Solo se ve lo que hace falta: arriba, lo que tienes; abajo, cinco bandejas que se recogen solas. La de siempre sigue en Ajustes como «Completa».
+- Las marcas de las tropas son pequeñas y medio transparentes, y se juntan en lugar de chocar.
+- Una sola línea te dice qué falta y un botón lo resuelve.
+
+**Zoom mucho más amplio**
+
+- La rueda llega hasta ver el mundo entero desde el aire, con nubes sobre lo que aún no has explorado.
+
+**Cooperativo con tropas compartidas**
+
+- Cualquiera puede mover cualquier tropa. Verás en su color lo que ha elegido cada compañero.
+
+**Película con tres botones**
+
+- Se rueda sola. Otra cámara, Grabar y Salir.
+
+**También**
+
+- Supervivencia sale del juego por ahora: vuelve más adelante, hecha de nuevo.
+- Los tutoriales están grabados otra vez con los modelos y la pantalla nuevos.
 
 ## Novedades de la 3.9.1
 

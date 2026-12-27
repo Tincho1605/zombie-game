@@ -296,7 +296,7 @@ La versión anterior tenía veinte planos a mano, visores y mesa de montaje. Nad
 
 ## Física
 
-Se investigó qué usa *Death Stranding*. Su motor, [Decima](https://en.wikipedia.org/wiki/Decima_(game_engine)), es de Guerrilla y no es público. Lo que sí es libre (MIT) es [Jolt Physics](https://github.com/jrouwe/JoltPhysics), el motor de física que cita entre sus usuarios a *Horizon Forbidden West* y *Death Stranding 2*. Es el que lleva el juego.
+Se investigó qué usa *Death Stranding*. Su motor, [Decima](https://en.wikipedia.org/wiki/Decima_(game_engine)), es de Guerrilla y no es público. Lo que sí es libre (MIT) es [Jolt Physics](https://github.com/jrouwe/JoltPhysics), el motor de física que, según su autor, usan *Horizon Forbidden West* y *Death Stranding 2*. Es el que lleva el juego.
 
 - **Cuerpos**: al morir, cada personaje pasa de su animación a trece piezas articuladas con el impulso que traía. Chocan con casas, muros, coches y entre sí, y se duermen al quedar quietos. Hay un tope según la calidad; al pasarlo, los más viejos se quedan como están.
 - **Objetos**: miembros, cascotes, barriles, cajas, coches y torretas salen despedidos con su peso.
