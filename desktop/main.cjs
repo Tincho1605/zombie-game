@@ -7,7 +7,7 @@ for (const s of ['force_high_performance_gpu', 'ignore-gpu-blocklist', 'disable-
 protocol.registerSchemesAsPrivileged([{ scheme: 'horda', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }]);
 if (!PRUEBA && !app.requestSingleInstanceLock()) app.quit();
 
-let win, sala = null;
+let win, sala = null, fuera = false;
 const carpeta = () => { const d = path.join(app.getPath('userData'), 'partidas'); fs.mkdirSync(d, { recursive: true }); return d; }, ficha = (k) => { if (!/^[a-z0-9-]{1,60}$/.test(k)) throw new Error('nombre no válido'); return path.join(carpeta(), k + '.json'); };
 const mio = (e) => e.senderFrame?.url.startsWith(CASA); // solo la página del juego puede pedir cosas
 const pide = (n, f) => ipcMain.handle(n, (e, ...a) => { if (!mio(e)) throw new Error('no permitido'); return f(...a); });
@@ -29,9 +29,13 @@ function ventana() {
   win.webContents.on('before-input-event', (e, k) => { if (k.type === 'keyDown' && (k.key === 'F11' || (k.key === 'Enter' && k.alt))) { win.setFullScreen(!win.isFullScreen()); e.preventDefault(); } });
   // nada de navegar fuera ni abrir ventanas: los enlaces van al navegador
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https:\/\//.test(url)) shell.openExternal(url); return { action: 'deny' }; }); win.webContents.on('will-navigate', (e, u) => { if (!u.startsWith(CASA)) e.preventDefault(); });
-  win.webContents.on('render-process-gone', (_, d) => { if (d.reason !== 'clean-exit') win.reload(); });
+  win.webContents.on('render-process-gone', (_, d) => { if (d.reason !== 'clean-exit' && !fuera && !win.isDestroyed()) win.reload(); });
+  // al cerrar: la ventana desaparece ya, la página guarda (segundo y medio como mucho) y se acaba, esté la tarjeta gráfica como esté
+  const w = win; let suelta = false; w.on('close', (e) => { if (suelta) return; e.preventDefault(); if (fuera && !w.isVisible()) return; fuera = true; w.hide(); const fin = () => { if (suelta) return; suelta = true; vigila(); if (!w.isDestroyed()) w.destroy(); }; ipcMain.once('guardado', fin); setTimeout(fin, 1500); w.webContents.send('cierra'); });
   win.loadURL(CASA + '/index.html'); if (process.argv.includes('--comprueba')) comprueba();
 }
+/** Con la gráfica saturada, destruir la ventana espera a que acabe todo lo pendiente y el proceso principal se queda parado: un hilo aparte corta por lo sano para que el juego no siga vivo por detrás (y no estorbe a la versión nueva). */
+function vigila() { const g = app.getAppMetrics().find((q) => q.type === 'GPU')?.pid; try { new (require('node:worker_threads').Worker)(`const mata = (p) => { try { process.kill(p, 'SIGKILL'); } catch { /* ya no está */ } }; ${g ? `setTimeout(() => mata(${g}), 1500);` : ''} setTimeout(() => mata(${process.pid}), 9000);`, { eval: true }).unref(); } catch { /* sin vigilante se cierra igual, solo que cuando la gráfica termine */ } }
 /** Comprobación automática del instalador: abre el juego, espera al menú y sale con 0 si todo ha cargado. */
 async function comprueba() {
   const mal = []; win.webContents.on('console-message', (e) => { if (e.level === 'error') mal.push(e.message); });
@@ -41,9 +45,8 @@ const CSP = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src
 app.whenReady().then(() => {
   protocol.handle('horda', async (q) => { const u = new URL(q.url), f = path.normalize(path.join(RAIZ, decodeURIComponent(u.pathname))); if (u.host !== 'juego' || !f.startsWith(RAIZ + path.sep) || !fs.existsSync(f)) return new Response('', { status: 404 }); const r = await net.fetch(pathToFileURL(f).toString()), h = new Headers(r.headers); if (f.endsWith('.html')) h.set('Content-Security-Policy', CSP); return new Response(r.body, { status: r.status, headers: h }); });
   session.defaultSession.setPermissionRequestHandler((_, p, ok) => ok(p === 'fullscreen' || p === 'pointerLock'));
-  ventana(); app.on('activate', () => { if (!BrowserWindow.getAllWindows().length) ventana(); });
-  // versiones nuevas: se descargan solas y se instalan al cerrar el juego
-  if (app.isPackaged && !PRUEBA && process.platform !== 'darwin') try { const { autoUpdater } = require('electron-updater'); autoUpdater.on('error', () => {}); autoUpdater.on('update-downloaded', (i) => win?.webContents.send('nueva', i.version)); autoUpdater.checkForUpdates().catch(() => {}); } catch { /* sin conexión se juega igual */ }
+  ventana(); app.on('activate', () => { if (!BrowserWindow.getAllWindows().length) { fuera = false; ventana(); } });
+  require('./actualiza.cjs')({ avisa: (E) => { if (win && !win.isDestroyed()) win.webContents.send('version', E); }, mio, cierra: () => { fuera = true; } });
 });
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
 app.on('window-all-closed', () => app.quit());

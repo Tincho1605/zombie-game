@@ -1,17 +1,25 @@
-# Comprueba en un Windows de verdad que una versión instalada se actualiza sola a la siguiente.
+# Comprueba en un Windows de verdad que una versión instalada avisa, baja la siguiente y se actualiza sola.
 name: Actualización
 on:
   push:
     branches: [claude/serene-dijkstra-6zyndx]
-    paths: [.github/workflows/actualiza.yml, tools/actualiza/**]
+    paths: [.github/workflows/actualiza.yml, tools/actualiza/**, desktop/**]
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  publicada:
+  windows:
     runs-on: windows-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - shell: pwsh
-        run: tools/actualiza/prueba.ps1 -Desde v3.8.0 -SinGrafica
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: node build.mjs
+      - run: npx electron-builder --win --publish never -c.extraMetadata.version=99.0.0 -c.directories.output=vieja
+      - run: npx electron-builder --win --publish never -c.extraMetadata.version=99.0.1 -c.directories.output=nueva
+      - run: node tools/actualiza/prueba.mjs vieja nueva
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: fotos, retention-days: 3, path: "*.png" }
