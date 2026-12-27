@@ -6,7 +6,7 @@ const LECHO = { desierto: ['desierto', 'desierto_n'], nieve: ['nieve', 'nieve_n'
 const FUERZA = { desierto: 0.5, desierto_n: 0.46, nieve: 0.62, nieve_n: 0.58, selva: 0.5, selva_n: 0.46, valle: 0.5, valle_n: 0.4, ciudad: 0.56, ciudad_n: 0.6, bajo: 0.75, lluvia: 0.5, lluvia_d: 0.6, ventisca: 0.75, fuego: 0.6, horda: 0.5 };
 const G = (s) => s.split(' ');
 /** Qué se oye de vez en cuando en cada sitio: [de día, de noche, segundos mínimos y máximos entre uno y otro]. */
-export const DETALLES = {
+export const DETALLES = { // (los tiempos se alargan en paso: el fondo acompaña, no reclama)
   desierto: [G('molino puertavieja cuervos2 chapa2 bolsa molino'), G('coyotes1 coyotes2 coyotes3 chotacabras sapos molino'), 15, 40],
   nieve: [G('silbido cuervos2 hielo alud silbido'), G('lobos1 lobos2 lobos3 silbido hielo'), 16, 42],
   selva: [G('aulladores gibon ranas aulladores'), G('ranas sapos gibon buho2'), 14, 36],
@@ -46,18 +46,18 @@ export class Ambiente {
    * o: { b: sitio, noche, lluvia, polvo, nieva, fuego (0 a 1), gente: infectados a la vista, peligro (0 a 1), alto: cámara lejos, techo: bajo cubierto, guerra: hay frentes abiertos }
    */
   paso(o, dt) {
-    const c = this.c; if (c.state !== 'running') return; const t = c.currentTime, [D, N] = LECHO[o.b] || LECHO.valle, n = Math.min(1, Math.max(0, o.noche || 0)), k = (1 + 0.25 * (o.alto || 0)) * (1 - 0.4 * (o.peligro || 0)), en = {}, techo = o.techo ? 1 : 0;
+    const c = this.c; if (c.state !== 'running') return; const t = c.currentTime, [D, N] = LECHO[o.b] || LECHO.valle, n = Math.min(1, Math.max(0, o.noche || 0)), k = (0.42 + 0.1 * (o.alto || 0)) * (1 - 0.65 * (o.peligro || 0)), en = {}, techo = o.techo ? 1 : 0;
     if (D === N) en[D] = k; else { en[D] = Math.cos(n * Math.PI / 2) * k; en[N] = Math.sin(n * Math.PI / 2) * k; }
-    const ll = o.b === 'bajo' ? 0 : o.lluvia || 0; en.lluvia = ll * (1 - techo); en.lluvia_d = ll * techo; en.ventisca = Math.max(o.polvo || 0, Math.max(0, (o.nieva || 0) - 0.75) * 1.6) * (o.b === 'bajo' ? 0 : 1); en.fuego = o.fuego || 0; en.horda = o.gente || 0;
+    const ll = o.b === 'bajo' ? 0 : o.lluvia || 0; en.lluvia = ll * (1 - techo) * 0.6; en.lluvia_d = ll * techo * 0.6; en.ventisca = Math.max(o.polvo || 0, Math.max(0, (o.nieva || 0) - 0.75) * 1.6) * (o.b === 'bajo' ? 0 : 0.6); en.fuego = (o.fuego || 0) * 0.55; en.horda = (o.gente || 0) * 0.55;
     for (const x of new Set([...Object.keys(this.L), ...Object.keys(en)])) this.nivel(x, en[x] || 0, x === 'horda' || x === 'fuego' ? 0.7 : x in LECHO || x.endsWith('_n') ? 2.4 : 1.6, o.lados?.[x] || 0); this.on = en; this.limpia();
     this.f.frequency.setTargetAtTime(techo ? 1100 : 20000, t, 0.35); this.techo = techo ? 0.7 : 1; this.g.gain.setTargetAtTime(this.techo * this.ced, t, 0.35);
     const calma = 1 - (o.peligro || 0); if ((this.prox -= dt * (0.25 + 0.75 * calma)) <= 0) {
-      const [d, noc, a, z] = DETALLES[o.b] || DETALLES.valle; this.prox = a + Math.random() * (z - a);
-      if (!(ll > 0.4 && o.b !== 'bajo')) { const q = this.elige(n > 0.5 ? noc : d), L = Math.random() < 0.5 ? -1 : 1, ave = /^cuervos/.test(q) && !techo; if (ave) this.alver?.('aves', L); this.detalle(q, ave ? 0.6 : Math.random() * (1 - 0.4 * (o.alto || 0)), 0.55 + 0.45 * calma, 0, L); }
+      const [d, noc, a, z] = DETALLES[o.b] || DETALLES.valle; this.prox = (a + Math.random() * (z - a)) * 2.2;
+      if (!(ll > 0.4 && o.b !== 'bajo')) { const q = this.elige(n > 0.5 ? noc : d), L = Math.random() < 0.5 ? -1 : 1, ave = /^cuervos/.test(q) && !techo; if (ave) this.alver?.('aves', L); this.detalle(q, ave ? 0.6 : Math.random() * (1 - 0.4 * (o.alto || 0)), (0.55 + 0.45 * calma) * 0.6, 0, L); }
     }
     // primero se ve el rayo; el trueno tarda lo que diga la distancia
-    if (ll > 0.35 && (this.truena -= dt) <= 0) { this.truena = 14 + Math.random() * 30; const k = Math.random(), s = this.elige(TRUENOS); this.carga('d/' + s).then(() => { this.alver?.('rayo', 0.35 + 0.65 * k); this.detalle(s, 1, (0.3 + 0.45 * k) * (0.6 + 0.4 * ll), 0.35 + (1 - k) * 3.6); }); }
-    if (o.guerra && (this.canon -= dt * calma) <= 0) { this.canon = 35 + Math.random() * 60; const s = this.elige(LEJOS); this.carga('d/' + s).then(() => { this.alver?.('canon', n); this.detalle(s, 0, 0.18 + Math.random() * 0.2, 2 + Math.random() * 2.5); }); }
+    if (ll > 0.35 && (this.truena -= dt) <= 0) { this.truena = 14 + Math.random() * 30; const k = Math.random(), s = this.elige(TRUENOS); this.carga('d/' + s).then(() => { this.alver?.('rayo', 0.35 + 0.65 * k); this.detalle(s, 1, (0.22 + 0.34 * k) * (0.6 + 0.4 * ll), 0.35 + (1 - k) * 3.6); }); }
+    if (o.guerra && (this.canon -= dt * calma) <= 0) { this.canon = 100 + Math.random() * 160; const s = this.elige(LEJOS); this.carga('d/' + s).then(() => { this.alver?.('canon', n); this.detalle(s, 0, 0.18 + Math.random() * 0.2, 2 + Math.random() * 2.5); }); }
   }
   calla(tc = 1) { for (const n in this.L) this.nivel(n, 0, tc); }
 }

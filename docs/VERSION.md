@@ -6,6 +6,20 @@ Versión de escritorio de Horda Cero, con cuatro modos y cooperativo.
 - **Linux**: `HordaCero-Linux.AppImage`. Dale permiso de ejecución y ábrelo.
 - **Mac**: `HordaCero-Mac.dmg`. Puede tardar un poco más en aparecer aquí. Como no está firmado, la primera vez el Mac lo bloquea: intenta abrirlo, ve a **Ajustes del Sistema > Privacidad y seguridad** y pulsa **Abrir igualmente**. En versiones antiguas de macOS basta con clic derecho y **Abrir**.
 
+## Novedades de la 3.9.1
+
+**El juego se actualiza solo**
+
+- Al abrirlo busca si hay una versión nueva, la baja mientras juegas y te avisa con una tarjeta en el menú. Un botón y vuelve a abrirse ya actualizado.
+- Si prefieres esperar, se instala al cerrar. Ya no hace falta desinstalar ni volver a descargar nada.
+- Al cerrar la ventana, el juego se cierra de verdad. Antes podía quedarse abierto por detrás e impedir la instalación.
+
+**Mucho menos ruido**
+
+- La radio calla un buen rato entre frase y frase. En Ajustes, en **Charla por radio**, eliges si quieres solo lo importante, de vez en cuando o sin parar.
+- El ambiente queda de fondo y tiene su propio volumen en Ajustes.
+- En una pelea grande manda el arma que más se oye, a ráfagas con su pausa. Lo que quedaría tapado no suena, y las bombas seguidas van perdiendo fuerza.
+
 ## Novedades de la 3.9
 
 **Los vehículos conducen de verdad**

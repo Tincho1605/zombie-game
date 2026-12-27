@@ -8,7 +8,7 @@ const R = Math.random;
 export class Tacto {
   constructor(a) { this.a = a; this.cupo = 6; this.n = 0; OYE.f = (que, c, x, z, pie, v, s) => this.toca(que, c, x, z, pie, v, s); }
   /** Una vez por fotograma: desde dónde se escucha y de quién es la partida. fx: para el polvo de lo que cae. */
-  cuadro(g, st, dt) { this.g = g; this.st = st; this.cupo = Math.min(7, this.cupo + dt * 26); const S = this.a.s; OYE.r = !S || !g || this.a.muted ? 0 : S.per ? 26 : S.zoom < 64 ? 14 + S.zoom * 0.95 : 0; if (S) { OYE.x = S.target.x; OYE.z = S.target.z; } }
+  cuadro(g, st, dt) { this.g = g; this.st = st; this.cupo = Math.min(5, this.cupo + dt * 13); const S = this.a.s; OYE.r = !S || !g || this.a.muted ? 0 : S.per ? 26 : S.zoom < 64 ? 14 + S.zoom * 0.95 : 0; if (S) { OYE.x = S.target.x; OYE.z = S.target.z; } }
   /** Qué se pisa: el piso de una casa, el asfalto, una pista de tierra, barro si llueve… */
   suelo(x, z) { const g = this.g, S = this.a.s; if (S.bajo) return 'tierra'; if (g?.yo?.dentro && Math.hypot(x - S.target.x, z - S.target.z) < 14) return 'calle'; const b = biomeAt(x, z), via = g?.nav?.onRoad?.(x, z); if (via) return b === 'ciudad' ? 'calle' : b === 'nieve' ? 'nieve' : this.moja() ? 'barro' : 'tierra'; if (b === 'selva' && this.moja()) return 'barro'; return SUELO[b] || 'tierra'; }
   moja() { return (this.a.s.air?.rain || 0) > 0.45 || this.g?.vida?.llueve > 0; }
