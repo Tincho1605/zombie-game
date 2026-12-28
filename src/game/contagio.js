@@ -15,7 +15,7 @@ export const Contagio = {
   stepContagio(dt) {
     if (!this.casas?.length || (this.caT -= dt) > 0) return; const k = 0.25 - this.caT; this.caT = 0.25;
     for (const c of this.casas) {
-      if (c.est === 'caida' || c.est === 'fuera') continue; if (c.b.alive === false) { c.est = 'caida'; this.vecinos.perdidos += c.n; this.emit('casaHundida', c); continue; } if (c.vale && !c.vale(c)) { if (c.est === 'mal') c.est = 'bien'; continue; }
+      if (c.est === 'caida' || c.est === 'fuera') continue; if (c.b.alive === false) { c.est = 'caida'; this.vecinos.perdidos += c.n; this.emit('casaHundida', c); continue; } if (c.vale && !c.vale(c)) { if (c.est === 'mal') { c.est = 'bien'; if (c.h?.found) { this.stats.casas = (this.stats.casas || 0) + 1; this.emit('salvada', c); } } continue; }
       const r = c.b.squads ? this.rectR(c.b) + 2.6 : 5; let q0 = null, n = 0; this.near(c.x, c.z, r + 1, (q) => { if (q.dead || q.rising || q.d.bandit || q.d.heavy || !q.hunt) return; if ((c.b.squads ? this.rectDist(c.b, q.x, q.z) : hyp(q.x - c.x, q.z - c.z)) > 2.6) return; n++; if (!q0 || hyp(q.x - c.px, q.z - c.pz) < hyp(q0.x - c.px, q0.z - c.pz)) q0 = q; });
       const G = this.guardada(c); c.hay = n;
       if (c.est === 'bien') { c.t = Math.min(c.max, c.t + k); if (n > 0 && !c.b.squads?.length && (n > 2 || !G)) { c.est = 'mal'; c.cd = 0.5; this.alerta = c; this.sfx('crumble', c.px, c.pz, { v: 0.8 }); this.emit('entran', c); } continue; }
