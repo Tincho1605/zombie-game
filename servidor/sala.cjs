@@ -4,14 +4,31 @@ const http = require('node:http'), { WebSocketServer } = require('ws'), { random
 const LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', MAX = 8, SALAS = 400, PESO = 1 << 20;
 const codigo = (S) => { for (;;) { let c = ''; for (let i = 0; i < 5; i++) c += LETRAS[randomInt(LETRAS.length)]; if (!S.has(c)) return c; } };
 
+/**
+ * Marcador del reto semanal: GET /marcas?s=semana&id=yo da las diez primeras y mi puesto; POST además apunta una marca {s, id, n, p, h}.
+ * Todo en memoria y solo la semana en curso y las vecinas (por los relojes): cada juego reenvía la suya al abrirlo, así que un reinicio se rehace solo.
+ */
+const TOPE = 25000, FILAS = 2000, limpia = (t) => String(t ?? '').normalize('NFC').replace(/[\p{C}<>]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 16), esId = (t) => /^[0-9a-f]{16}$/.test(t);
+function marcador(q, r, marcas, envios) {
+  const da = (c, o) => { r.writeHead(c, { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' }); r.end(JSON.stringify(o)); }, u = new URL(q.url, 'http://x'), ahora = Math.floor((Date.now() / 864e5 + 3) / 7), vale = (s) => Number.isInteger(s) && Math.abs(s - ahora) <= 1;
+  const lista = () => { const s = +u.searchParams.get('s'), id = String(u.searchParams.get('id') || ''); if (!vale(s)) return da(400, { error: 'semana' }); const L = [...(marcas.get(s) || new Map()).entries()].sort((a, b) => b[1].p - a[1].p || a[1].t - b[1].t), k = esId(id) ? L.findIndex((x) => x[0] === id) : -1, f = (i) => ({ i: i + 1, n: L[i][1].n, p: L[i][1].p, h: L[i][1].h, ...(i === k ? { yo: 1 } : {}) }), S = L.slice(0, 10).map((x, i) => f(i)); if (k >= 10) S.push(f(k)); da(200, { N: L.length, yo: k + 1, L: S }); };
+  if (q.method === 'GET') return lista(); if (q.method !== 'POST') return da(405, { error: 'metodo' });
+  const ip = String(q.headers['x-forwarded-for'] || q.socket.remoteAddress).split(',')[0].trim(), n = (envios.get(ip) || 0) + 1; envios.set(ip, n); if (n > 20) return da(429, { error: 'espera' });
+  let t = '', fin = false; q.setEncoding('utf8'); q.on('error', () => {}); q.on('data', (d) => { if (fin) return; t += d; if (t.length > 600) { fin = true; da(413, { error: 'largo' }); q.destroy(); } });
+  q.on('end', () => {
+    if (fin) return; let m; try { m = JSON.parse(t); } catch { return da(400, { error: 'datos' }); } const nom = limpia(m?.n); if (!m || !vale(m.s) || !esId(String(m.id)) || !nom || !Number.isInteger(m.p) || m.p < 1 || m.p > TOPE || !Number.isInteger(m.h) || m.h < 0 || m.h > 10 || (m.h < 10 && m.p > m.h * 1000 + 9000)) return da(400, { error: 'datos' });
+    for (const s of marcas.keys()) if (!vale(s)) marcas.delete(s); const T = marcas.get(m.s) || new Map(); marcas.set(m.s, T); const v = T.get(m.id); if (!v || m.p > v.p) T.set(m.id, { n: nom, p: m.p, h: m.h, t: Date.now() }); else v.n = nom; if (T.size > FILAS) { let b = null; for (const [k, x] of T) if (!b || x.p < b[1].p) b = [k, x]; T.delete(b[0]); } lista();
+  });
+}
 /** `local`: sala propia de un equipo, donde se entra sin código si solo hay una partida. */
 function abre(port = 0, host, local = false) {
   const salas = new Map(), intentos = new Map();
-  const web = http.createServer((q, r) => { r.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Access-Control-Allow-Origin': '*' }); r.end(`Horda Cero: sala de encuentro. Partidas abiertas: ${salas.size}`); });
+  const marcas = new Map(), envios = new Map();
+  const web = http.createServer((q, r) => { if (/^\/marcas\b/.test(q.url)) return marcador(q, r, marcas, envios); r.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Access-Control-Allow-Origin': '*' }); r.end(`Horda Cero: sala de encuentro. Partidas abiertas: ${salas.size}`); });
   const wss = new WebSocketServer({ server: web, maxPayload: PESO, perMessageDeflate: false }), di = (w, o) => { if (w && w.readyState === 1) w.send(JSON.stringify(o)); };
   const echa = (w, por) => { di(w, { t: 'no', por }); w.close(); };
   // freno a quien prueba códigos al azar: 30 intentos fallidos por minuto y dirección
-  const reloj = setInterval(() => { intentos.clear(); }, 60000), latido = setInterval(() => { for (const w of wss.clients) { if (w.mudo) { w.terminate(); continue; } w.mudo = true; w.ping(); } }, 25000);
+  const reloj = setInterval(() => { intentos.clear(); envios.clear(); }, 60000), latido = setInterval(() => { for (const w of wss.clients) { if (w.mudo) { w.terminate(); continue; } w.mudo = true; w.ping(); } }, 25000);
   wss.on('connection', (w, q) => {
     const ip = String(q.headers['x-forwarded-for'] || q.socket.remoteAddress).split(',')[0].trim(); w.on('pong', () => { w.mudo = false; }); w.on('error', () => {}); w.cuota = 0; w.desde = Date.now(); const plazo = setTimeout(() => { if (!w.sala) w.close(); }, 15000);
     w.on('message', (d, bin) => {

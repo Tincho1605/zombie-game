@@ -61,11 +61,11 @@ export const Gore = {
   stepMounds(dt) { let last = -1; for (let i = 0; i < MOUNDS; i++) { const m = this.mounds[i]; if (!m) continue; last = i; const was = m.t; m.t += dt; if (m.t < 0.5) this.moundPool.set(i, m.x, -0.25 * (1 - m.t * 2), m.z, m.ry, m.s * (0.4 + m.t * 1.2)); else if (was < 0.5) this.moundPool.set(i, m.x, 0, m.z, m.ry, m.s); else if (m.t > 70) { this.moundPool.set(i, m.x, -(m.t - 70) * 0.14, m.z, m.ry, m.s); if (m.t > 74) { this.moundPool.hide(i); this.mounds[i] = null; } } } this.moundPool.trim(last); },
   /** Un zombi se abre paso hasta la superficie justo aquí. */
   emerge(type, x, z, o = {}) {
-    const q = this.zed(type, x, z); if (!q) return null; const see = this.ve(x, z, 1.1); q.an.play(q.an.c.rise ? 'rise' : 'idle', true); q.an.speed = 0.9 + rnd() * 0.4; q.an.step(0); q.busy = q.an.cur.dur / q.an.speed; q.rising = 1; if (o.siege) q.siege = true;
+    const q = this.zed(type, x, z); if (!q) return null; const see = this.ve(x, z, 1.1); q.an.play(q.an.c.rise ? 'rise' : 'idle', true); q.an.speed = 0.9 + rnd() * 0.4; q.an.step(0); q.busy = q.an.cur.dur / q.an.speed; q.rising = 1; if (o.siege) q.siege = true; if (o.gr) { q.gr = o.gr; o.gr.salen++; }
     if (see) { this.mound(x, z, (q.d.heavy ? 2.4 : 1.15) * (0.85 + rnd() * 0.3)); this.fx.dirt(x, z, q.d.heavy ? 2.2 : 1); this.sfx('dig', x, z); } return q;
   },
   /** Madriguera: la tierra tiembla unos segundos y luego salen `n` zombis. */
-  burrow(x, z, n, o = {}) { const b = { x, z, n: Math.round(n), n0: Math.round(n), r: o.r || 4 + Math.sqrt(n) * 0.9, t: o.warn ?? 4.5, max: o.warn ?? 4.5, cd: 0, siege: o.siege, brute: o.brute }; this.burrows.push(b); this.emit('burrow', b); this.sfx('rumble', x, z, { far: true }); return b; },
+  burrow(x, z, n, o = {}) { const b = { x, z, n: Math.round(n), n0: Math.round(n), r: o.r || 4 + Math.sqrt(n) * 0.9, t: o.warn ?? 4.5, max: o.warn ?? 4.5, cd: 0, siege: o.siege, brute: o.brute, gr: o.gr }; this.burrows.push(b); this.emit('burrow', b); this.sfx('rumble', x, z, { far: true }); return b; },
   /** Punto libre para una madriguera, cerca de la base o de un sector propio pero nunca pegado al cuartel. */
   burrowSpot() {
     const own = this.sectors.filter((s) => s.own); for (let i = 0; i < 40; i++) { const c = own.length && rnd() < 0.45 ? pick(own) : HQ, a = rnd() * TAU, D = c === HQ ? 25 + Math.max(0, 6 - this.wave) * 4 + rnd() * 24 : 15 + rnd() * 14, x = c.x + Math.cos(a) * D, z = c.z + Math.sin(a) * D; if (this.diggable(x, z) && this.nav.flow[this.nav.i(x, z)] < 1e8) return [x, z]; } return null;
@@ -84,7 +84,7 @@ export const Gore = {
       const see = this.ve(b.x, b.z, 1.2); b.t -= dt; b.cd -= dt;
       if (b.t > 0) { const k = 1 - b.t / b.max; if (see) { this.stage.shake = Math.max(this.stage.shake, 0.05 + k * 0.16); if (b.cd <= 0) { b.cd = 0.11 - k * 0.05; const a = rnd() * TAU, d = Math.sqrt(rnd()) * b.r * (0.4 + k * 0.6), x = b.x + Math.cos(a) * d, z = b.z + Math.sin(a) * d; this.fx.dirt(x, z, 0.25 + k * 0.35); if (rnd() < 0.12) this.mound(x, z, 0.4 + k * 0.4); } } if ((b.s = (b.s || 0) - dt) <= 0) { b.s = 1.9; this.sfx('rumble', b.x, b.z, { v: 0.6 + k * 0.4 }); } return true; }
       if (!b.out) { b.out = true; this.ground.crater(b.x, b.z, b.r * 0.55); if (see) { this.fx.dirt(b.x, b.z, 2.6); this.stage.shake += 0.35; } this.sfx('burst', b.x, b.z, { far: true }); this.noise(b.x, b.z, 18); if (b.brute) this.emerge('brute', b.x, b.z, b); }
-      if (b.n > 0 && b.cd <= 0) { b.cd = 0.09 + rnd() * 0.16; const a = rnd() * TAU, d = Math.sqrt(rnd()) * b.r, x = b.x + Math.cos(a) * d, z = b.z + Math.sin(a) * d; b.n--; if (!this.nav.isBlocked(x, z)) this.emerge(pick(this.mix(this.biome(x, z))), x, z, b); } return b.n > 0;
+      if (b.n > 0 && b.cd <= 0) { b.cd = 0.09 + rnd() * 0.16; const a = rnd() * TAU, d = Math.sqrt(rnd()) * b.r, x = b.x + Math.cos(a) * d, z = b.z + Math.sin(a) * d; b.n--; if (!this.nav.isBlocked(x, z)) this.emerge(pick(b.gr ? ['man', 'woman', 'runner'] : this.mix(this.biome(x, z))), x, z, b); } return b.n > 0;
     });
   },
   /** La artillería sepulta lo que aún no ha salido. */

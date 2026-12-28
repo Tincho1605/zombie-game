@@ -1,6 +1,6 @@
 // Números del juego: unidades, zombis, poderes, cartas de mejora y mejoras permanentes.
 export const UNITS = {
-  rifle: { name: 'Fusileros', icon: 'rifle', ch: 's_rifle', n: 5, hp: 62, speed: 5.6, range: 27, dmg: 12.5, rate: 2.5, cost: 80, time: 7, pop: 1, desc: 'Escuadra equilibrada. Dispara en movimiento.' },
+  rifle: { name: 'Fusileros', icon: 'rifle', ch: 's_rifle', n: 4, hp: 70, speed: 5.6, range: 27, dmg: 12.5, rate: 2.5, cost: 80, time: 7, pop: 1, desc: 'Equipo de cuatro, equilibrado. Dispara en movimiento.' },
   mg: { name: 'Ametralladora', icon: 'mg', ch: 's_mg', n: 3, hp: 66, speed: 4.6, range: 33, dmg: 11, rate: 6.2, cost: 120, time: 9, pop: 1, still: true, pose: 'prone', desc: 'Barre hordas. Tiene que estar parada para disparar.' },
   sniper: { name: 'Tiradores', icon: 'sniper', ch: 's_sniper', n: 2, hp: 50, speed: 5.4, range: 54, dmg: 210, rate: 0.62, cost: 150, time: 10, pop: 1, still: true, pose: 'prone', elite: true, req: 'cuartel', desc: 'Alcance enorme. Busca brutos y aulladoras.' },
   flame: { name: 'Lanzallamas', icon: 'flame', ch: 's_flame', n: 3, hp: 90, speed: 5.4, range: 12, dmg: 62, rate: 6, cost: 160, time: 10, pop: 1, req: 'cuartel', desc: 'Quema todo a corta distancia.' },

@@ -4,7 +4,7 @@ import re,glob
 M={}
 g=open('src/game/game.js').read(); L=re.search(r'for \(const M of \[([^\]]+)\]',g).group(1).split(', ')
 src={f:open(f).read() for f in glob.glob('src/game/*.js')}
-def metodos(t): return set(re.findall(r'^  (?:async |get |set )?([a-zA-Z_]\w*)\s*\([^)]*\)\s*\{',t,re.M))|set()
+def metodos(t): return set(re.findall(r'^  (?:async |get |set )?([a-zA-Z_]\w*)\s*\(.*\)\s*\{',t,re.M))-{'if','for','while','switch'}
 cl=g.split('export class Game')[1]; M['Game']=metodos(cl)-{'if','for','while'}
 for m in L:
     for f,t in src.items():

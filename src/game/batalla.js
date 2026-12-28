@@ -2,13 +2,13 @@
 import { rnd } from './azar.js';
 const hyp = Math.hypot, TAU = Math.PI * 2, nada = () => {}, HORAS = { dia: 60, tarde: 168, noche: 222 };
 /** Los dos bandos. por: personas de cada grupo; paso: de cuánto en cuánto se suma; max: tope. */
-export const EJERCITO = [{ id: 'rifle', n: 'Soldados', por: 5, paso: 5, max: 100 }, { id: 'mg', n: 'Ametralladoras', por: 3, paso: 3, max: 30 }, { id: 'tank', n: 'Tanques', por: 1, paso: 1, max: 12 }, { id: 'apache', n: 'Helicópteros', por: 1, paso: 1, max: 6 }];
+export const EJERCITO = [{ id: 'rifle', n: 'Soldados', por: 4, paso: 4, max: 100 }, { id: 'mg', n: 'Ametralladoras', por: 3, paso: 3, max: 30 }, { id: 'tank', n: 'Tanques', por: 1, paso: 1, max: 12 }, { id: 'apache', n: 'Helicópteros', por: 1, paso: 1, max: 6 }];
 export const CONTRA = [{ id: 'man', n: 'Infectados', paso: 100, max: 1500 }, { id: 'runner', n: 'Corredores', paso: 50, max: 500 }, { id: 'brute', n: 'Brutos', paso: 1, max: 30 }, { id: 'band', n: 'Bandidos', paso: 5, max: 60 }];
 /** Dónde se pelea: centro y por dónde llega el enemigo, en radianes. */
 export const CAMPOS = [{ id: 'desierto', n: 'Desierto', at: [330, 150], a: 3.93 }, { id: 'ciudad', n: 'Ciudad', at: [920, 16], a: 0 }, { id: 'nieve', n: 'Nieve', at: [-20, -350], a: 3.14 }, { id: 'selva', n: 'Selva', at: [-378, 40], a: 4.4 }];
 export const RETOS = [
   { n: '20 soldados contra 1.000', d: 'El clásico.', b: { rifle: 20, man: 1000 } }, { n: 'Un tanque contra 600', d: '¿Se lo comen?', b: { tank: 1, man: 600 } }, { n: '20 brutos contra 3 tanques', d: 'Fuerza contra acero.', b: { tank: 3, brute: 20 } },
-  { n: 'Soldados contra bandidos', d: 'Dos bandidos por soldado.', b: { rifle: 30, band: 60 } }, { n: '500 corredores', d: 'Contra cuarenta fusiles.', b: { rifle: 40, runner: 500 } }, { n: 'Todo a la vez', d: 'La grande.', b: { rifle: 40, mg: 9, tank: 3, apache: 1, man: 1500, runner: 300, brute: 20 } },
+  { n: 'Soldados contra bandidos', d: 'Dos bandidos por soldado.', b: { rifle: 32, band: 64 } }, { n: '500 corredores', d: 'Contra cuarenta fusiles.', b: { rifle: 40, runner: 500 } }, { n: 'Todo a la vez', d: 'La grande.', b: { rifle: 40, mg: 9, tank: 3, apache: 1, man: 1500, runner: 300, brute: 20 } },
 ];
 const veh = (t) => t === 'tank';
 export const Batalla = {

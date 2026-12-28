@@ -1,0 +1,25 @@
+// Reto de la semana visto desde la aplicación: las dos reglas, el marcador y la partida. El marcador vive en la misma sala que el cooperativo y no guarda nada:
+// cada jugador vuelve a enviar su mejor marca al abrirlo, así que se rehace solo.
+import { reta, reglas, semana, faltan, puntos } from '../game/reto.js'; import { HORDAS } from '../game/rapida.js'; import { svg } from './icons.js';
+const esc = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`), $ = (s, r = document) => r.querySelector(s), mil = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, '.'), SALA = 'https://horda-cero-sala.onrender.com';
+const queda = () => { const h = faltan() / 36e5; return h > 48 ? `${Math.floor(h / 24)} días` : h > 1 ? `${Math.floor(h)} horas` : 'menos de una hora'; };
+export const ModoReto = {
+  /** Mi marca de esta semana. */
+  miReto() { const s = this.save, w = semana(); if (s.reto?.w !== w) s.reto = { w, p: 0, h: 0, n: 0 }; return s.reto; },
+  /** Envía mi mejor marca (si la hay) y devuelve las primeras. */
+  async marcador() {
+    const s = this.save, r = this.miReto(); s.rid ||= Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, '0')).join(''); this.store(); const url = window.SALA_PRUEBA || SALA, q = r.p && s.nick ? { method: 'POST', body: JSON.stringify({ s: r.w, id: s.rid, n: s.nick, p: r.p, h: r.h }) } : {};
+    const x = await fetch(`${url}/marcas?s=${r.w}&id=${s.rid}`, { ...q, cache: 'no-store', signal: AbortSignal.timeout(75000) }); if (!x.ok) throw new Error('red'); return x.json();
+  },
+  menuReto() {
+    const s = this.save, r = this.miReto(), R = reglas(r.w), m = this.hud.screen(`<div class="panel wide reto"><header><button data-a="back" aria-label="Volver">‹</button><h2>Reto de la semana</h2><small>Cambia en ${queda()}</small></header><div class="two"><section><p class="lead">Partida rápida con dos reglas raras. Las mismas para todos.</p>${R.map((q) => `<div class="regla">${svg(q.i)}<b>${q.n}</b><span>${q.t}</span></div>`).join('')}<p>${r.p ? `Tu marca: <b>${mil(r.p)}</b> · horda ${r.h} de ${HORDAS}` : 'Todavía no tienes marca esta semana.'}</p><button class="big" data-a="go">${r.n ? 'Intentarlo otra vez' : 'Jugar'}</button></section><section><h4>Marcador</h4><ol class="marcas"><li class="dim">Buscando marcas…</li></ol><label class="nom">Tu nombre en el marcador<input class="nick" maxlength="16" value="${esc(s.nick || '')}" placeholder="Sin nombre no se publica" spellcheck="false" autocomplete="off"></label><small class="dim">Lo ve todo el que abra el reto. Usa un apodo.</small></section></div></div>`); m.className = 'dim';
+    const pinta = () => this.marcador().then((d) => { const o = $('.marcas', m); if (!o) return; const L = d.L || []; o.innerHTML = L.length ? L.map((q) => `<li class="${q.yo ? 'yo' : ''}"><b>${q.i}</b><span>${esc(q.n)}</span><small>Horda ${q.h | 0}</small><em>${mil(q.p | 0)}</em></li>`).join('') : '<li class="dim">Nadie ha publicado su marca todavía.</li>'; }).catch(() => { const o = $('.marcas', m); if (o) o.innerHTML = '<li class="dim">Sin conexión con el marcador. Tu marca queda guardada aquí y se enviará la próxima vez.</li>'; }); pinta();
+    const i = $('.nick', m); i.onchange = () => { s.nick = i.value.trim().slice(0, 16); this.store(); pinta(); }; m.onclick = (e) => { const a = e.target.closest('button')?.dataset.a; if (!a) return; s.nick = i.value.trim().slice(0, 16); this.store(); this.audio.play('click'); if (a === 'back') this.hud.menu(); else this.playReto(); };
+  },
+  playReto() { const niv = this.save.rap; this.save.rap = { nivel: 2, ayuda: 0, mejor: 0, ganadas: 0, guia: true }; let g; try { g = this.playRapida(null, true); } finally { this.save.rap = niv; this.store(); } reta(g); const r = this.miReto(); r.n++; this.store(); this.hud.banner(g.reto.R.map((q) => q.n).join(' + '), g.reto.R.map((q) => q.t).join('. '), '', 5200); return g; },
+  finReto(g, win) {
+    const r = this.miReto(), p = puntos(g, win), h = win ? HORDAS : Math.max(0, g.wave - 1), mejor = p > r.p; if (g.reto.w === r.w && mejor) { r.p = p; r.h = h; } this.save.runs++; this.store(); this.state = 'end'; this.ctl.enabled = false; this.tut = null; this.hud.hint(null); this.audio.music(win ? 'menu' : 'calm');
+    const m = this.hud.screen(`<div class="panel end r-fin ${win ? 'win' : 'lose'}"><h2>${win ? '¡Reto superado!' : `Caíste en la horda ${g.wave}`}</h2><p class="pts">${mil(p)}</p><p class="lead">${mejor ? 'Tu mejor marca de la semana' : `Tu mejor marca: ${mil(r.p)}`}</p><p class="dim puesto"></p><button class="big" data-a="otra">Otra vez</button><div class="row"><button data-a="tabla">Marcador</button><button data-a="menu">Menú</button></div></div>`); m.className = 'dim';
+    if (this.save.nick) this.marcador().then((d) => { const o = $('.puesto', m); if (o && d.yo) o.textContent = `Puesto ${d.yo} de ${d.N}`; }).catch(() => {}); m.onclick = (e) => { const a = e.target.closest('button')?.dataset.a; if (a === 'otra') this.playReto(); if (a === 'menu' || a === 'tabla') this.toMenu(); if (a === 'tabla') this.menuReto(); };
+  },
+};

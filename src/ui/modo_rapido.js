@@ -27,8 +27,8 @@ export class RapidaUI {
   }
 }
 export const ModoRapido = {
-  playRapida(sv = null) {
-    clear('rapida'); const s = this.save.rap ||= { nivel: 1, ayuda: 0, mejor: 0, ganadas: 0 }, g = this.open({ modo: 'rapida', diff: 'normal', perks: {} }), st = this.stage; this.rui ||= new RapidaUI(this); document.body.className = 'ingame rapida'; this.rui.el.hidden = false; this.rui._n = null; for (const b of Object.values(this.rui.b)) b.classList.remove('nuevo');
+  playRapida(sv = null, reto = false) {
+    if (!reto) clear('rapida'); const s = this.save.rap ||= { nivel: 1, ayuda: 0, mejor: 0, ganadas: 0 }, g = this.open({ modo: 'rapida', diff: 'normal', perks: {} }), st = this.stage; this.rui ||= new RapidaUI(this); document.body.className = 'ingame rapida'; this.rui.el.hidden = false; this.rui._n = null; for (const b of Object.values(this.rui.b)) b.classList.remove('nuevo');
     rapida(g, { nivel: s.nivel, ayuda: s.ayuda, sv }); this.radio.bind(g); this.wireRapida(g); this.fired = true; this.fallback = 1e9; this.cine = []; this.state = 'play'; this.lw = 0; this.primero = false; st.minZoom = 4; st.maxZoom = 130; st.cerco = [HQ.x - 72, HQ.z - 72, HQ.x + 46, HQ.z + 46]; st.zoom = 54; st.zoomGoal = 38; st.look(HQ.x - 13, HQ.z - 13, true); this.view(true);
     this.ctl.enabled = true; this.ctl.artyMove = false; this.tut = s.guia || sv ? null : new Guia(this, 'rapida'); if (sv) this.hud.banner(`HORDA ${g.wave + 1}`, '', '', 2400); else if (s.nivel > 1) this.hud.banner(`NIVEL ${s.nivel}`, '', '', 2400); this.audio.music('calm'); return g;
   },
@@ -45,6 +45,7 @@ export const ModoRapido = {
     const f = (i) => { if (performance.now() - t0 < 350 || !C[i] || this.state !== 'cards') return; removeEventListener('keydown', k); this.hud.screen(''); g.take(C[i]); g.forma(true); this.state = 'play'; this.ctl.enabled = true; }, k = (e) => { if (/^[1-3]$/.test(e.key)) { e.stopPropagation(); f(+e.key - 1); } }; addEventListener('keydown', k); m.onclick = (e) => { const b = e.target.closest('button'); if (b) f(+b.dataset.i); };
   },
   finRapida(g, win) {
+    if (g.reto) return this.finReto(g, win);
     const bar = g.barrio, pt = win ? (clear(g.modo), null) : this.derrota(g), s = this.save.rap || {}, n = win ? HORDAS : g.wave - 1, E = win ? g.estrellas : 0; this.state = 'end'; this.ctl.enabled = false; this.tut = null; this.hud.hint(null); if (bar) this.finBarrio(g, win); else { s.mejor = Math.max(s.mejor, n); if (win) { s.ganadas++; s.nivel++; s.ayuda = 0; s.mejor = 0; } else s.ayuda = Math.min(0.3, (s.ayuda || 0) + 0.1); this.save.runs++; this.store(); } this.finalRapida(g, win, pt, n, E); this.audio.music(win ? 'menu' : 'calm');
   },
   finalRapida(g, win, pt, n, E) {

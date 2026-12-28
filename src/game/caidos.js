@@ -13,7 +13,7 @@ export const Caidos = {
   // ---------- agarre ----------
   /** ¿Lo agarra en lugar de darle un zarpazo? */
   agarra(q, s, m) {
-    if (q.d.heavy || q.crawl || q.agarre || s.d.civil || s.d.npc || s.garrison || s.cqb || m.st !== 'ok' || m.presa || m.inside || m.job || m.y < -0.5 || rnd() > 0.12 + this.viru() * 0.2) return false;
+    if (q.d.heavy || q.crawl || q.agarre || s.d.civil || s.d.npc || s.garrison || s.cqb || m.st !== 'ok' || m.presa || m.inside || m.job || m.cam || m.y < -0.5 || rnd() > 0.12 + this.viru() * 0.2) return false;
     m.presa = q; m.presaT = m.presa0 = 2.1 + m.pe.temple * 0.9; m.aid && (m.aid.help = null); m.aid = null; m.thr = null; m.load = 0; m.vx = m.vz = 0; q.agarre = m; q.an.play('bite', true); this.sfx('bite', q.x, q.z, { v: 0.5 }); if (rnd() < 0.5) this.say(m, '¡Quitádmelo de encima!'); return true;
   },
   libra(m) { const q = m.presa; if (q) { q.agarre = null; q.cd = 1.2; } m.presa = null; },
@@ -25,7 +25,7 @@ export const Caidos = {
     // desenlace: cuenta su sangre fría, lo entero que esté y tener a un compañero al lado
     const ayuda = s.members.some((o) => o !== m && o.st === 'ok' && !o.presa && hyp(o.x - m.x, o.z - m.z) < 5.5), otros = this.count(m.x, m.z, 3) - 1; this.libra(m);
     if (rnd() < 0.24 + m.pe.temple * 0.26 + (ayuda ? 0.3 : 0) + (m.hp / m.maxHp) * 0.2 - otros * 0.12) { q.kx = Math.sin(a) * 5; q.kz = Math.cos(a) * 5; this.topple(q, 1.1); this.hitZed(q, 30, s, 0, 0); this.sfx('thud', m.x, m.z, { v: 0.5 }); return true; }
-    this.mordisco(s, m); this.hurtSquad(s, m, q.d.dmg * 1.8); return m.st === 'ok';
+    this.mordisco(s, m); this.hurtSquad(s, m, q.d.dmg * 1.8); this.cobra(q, { s, m }, q.d.dmg * 1.8); return m.st === 'ok';
   },
   /** Mordisco: empieza la fiebre. */
   mordisco(s, m) { m.zt = this.t; if (m.fiebre || m.st === 'dead') return; m.fiebre = FIEBRE; this.sfx('bite', m.x, m.z); this.emit('mordido', s, m); },
@@ -46,10 +46,10 @@ export const Caidos = {
   /** Un cuerpo revienta o arde: ese ya no se levanta. */
   quemaCaidos(x, z, r) { if (this.podridos?.length) this.podridos = this.podridos.filter((c) => hyp(c.x - x, c.z - z) > r); },
   /** Apunta un cuerpo que se levantará. era: 'tropa', 'civil' o 'bandido'. */
-  pudre(q, era, nombre) { if (rnd() > 0.35 + this.viru() * 0.65) return; const f = q.an.cur?.fin, S = Math.sin(q.yaw) * q.s, C = Math.cos(q.yaw) * q.s, x = q.x + (f ? f[0] * C + f[1] * S : 0), z = q.z + (f ? f[1] * C - f[0] * S : 0); this.podridos.push({ q, era, nombre, x, z, t: 9 + rnd() * 8 - this.viru() * 3 }); },
+  pudre(q, era, nombre) { if (!q.an || q.d?.veh) return; if (rnd() > 0.35 + this.viru() * 0.65) return; const f = q.an.cur?.fin, S = Math.sin(q.yaw) * q.s, C = Math.cos(q.yaw) * q.s, x = q.x + (f ? f[0] * C + f[1] * S : 0), z = q.z + (f ? f[1] * C - f[0] * S : 0); this.podridos.push({ q, era, nombre, x, z, t: 9 + rnd() * 8 - this.viru() * 3 }); },
   resucita(c) {
     const q = c.q, i = this.corpses.indexOf(q); if (i < 0) return; const mujer = c.era === 'civil' && q.d.ch === 'c_civ2', o = this.zed(this.wave > 9 && rnd() < 0.3 ? 'runner' : mujer ? 'woman' : 'man', c.x, c.z); if (!o) return; this.corpses.splice(i, 1);
     if (c.era !== 'civil' && o.type === 'man') o.seed = uniforme(); o.hp = o.max *= 1.35; o.vuelto = c.era; o.yaw = q.yaw; const f = o.an; f.play('fall', true); f.t = f.cur.dur * 0.98; f.step(0); const g = f.cur.fin; if (g) { const S = Math.sin(o.yaw) * o.s, C = Math.cos(o.yaw) * o.s, X = c.x - g[0] * C - g[1] * S, Z = c.z - g[1] * C + g[0] * S; if (!this.nav.isBlocked(X, Z)) { o.x = X; o.z = Z; } }
-    o.down = 1; o.busy = 0.5; this.stats.levantados++; this.grune(o, 1); this.emit('levantado', c, o);
+    o.down = 1; o.busy = 0.5; this.stats.levantados++; if (c.era === 'tropa') this.asusta(c.x, c.z, 0.3, 20); this.grune(o, 1); this.emit('levantado', c, o);
   },
 };

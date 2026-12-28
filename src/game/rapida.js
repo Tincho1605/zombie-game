@@ -1,6 +1,6 @@
 // Partida rápida: diez hordas, solo dinero, seis tropas y tres ataques. Estas reglas se ponen encima de la partida
 // normal únicamente en este modo; los demás modos no pasan por aquí.
-import { rnd } from './azar.js'; import { Game } from './game.js'; import { UNITS, ZOMBIES } from './data.js'; import { HQ } from './map.js';
+import { rnd } from './azar.js'; import { Game } from './game.js'; import { UNITS, ZOMBIES } from './data.js'; import { HQ } from './map.js'; import { rumbo } from './ataque.js'; import { MODOS } from './mente.js';
 const G = Game.prototype, hyp = Math.hypot, TAU = Math.PI * 2, cl = (v, a, b) => Math.max(a, Math.min(b, v)), nada = () => {};
 export const HORDAS = 10;
 /** Tropas en el orden de los botones. `h`: horda que las abre; `max`: cuántas caben. Cada una que ya tengas encarece la siguiente un 9 %. */
@@ -55,14 +55,14 @@ export const Rapida = {
   /** Escoge los lados de la próxima horda: cuanto más avanzada la partida, más frentes y más separados. */
   elige() {
     const R = this.rap, n = OLA[Math.min(HORDAS - 1, this.wave)][2], libres = [...R.sitios], out = []; const sep = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
-    while (out.length < n && libres.length) { const L = libres.filter((s) => out.every((q) => sep(q.a, s.a) > 0.9) && !(out.length === 0 && R.ult.some((u) => sep(u, s.a) < 0.7))), P = L.length ? L : libres, s = P[rnd() * P.length | 0]; libres.splice(libres.indexOf(s), 1); out.push(s); }
+    const sabe = this.wave >= 3 && this.mente; while (out.length < n && libres.length) { const L = libres.filter((s) => out.every((q) => sep(q.a, s.a) > 0.9) && !(out.length === 0 && R.ult.some((u) => sep(u, s.a) < 0.7))), P = L.length ? L : libres, s = sabe ? P.map((s) => [sabe.gana(rumbo(s.x, s.z)) + rnd() * 0.35, s]).sort((a, b) => b[0] - a[0])[0][1] : P[rnd() * P.length | 0]; libres.splice(libres.indexOf(s), 1); out.push(s); }
     R.lados = out; R.ult = out.map((s) => s.a);
   },
   mix() { const w = this.wave, m = ['man', 'woman', 'man', 'woman', 'man', 'woman']; if (w >= 2) m.push('runner'); if (w >= 3) m.push('runner', 'bloat'); if (w >= 6) m.push('runner', 'runner'); if (w === 6 || w >= 8) m.push('scream'); return m; },
   zed(type, x, z, hunt = true) { const q = G.zed.call(this, type, x, z, hunt); if (q) { const w = this.wave; q.sp *= (type === 'runner' ? 0.92 : 1.32) * (1 + w * 0.035); q.max = q.hp = ZOMBIES[type].hp * (type === 'brute' ? 0.7 : 0.67) * (1 + w * 0.1) * (1.5 + w * 0.3) * (0.7 + 0.3 * this.rap.k); } return q; },
   oleada() {
-    this.apunta(); const R = this.rap, i = this.wave++, [n, br, , dur] = OLA[i], tot = Math.round(n * Math.min(1.7, R.k)), S = R.lados; R.est = 'horda'; R.t = 0; R.tot = tot + Math.round(br * Math.max(1, R.k * 0.85)); R.sale = R.tot; const B = R.tot - tot;
-    S.forEach((s, j) => { const k = Math.floor(tot / S.length) + (j < tot % S.length ? 1 : 0), P = Math.max(2, Math.ceil(k / 16)); for (let p = 0; p < P; p++) { const m = Math.floor(k / P) + (p < k % P ? 1 : 0), w = (rnd() - 0.5) * 26, x = s.x + Math.cos(s.a) * w, z = s.z - Math.sin(s.a) * w; this.after(0.2 + p / P * dur, () => { R.sale -= m; if (!this.over) this.spawnPack(x, z, m, 8, { rise: 0.22 }); }); } });
+    this.apunta(); const R = this.rap, i = this.wave++, [n, br, , dur] = OLA[i], tot = Math.round(n * Math.min(1.7, R.k) * this.presion), S = R.lados; this.foto(); this.grupos = S.map((s) => { const r = rumbo(s.x, s.z); return { r, m: this.mente.forma(r, this.wave, i < 3 ? 0 : 1), n: 0, v: 0, salen: 0, red: -1, papel: 'golpe' }; }); R.est = 'horda'; R.t = 0; R.tot = tot + Math.round(br * Math.max(1, R.k * 0.85)); R.sale = R.tot; const B = R.tot - tot;
+    S.forEach((s, j) => { const k = Math.floor(tot / S.length) + (j < tot % S.length ? 1 : 0), P = Math.max(2, Math.ceil(k / 16)); for (let p = 0; p < P; p++) { const m = Math.floor(k / P) + (p < k % P ? 1 : 0), w = (rnd() - 0.5) * 26, x = s.x + Math.cos(s.a) * w, z = s.z - Math.sin(s.a) * w; this.after(0.2 + p / P * dur, () => { R.sale -= m; if (!this.over) this.spawnPack(x, z, m, 8, { rise: 0.22, gr: this.grupos[j], mix: p % 2 && this.grupos[j].m ? MODOS[this.grupos[j].m].mix : null }); }); } });
     for (let b = 0; b < B; b++) { const s = S[b % S.length]; this.after(3 + (b + 0.5) / B * dur, () => { R.sale--; if (this.over) return; const p = this.nav.free(s.x + rnd() * 10 - 5, s.z + rnd() * 10 - 5, 9); this.zed('brute', p[0], p[1]); }); }
     this.sfx('horn', undefined, undefined, { v: 0.9 }); this.emit('oleada', this.wave, R.tot, S);
   },
@@ -75,7 +75,7 @@ export const Rapida = {
   },
   /** Se acabó la horda: dinero, tropa y muros como nuevos, y a elegir carta. */
   gana() {
-    const R = this.rap, w = this.wave; if (w >= HORDAS) return this.finish(true); const p = 50 + w * 18; this.supply += p; this.repon(); this.hq.hp = Math.min(this.hq.maxHp, this.hq.hp + this.hq.maxHp * 0.12); for (const m of this.map.walls) if (m.alive && m.firm) m.hp = m.maxHp;
+    const R = this.rap, w = this.wave; if (w >= HORDAS) return this.finish(true); this.juzga(); const p = 50 + w * 18; this.supply += p; this.repon(); this.hq.hp = Math.min(this.hq.maxHp, this.hq.hp + this.hq.maxHp * 0.12); for (const m of this.map.walls) if (m.alive && m.firm) m.hp = m.maxHp;
     R.est = 'espera'; R.t = 15; R.carta = true; this.elige(); this.emit('ronda', w, p, TROPA.filter((t) => t.h === w + 1)); this.after(1.3, () => { if (!this.over) this.pending = 1; });
   },
   /** Que venga ya la siguiente: cada segundo que se adelanta se paga. */
@@ -125,11 +125,11 @@ export const Rapida = {
   // ---------- guardar y volver ----------
   /** Lo que hace falta para seguir desde la calma antes de una horda. */
   guardaRapida() {
-    const R = this.rap, r = (v) => Math.round(v * 10) / 10; return { modo: this.modo, t: r(this.t), wave: this.wave, supply: Math.floor(this.supply), hq: [Math.round(this.hq.hp), this.hq.maxHp], mod: this.mod, cards: this.cards, stats: this.stats, powers: this.powers, rotos: this.guardaDerribo(), walls: this.map.walls.map((w) => (w.alive ? Math.round(w.hp) : 0)),
+    const R = this.rap, r = (v) => Math.round(v * 10) / 10; return { modo: this.modo, mente: this.guardaMente(), t: r(this.t), wave: this.wave, supply: Math.floor(this.supply), hq: [Math.round(this.hq.hp), this.hq.maxHp], mod: this.mod, cards: this.cards, stats: this.stats, powers: this.powers, rotos: this.guardaDerribo(), walls: this.map.walls.map((w) => (w.alive ? Math.round(w.hp) : 0)),
       squads: this.squads.filter((s) => s.alive && s !== R.tel && !s.d.npc && !s.d.civil).map((s) => [s.type, r(s.x), r(s.z), s.rank, s.kills, s.veh ? r(s.hp) : s.members.length]), rap: { N: R.N, k: R.k, carta: R.carta ? 1 : 0, lados: R.lados.map((s) => [r(s.x), r(s.z)]), tel: R.tel.alive ? r(R.tel.reload) : -1 }, casas: this.casas.map((c) => [c.b.id, c.n, c.est === 'caida' ? 1 : 0]), ...(this.barrio ? { bn: this.barrio.n, b: this.barrio.id || this.barrio } : {}) };
   },
   cargaRapida(s) {
-    const R = this.rap; Object.assign(this, { t: s.t, wave: s.wave, supply: s.supply, cards: { ...s.cards } }); Object.assign(this.mod, s.mod); Object.assign(this.stats, s.stats); Object.assign(this.powers, s.powers); [this.hq.hp, this.hq.maxHp] = s.hq; this.cargaDerribo(s.rotos); s.walls.forEach((hp, i) => { const w = this.map.walls[i]; if (!w?.alive) return; if (hp) w.hp = Math.min(w.maxHp ?? hp, hp); else this.map.breakWall(w); });
+    const R = this.rap; Object.assign(this, { t: s.t, wave: s.wave, supply: s.supply, cards: { ...s.cards } }); Object.assign(this.mod, s.mod); Object.assign(this.stats, s.stats); Object.assign(this.powers, s.powers); [this.hq.hp, this.hq.maxHp] = s.hq; this.cargaMente(s.mente); this.cargaDerribo(s.rotos); s.walls.forEach((hp, i) => { const w = this.map.walls[i]; if (!w?.alive) return; if (hp) w.hp = Math.min(w.maxHp ?? hp, hp); else this.map.breakWall(w); });
     for (const [t, x, z, rank, kills, hp] of s.squads) { const u = this.squad(t, x, z); while (u.rank < rank) this.promote(u, true); u.kills = kills; if (u.veh) u.hp = Math.min(u.maxHp, hp); else while (u.members.length > Math.max(1, hp)) u.members.pop(); if (t === 'turret') this.nav.rect(x, z, 2, 2, 2, false, 5000 + u.id); if (u.d.air) { u.d = { ...u.d, ammo: 0 }; u.x = u.pad.x; u.z = u.pad.z; } }
     this.nextWave = this.raidT = 1e9; R.N = s.rap.N; R.k = s.rap.k; R.t = s.wave ? 15 : R.t; if (s.rap.tel > 0) { R.tel.reload = s.rap.tel; R.tel.reloadMax = R.tel.d.reload * this.mod.reload; } R.lados = s.rap.lados.map(([x, z]) => R.sitios.reduce((a, b) => (hyp(b.x - x, b.z - z) < hyp(a.x - x, a.z - z) ? b : a))); R.ult = R.lados.map((q) => q.a); if (!R.lados.length) this.elige(); if (s.rap.carta) { R.carta = true; this.pending = 1; } this.puntos = [...(s.previos || []), ...(s.punto ? [s] : [])];
   },

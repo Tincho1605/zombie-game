@@ -8,7 +8,7 @@ export const Persona = {
   /** Carácter con el que nace cada uno. Son diferencias pequeñas, pero hacen que dos soldados nunca hagan lo mismo a la vez. */
   caracter(m) {
     m.pe = { reac: 0.18 + rnd() * 0.5, paso: 0.93 + rnd() * 0.14, temple: rnd(), rodilla: rnd(), hueco: 2.6 + rnd() * 1.6, ojos: 0.22 + rnd() * 0.3, fase: rnd() * 40, lado: rnd() < 0.5 ? -1 : 1 };
-    m.vx = m.vz = 0; m.pz = rnd() * 0.6; m.mt = -99; m.lat = 0; m.nada = 0; return m;
+    m.can = m.miedo = 0; m.vx = m.vz = 0; m.pz = rnd() * 0.6; m.mt = -99; m.lat = 0; m.nada = 0; return m;
   },
   /** Orden de marcha: al salir, cada cual ocupa el sitio que ya le pilla de paso, y arranca cuando reacciona. Nadie se cruza con nadie. */
   sale(s, L) {

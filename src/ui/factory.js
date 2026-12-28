@@ -1,5 +1,5 @@
 // Panel de industria (tecla N): mineros, laboratorio, investigación y Proyecto Aurora. La partida sigue mientras está abierto.
-import { svg } from './icons.js'; import { MATS, KITS, TECHS, PIECES, CREW } from '../game/industry.js'; import { BIOMES } from '../game/biomes.js'; import { HQ } from '../game/map.js'; import { RASGOS } from '../game/plaga.js';
+import { MODOS, RUMBOS } from '../game/mente.js'; import { svg } from './icons.js'; import { MATS, KITS, TECHS, PIECES, CREW } from '../game/industry.js'; import { BIOMES } from '../game/biomes.js'; import { HQ } from '../game/map.js'; import { RASGOS } from '../game/plaga.js';
 const $ = (s, r = document) => r.querySelector(s), TABS = [['minas', 'Mineros', 'pick'], ['lab', 'Laboratorio', 'flask'], ['inv', 'Investigación', 'gear'], ['aurora', 'Aurora', 'missile'], ['plaga', 'Plaga', 'skull']];
 const price = (g, c) => Object.entries(c).map(([k, v]) => `<span class="mat ${g.mats[k] < v ? 'no' : ''}" style="--c:${MATS[k].col}">${v} ${MATS[k].name.toLowerCase()}</span>`).join('');
 export class Factory {
@@ -26,9 +26,15 @@ export class Factory {
   /** Lo que la horda ha aprendido de ti y cómo responderle. */
   plaga(g) {
     const L = Object.entries(RASGOS).map(([k, r]) => [k, r, g.nivel(k)]).sort((a, b) => b[2] - a[2]), si = L.filter((q) => q[2]), no = L.filter((q) => !q[2]);
-    return `<p class="dim">Entre horda y horda, la plaga recuerda dónde y cómo murieron los suyos y cambia de táctica. Si dejas de usar algo contra ella, lo olvida. Destruir un nido le borra parte de la memoria, y si matas a los aulladores antes de que griten aprende la mitad.</p>
+    return `${this.brujula(g)}<p class="dim">Entre horda y horda, la plaga recuerda dónde y cómo murieron los suyos y cambia de táctica. Si dejas de usar algo contra ella, lo olvida. Destruir un nido le borra parte de la memoria, y si matas a los aulladores antes de que griten aprende la mitad.</p>
       <div class="list">${si.length ? si.map(([k, r, n]) => `<div class="row2 rasgo">${svg(r.icon)}<b>${r.name}<i class="pts">${[1, 2, 3].map((i) => `<u class="${i <= n ? 'on' : ''}"></u>`).join('')}</i></b><span>${r.text[n - 1]}<small>${r.util}</small></span></div>`).join('') : '<div class="row2"><span>Todavía no ha aprendido nada de ti.</span></div>'}</div>
       ${no.length ? `<p class="dim">Aún no sabe: ${no.map(([, r]) => r.name.toLowerCase()).join(' · ')}.</p>` : ''}`;
+  }
+  /** Por dónde ha hecho más daño la horda y qué formas de atacar le funcionan. El norte, arriba, como en el mapa. */
+  brujula(g) {
+    const E = g.mente; if (!E || g.mission || g.wave < 1) return ''; const R = E.R.map((c, r) => [r, c.n < 0.2 ? null : c.v / c.n]), max = Math.max(0.12, ...R.map((q) => q[1] || 0)), M = E.M.map((c, i) => [i, c.n < 0.2 ? 0 : c.v / c.n]).filter((q) => q[1] > 0.04).sort((a, b) => b[1] - a[1]).slice(0, 3), P = (a, d) => `${(60 + Math.sin(a) * d).toFixed(1)} ${(60 + Math.cos(a) * d).toFixed(1)}`, peor = R.reduce((a, b) => ((b[1] || 0) > (a[1] || 0) ? b : a));
+    const gajos = R.map(([r, v]) => { const a = r * Math.PI / 4, d = 0.36, L = 20 + (v === null ? 6 : 6 + 26 * v / max); return `<path d="M${P(a - d, 18)}L${P(a - d, L)}L${P(a + d, L)}L${P(a + d, 18)}Z" class="${v === null ? 'nada' : v / max > 0.75 ? 'mal' : v / max > 0.4 ? 'med' : 'bien'}"/>`; }).join('');
+    return `<div class="bruj"><svg viewBox="0 0 120 120" width="120" height="120">${gajos}<circle cx="60" cy="60" r="11"/><text x="60" y="7">N</text><text x="60" y="119">S</text><text x="116" y="63">E</text><text x="4" y="63">O</text></svg><div><b>${peor[1] > 0.04 ? `Vuestro punto débil: ${RUMBOS[peor[0]]}` : 'Todavía no ha encontrado un punto débil'}</b><span>${M.length ? `Lo que mejor le funciona: ${M.map(([i]) => MODOS[i].n).join(', ')}.` : 'Ninguna forma de atacar le ha funcionado aún.'}</span><small>Presión de la horda: ×${g.presion.toFixed(1).replace('.', ',')}. Sube si la rechazáis sin esfuerzo. Mueve la defensa: lo que sabe deja de servirle.</small></div></div>`;
   }
   lab(g) {
     const J = g.job, v = g.labSpeed(); return `${this.people(g)}<div class="sci"><b>Científicos</b><button data-a="sci" data-n="-1" ${g.sci ? '' : 'disabled'}>−</button><em>${g.sci}</em><button data-a="sci" data-n="1" ${g.idle && g.sci < 10 ? '' : 'disabled'}>+</button><span>${g.map.lab.broken ? 'Laboratorio dañado: aleja a los infectados para que se repare' : `Ritmo ${Math.round(v * 100)} %`}</span></div>
