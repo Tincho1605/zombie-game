@@ -1,6 +1,6 @@
 // Graba las escenas del tutorial jugándolas de verdad: el ratón y las teclas son eventos reales y el cursor se dibuja encima.
 // Uso: PUERTO=8080 node tools/tutorial/graba.cjs escena carpeta [fotos]   ·   con «fotos» guarda solo esa cantidad de imágenes sueltas.
-const fs = require('fs'), path = require('path'), { spawn } = require('child_process'), nav = require('../../tests/navegador.cjs'), E = { ...require('./escenas.cjs'), ...require('./escenas2.cjs') };
+const fs = require('fs'), path = require('path'), { spawn } = require('child_process'), nav = require('../../tests/navegador.cjs'), E = { ...require('./escenas.cjs'), ...require('./escenas2.cjs'), ...require('./escenas3.cjs') };
 const [, , id, out, fotos] = process.argv, W = 1280, H = 720, FPS = 25, S = E[id];
 (async () => {
   const p = await nav({ width: W, height: H }); await p.evaluate(() => { if (new URLSearchParams(location.search).get('q') !== 'alta') { app.save.quality = 'mid'; app.stage.setQuality('mid'); }
@@ -18,7 +18,7 @@ const [, , id, out, fotos] = process.argv, W = 1280, H = 720, FPS = 25, S = E[id
     window.en = (x, z, y = 0) => app.stage.screen(x, y, z); window.boton = (sel) => { const r = document.querySelector(sel).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
     window.teclas = (L) => { k.innerHTML = L.map(([t, x, y]) => `<kbd class="tecla" data-t="${t}" style="left:${x}px;top:${y}px">${t}</kbd>`).join(''); }; window.D = Math.SQRT1_2;
   });
-  if (S.css) await p.addStyleTag({ content: S.css }); if (S.veo) await p.evaluate((q) => document.querySelector(q)?.classList.add('veo'), S.veo); await p.evaluate(`(${S.monta})()`); await p.evaluate(() => { app.hud.banner = app.hud.toast = () => {}; document.querySelectorAll('#banner,#toasts').forEach((e) => e.remove()); });
+  if (S.css) await p.addStyleTag({ content: S.css }); if (S.veo) await p.evaluate((q) => document.querySelector(q)?.classList.add('veo'), S.veo); await p.evaluate(`(${S.monta})()`); await p.evaluate((deja) => { app.hud.banner = app.hud.toast = () => {}; if (!deja) document.querySelectorAll('#banner,#toasts').forEach((e) => e.remove()); }, S.deja);
   const N = Math.round(S.dura * FPS), G = S.guion, lleg = new Map(); let x = W * 0.86, y = H * 0.8, ox = x, oy = y, clic = { t: -9 }, bot = ''; const hecho = new Set(); let f = null, k = 0;
   if (S.sin) await p.evaluate(() => { document.querySelector('#cur').style.display = 'none'; });
   if (!fotos) { f = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', 'mjpeg', '-i', '-', '-vf', `fade=t=in:d=0.2,fade=t=out:st=${(S.dura - 0.22).toFixed(2)}:d=0.22`, '-c:v', 'libx264', '-crf', '12', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', path.join(out, id + '.mp4')]); }

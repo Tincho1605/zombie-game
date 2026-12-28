@@ -120,7 +120,7 @@ Cada comportamiento sale de una práctica real, simplificada para que se lea des
 | Los blindados dan el frente y reculan cuando van tocados | Empleo del Bradley con infantería (FM 3-21.71) |
 | Doctrina defensiva, equilibrada u ofensiva | Reparto entre reserva, defensa y esfuerzo principal |
 
-Una orden del jugador siempre anula el automático de esa escuadra.
+Una orden del jugador siempre anula el automático de esa escuadra, y también el rescate de heridos. Antes, cada soldado que caía atraía a otro: en las batallas de prueba contra 60 bandidos, hasta un 45 % de las bajas eran de quien iba a por un herido, y en una retirada entre infectados llegaba a su sitio cerca de un 20 % de las escuadras. Ahora solo va uno, mira antes quién hay alrededor, no repite donde otro acaba de caer y, al retirarse, la escuadra corre en vez de avanzar por saltos. En las mismas pruebas llega en torno a un 65 % entre infectados y un 80 % bajo fuego de bandidos.
 
 Los explosivos caseros de la guerrilla son solo una mecánica: se ven, se detectan y estallan, y ni el juego ni sus textos explican cómo se hacen.
 
@@ -278,12 +278,30 @@ Para quien quiere disparar sin aprender nada antes. Usa el mismo mundo, los mism
 - **Diez hordas en unos diez minutos**: de 41 a 517 infectados en el nivel 1. Las cuatro primeras son un paseo, desde la quinta llegan por dos lados y desde la novena por tres. Se puede adelantar la siguiente y cobrar por ello.
 - **Dificultad que se ajusta sola**: cada victoria abre un nivel con más infectados y más duros; cada derrota afloja un 10 % el intento siguiente, hasta un 30 %.
 
+## Tu ciudad
+
+Lo que más cuentan quienes juegan a esto es que defendieron su calle. El mapa es de [OpenStreetMap](https://www.openstreetmap.org/copyright): `osm.js` pide 400 metros alrededor del punto y se queda con calles, edificios, parques y agua; `barrio.js` los levanta con nuestras piezas, girados como estén. No se copian fachadas ni nombres de negocios. Las reglas son las de Partida rápida, así que no hay nada nuevo que aprender.
+
+Solo se pregunta fuera cuando alguien pulsa Buscar, y la pantalla lo dice antes. Lo encontrado se guarda y no se vuelve a pedir.
+
+## Contagio
+
+Una casa que cae hace más grande el problema, y por eso el aviso es largo: quince segundos en Tu ciudad y veintiséis en Horda, donde las distancias son mayores. Con guardia en la puerta el tiempo vuelve atrás. La mitad de los convertidos va a la casa habitada más cercana; el resto, a por la base. Los brutos no entran.
+
+## Derrota explicada
+
+Perder sin saber por qué es lo que hace dejar un juego de hordas. `memoria.js` graba las posiciones diez veces por segundo cuando la base baja del 60 %, y al caer se ven los últimos segundos con el camino por el que entraron. Después, una sola causa y un solo consejo. Se reintenta desde la misma horda con la base al 60 % como poco; si se pierde dos veces en el mismo sitio, la copia retrocede una horda.
+
+## Batalla libre
+
+Sin base, dinero ni órdenes: solo mirar. Los retos están medidos para que no gane siempre el mismo bando, y al acabar se puede doblar al que ha perdido.
+
 ## Tutorial de imágenes
 
 Escenas de cinco segundos, grabadas del propio juego con ratón y teclas de verdad. Debajo, el gesto (el botón del ratón encendido o la tecla) y como mucho cuatro palabras, que también se dicen en voz alta. No hay párrafos.
 
 - **Al estrenar el juego** salen seis: elegir, mover, capturar, pedir refuerzos, lanzar el misil y aguantar la horda. Cooperativo tiene las suyas la primera vez que se entra.
-- **«Cómo se juega»**, en el menú, las reúne todas en once temas (`src/ui/tutorial.js`): una tarjeta con imagen por tema, y una marca verde en los ya vistos. Son 47 escenas.
+- **«Cómo se juega»**, en el menú, las reúne todas en nueve temas (`src/ui/tutorial.js`): una tarjeta con imagen por tema, y una marca verde en los ya vistos. Son 39 escenas.
 - **En plena partida**, la primera vez que se puede hacer algo, una tarjeta pequeña lo enseña en vídeo (`src/ui/leccion.js`). Cada lección tiene su condición: abrir la pestaña Fortificar, ver una boca de túnel, quedarse sin reservas, tener una herida abierta. Sale una cada vez, dura trece segundos, espera otros cuarenta hasta la siguiente, no para la partida y no se repite. Lo ya visto en el menú no vuelve a salir.
 
 Dentro de la partida, cada paso de la guía (`src/ui/guia.js`) es un dibujo, dos a cuatro palabras y una flecha sobre el sitio o el botón exacto. Se cumple jugando, no pulsando «siguiente».

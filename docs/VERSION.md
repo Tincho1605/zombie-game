@@ -1,10 +1,41 @@
-Versión de escritorio de Horda Cero, con tres modos y cooperativo.
+Versión de escritorio de Horda Cero, con seis formas de jugar y cooperativo.
 
 ## Qué descargar
 
 - **Windows**: `HordaCero-Windows.exe`. Como el juego aún no está firmado, Windows puede mostrar «Windows protegió su PC». Pulsa **Más información** y después **Ejecutar de todas formas**.
 - **Linux**: `HordaCero-Linux.AppImage`. Dale permiso de ejecución y ábrelo.
 - **Mac**: `HordaCero-Mac.dmg`. Puede tardar un poco más en aparecer aquí. Como no está firmado, la primera vez el Mac lo bloquea: intenta abrirlo, ve a **Ajustes del Sistema > Privacidad y seguridad** y pulsa **Abrir igualmente**. En versiones antiguas de macOS basta con clic derecho y **Abrir**.
+
+## Novedades de la 4.1
+
+**Tu ciudad**
+
+- Escribe tu calle, tu barrio o tu ciudad y defiéndelos: calles, casas, parques y ríos salen del mapa real, de [OpenStreetMap](https://www.openstreetmap.org/copyright).
+- Catorce ciudades listas para jugar sin conexión: Madrid, Barcelona, Buenos Aires, Ciudad de México, Bogotá, Lima, Santiago de Chile, Montevideo, Sevilla, Nueva York, París, Londres, Roma y Tokio.
+- Lo que escribas en el buscador se envía a OpenStreetMap para encontrar el sitio.
+
+**Contagio**
+
+- Si los infectados entran en una casa con gente, salen más. Un aviso dice dónde y da tiempo para llevar tropa a la puerta.
+
+**Perder ya no es empezar de cero**
+
+- Al caer la base se repiten los últimos segundos, se ve por dónde entraron y se explica por qué.
+- Un botón vuelve a esa misma horda.
+- Partida rápida, Tu ciudad e Historia se guardan solas y se continúan desde el menú.
+
+**Batalla libre**
+
+- Elige los bandos y cuántos son, el sitio y la hora, y mira quién gana. Hay seis retos preparados: 20 soldados contra 1.000 infectados es el primero.
+
+**Soldados que obedecen**
+
+- Cumplen la orden antes de ir a por un herido, solo va uno y no va nadie si el camino está tomado.
+- Cuando se les manda retirarse, corren.
+
+**Tutoriales**
+
+- Un tema nuevo en «Cómo se juega» con todo esto.
 
 ## Novedades de la 4.0
 

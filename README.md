@@ -1,6 +1,6 @@
 # Horda Cero
 
-Juego de zombis para ordenador con cámara isométrica y tres modos: una partida rápida de diez minutos, una historia de doce misiones y una guerra contra hordas que aprenden de ti. Esta última se juega también en cooperativo, de 2 a 8 jugadores que comparten tropas. La supervivencia llegará más adelante. Un mundo abierto de 3 × 2,9 km con cinco biomas (nieve, selva, desierto, valle y ciudad) que envejece y se derrumba con el tiempo. Todos los modelos, animaciones y explosiones están hechos con Blender.
+Juego de zombis para ordenador con cámara isométrica: una partida rápida de diez minutos, tu propia ciudad con sus calles reales, una historia de doce misiones, batallas a tu medida y una guerra contra hordas que aprenden de ti. Esta última se juega también en cooperativo, de 2 a 8 jugadores que comparten tropas. La supervivencia llegará más adelante. Un mundo abierto de 3 × 2,9 km con cinco biomas (nieve, selva, desierto, valle y ciudad) que envejece y se derrumba con el tiempo. Todos los modelos, animaciones y explosiones están hechos con Blender.
 
 ## Descargar
 
@@ -21,13 +21,15 @@ npm start
 ## Modos de juego
 
 - **Partida rápida**: para jugar sin leer. La base ya está montada, solo hay dinero, seis tropas y tres ataques, y todo se hace con el ratón. Diez hordas; entre una y otra eliges una de tres cartas. Cada victoria abre un nivel más difícil. En solitario.
+- **Tu ciudad**: escribes un lugar del mundo y lo defiendes con las reglas de Partida rápida. Sus calles, casas, parques y ríos salen de [OpenStreetMap](https://www.openstreetmap.org/copyright). Catorce ciudades vienen listas y se juegan sin conexión; lo que busques se envía a OpenStreetMap y queda guardado en tu ordenador.
 - **Historia**: un prólogo narrado cuenta cómo empezó la plaga y cinco campañas llevan de la caída de la ciudad al lanzamiento del Aurora: *Zona Cero*, *Ciudad muerta*, *Bajo tierra*, *Hielo negro* y *Aurora*. Cada misión da hasta tres estrellas (objetivos, bajas y tiempo) y medallas para las mejoras permanentes. En solitario.
+- **Batalla libre**: eliges soldados, ametralladoras, tanques o helicópteros contra infectados, corredores, brutos o bandidos, el sitio y la hora, y miras quién gana. Trae seis retos preparados.
 - **Supervivencia**: próximamente.
 - **Horda**: todo un ejército, tu base y el proyecto Aurora. En solitario o en cooperativo.
 
 En cualquiera de ellos, **F2** abre el modo película, que también está en el menú.
 
-Cada modo guarda su partida por separado, y las de cooperativo aparte de las tuyas. De Partida rápida solo se guarda el nivel.
+Cada modo guarda su partida por separado, y las de cooperativo aparte de las tuyas. Partida rápida y Tu ciudad se guardan antes de cada horda, e Historia en cada objetivo. Si pierdes, ves los últimos segundos, por dónde entraron y por qué, y puedes reintentar desde esa misma horda.
 
 La primera vez sale un tutorial de imágenes: seis escenas del propio juego en bucle, con el gesto del ratón y dos o tres palabras. Se salta cuando quieras y se repasa desde **Cómo se juega**, en el menú. Dentro de la partida, una flecha señala dónde pulsar.
 
@@ -109,6 +111,7 @@ Los soldados caminan, trotan o corren según la prisa que lleven, con el fusil s
 | Operadores | Asaltan edificios planta por planta: puerta, granada, dentro |
 | Tiradores | Uno observa y otro dispara; primero los blancos peligrosos |
 | Médicos | Llegan al herido con humo, cortan la hemorragia y lo arrastran a cubierto |
+| Todos | Cumplen la orden antes que nada. Solo va uno a por un herido, y nadie si hay enemigos encima o si otro acaba de caer en el intento |
 | Zapadores | Detectan y desactivan explosivos, levantan parapetos y hunden túneles |
 | Blindados | Dan el frente a los lanzacohetes, donde el blindaje aguanta más, y reculan si van tocados |
 
@@ -150,6 +153,10 @@ Los bandidos se cubren, flanquean y se retiran; colocan explosivos caseros en la
 - Pierden brazos, piernas y cabeza según el arma. Sin una pierna siguen adelante a rastras.
 - Desde la segunda horda una parte llega **bajo tierra**: el suelo tiembla unos segundos y salen dentro de tus líneas. La artillería puede sepultarlos antes.
 - Los brutos arrancan escombros y los lanzan contra vehículos, torretas y edificios ocupados.
+
+### El contagio
+
+En Tu ciudad y en Horda hay casas y escondites con gente. Si los infectados llegan a la puerta, entran, y al cabo de unos segundos salen todos convertidos y la mitad va a por la casa siguiente. Un aro rojo y un aviso señalan dónde. Llevar tropa a la puerta lo frena.
 
 ### La plaga aprende
 
@@ -220,7 +227,7 @@ Lo que dejas de usar, lo olvida. Destruir un nido le borra parte de la memoria y
 - `tools/blender/monstruos.py`: las criaturas que no son personas. De momento, el bruto. Hay otras seis terminadas y guardadas en [`reserva/monstruos/`](reserva/monstruos/LEEME.md), que no entran en el juego.
 - `tools/movimiento/`: los movimientos de los personajes, con captura de [mocap.cs.cmu.edu](http://mocap.cs.cmu.edu/) (andares, golpes y lanzamientos) y de [100STYLE](https://ianxmason.github.io/100style/) (Ian Mason, Sebastian Starke y Taku Komura, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), [descarga](https://zenodo.org/record/8127870); recortada, en bucle y llevada al esqueleto del juego), y caídas simuladas. `python tools/movimiento/anima.py` los rehace en minuto y medio. Requiere `numpy scipy mujoco`.
 - `tools/fluidos/`: simulador de humo propio (`humo.py`) y recetas de las explosiones (`efectos.py`). Requiere `numpy scipy numba pillow`. `python efectos.py big sim` calcula, `python efectos.py big draw` dibuja y `python efectos.py pack` monta los atlas y `src/engine/fx_table.js`.
-- `tools/tutorial/`: graba las escenas del tutorial jugándolas de verdad. `node tools/tutorial/graba.cjs elige carpeta` deja `elige.mp4`; después se pasa a `assets/tuto/` con `ffmpeg`. Las escenas están en `escenas.cjs` y `escenas2.cjs`.
+- `tools/tutorial/`: graba las escenas del tutorial jugándolas de verdad. `node tools/tutorial/graba.cjs elige carpeta` deja `elige.mp4`; después se pasa a `assets/tuto/` con `ffmpeg`. Las escenas están en `escenas.cjs`, `escenas2.cjs` y `escenas3.cjs`.
 - `tools/lod.cjs`: prepara las versiones ligeras de los modelos y las guarda en `assets/lod.json`. Hay que repetirlo si cambia algún modelo.
 - `tools/fotos_rapida.cjs`: hace los dibujos de los botones y cartas de Partida rápida con los modelos del juego.
 - `tools/audio/synth.py`: sintetiza los efectos básicos. Requiere `numpy scipy lameenc`.
@@ -234,6 +241,8 @@ Lo que dejas de usar, lo olvida. Destruir un nido le borra parte de la memoria y
 - `assets/`: resultado de lo anterior, listo para el juego.
 - `src/engine/`: render, multitudes, efectos, suelo y sonido. `relief.js` añade relieve y brillo a los materiales; `synth.js` calcula al arrancar los rebotes y el eco de cada sitio; `ambiente.js` lleva el fondo de cada zona; `contacto.js` mide cuándo toca cada movimiento y `tacto.js` lo hace sonar; `canal.js` es la radio; `aves.js`, las bandadas; `disparo.js` dibuja fogonazos, balas, impactos y casquillos.
 - `src/game/`: mapa, navegación, datos y simulación. `frontier.js` contiene exploración, reservas, convoyes y bandidos; `industry.js`, mineros, laboratorio, supervivientes, clima y cohete; `biomes.js`, los biomas; `derribo.js`, los edificios por piezas; `rastro.js`, las huellas; `desembarco.js` y `obras.js`, la llegada y la base; `campo.js`, trincheras y obstáculos; `logistica.js`, munición, combustible y fuego cruzado; `plaga.js`, lo que aprende la horda; `savegame.js`, el guardado; `night.js`, el día y la noche, las luces y los puestos de la muralla; `misil.js`, el misil balístico; `arsenal.js`, helicópteros, misiles, cañones, minas y aviones de apoyo; `gentio.js`, los vecinos infectados de la ciudad; `cuerpos.js`, que nadie se meta dentro de nadie; `gore.js`, heridas, desmembramiento y madrigueras; `ciudad.js`, la ciudad y las autopistas; `tactics.js`, el comportamiento de cada soldado; `mando.js`, el modo automático; `guerrilla.js` y `tunel.js`, los bandidos y el subsuelo; `historia.js`, el motor de misiones, y `misiones.js`, las campañas y el guion del prólogo.
+- `src/game/osm.js`, `barrio.js` y `tuciudad.js`: convierten un mapa de OpenStreetMap en un barrio jugable. `contagio.js`, las casas con gente; `memoria.js`, la causa de la derrota, su repetición y las copias para reintentar; `batalla.js`, la Batalla libre.
+- `assets/barrios/`: las catorce ciudades preparadas.
 - `src/engine/caras.js`: los rostros de cerca, con su piel, su peinado, el parpadeo, la mirada y la boca al hablar.
 - `src/engine/cuerpos.js`: los cuerpos vestidos de cerca. Baja cada familia de ropa cuando hace falta y sustituye la malla ligera por la detallada en quien está junto a la cámara.
 - `src/engine/mueve.js`: cómo se dibuja cada cuerpo en marcha: paso, fundidos, inclinaciones e impactos.
@@ -260,6 +269,22 @@ node tests/auditoria.cjs
 ```
 
 `auditoria.cjs` vigila que no vuelvan los fallos arreglados en la 3.7.
+
+```bash
+node tests/barrio.cjs
+```
+
+```bash
+node tests/contagio.cjs
+```
+
+```bash
+node tests/guardar.cjs
+```
+
+```bash
+node tests/batalla.cjs
+```
 
 ```bash
 node tests/controles.cjs

@@ -3,7 +3,7 @@ import { ESCENAS, ruta, dibujo, baja } from './tutorial.js'; import { svg } from
 const hyp = Math.hypot, FICHA = Object.fromEntries(Object.values(ESCENAS).flat().map((q) => [q[0], q])), DURA = 13, PAUSA = 38;
 /** Cuándo toca cada una en Horda e Historia. Las primeras tienen preferencia. a: aplicación, g: partida, S: escuadras elegidas, T: escuadras propias. */
 const GUERRA = {
-  suelo: ({ g }) => g.burrows.some((b) => b.t > 0), desactiva: ({ g, T }) => g.ieds.some((e) => e.seen && !e.dead && cerca(T, e, 45)),
+  casas: ({ g }) => g.casas?.some((c) => c.est === 'mal'), suelo: ({ g }) => g.burrows.some((b) => b.t > 0), desactiva: ({ g, T }) => g.ieds.some((e) => e.seen && !e.dead && cerca(T, e, 45)),
   convoy: ({ g }) => g.stock < 48 && !g.convoy && g.convoyCd <= 0 && g.phase === 'war', obra: ({ a }) => ve(a, 3), trinchera: ({ a }) => ve(a, 2), alambre: ({ a }) => ve(a, 2),
   torreta: ({ a, g }) => (ve(a, 2) && g.wave >= 2) || (g.wave >= 3 && g.supply > 200), minas: ({ a, g }) => ve(a, 2) && g.wave >= 2, embarca: ({ T }) => T.some((s) => s.type === 'blackhawk'), apache: ({ T }) => T.some((s) => s.type === 'apache'), cohetes: ({ T }) => T.some((s) => s.type === 'mlrs' || s.type === 'paladin'),
   hunde: ({ g, S }) => S.some((s) => s.d.sapper && bocas(g).some((e) => hyp(e.x - s.x, e.z - s.z) < 40)), tunel: ({ g, T }) => bocas(g).some((e) => cerca(T, e, 36)), rescata: ({ g, T }) => g.hide.some((h) => !h.found && g.explored(h.x, h.z) && cerca(T, h, 70)),
