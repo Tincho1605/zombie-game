@@ -15,7 +15,7 @@ export const Derribo = {
   /** Molde de un edificio (piezas, plano interior y huecos) y su resistencia, sin tocar lo que se ve. */
   moldeDe(b) {
     if (b.tower) { const [w, d] = EST[b.type], n = b.fl.length, t = BH + n * FH, niv = [0]; for (let i = 0; i < n; i++) niv.push(BH + i * FH); return [molde(`${b.type}:${n}:${b.roof[0]}`, [[`${b.type}_bajo`, 0], ...b.fl.map(([k], i) => [k, BH + i * FH]), [b.roof[0], t]], w, d, niv, t, USO[b.type]), 4.8]; }
-    const c = TIPO[b.type], t = Math.abs(Math.round(b.ry / (Math.PI / 2))) % 2; return [molde(b.type + ':', [[b.type, 0]], t ? b.d : b.w, t ? b.w : b.d, c?.niv || [0], c?.t || 0, c?.uso, c?.in), c?.v || 2.2];
+    const c = TIPO[b.type], t = Math.abs(Math.round(b.ry / (Math.PI / 2))) % 2; return [molde(b.type + ':', [[b.type, 0]], b.lw || (t ? b.d : b.w), b.ld || (t ? b.w : b.d), c?.niv || [0], c?.t || 0, c?.uso, c?.in), c?.v || 2.2];
   },
   ruina(b) {
     if (b.R) return b.R; const P = this.map.pool, [M, v] = this.moldeDe(b);
@@ -33,7 +33,7 @@ export const Derribo = {
     let { x, y, z } = o; const r = o.r || 2.4; if (x === undefined) { const a = rnd() * 6.28; x = b.x + Math.cos(a) * b.w * 0.5; z = b.z + Math.sin(a) * b.d * 0.5; } if (y === undefined) y = this.rectDist(b, x, z) < 0.5 ? this.cota(b, x, z) : 1.4; const [lx, lz] = this.aLocal(R, x, z);
     if (!firme && !hq) b.hp -= dmg; const rv = Math.min(8.5, r * 0.44), max = 4.19 * rv ** 3 / M.c ** 3; R.carry += Math.min(max, M.N * 0.5 * dmg / tope); if (firme || hq || b.ind) { const q = M.N * (firme ? 0.72 : 0.42); if (R.n - R.carry < q) R.carry = Math.max(0, R.n - q); }
     const n = R.carry | 0; if (n > 0) { R.carry -= n; this.muerde(R, lx, y, lz, n, r); }
-    if (b.hp <= 0 && b.ind) { b.hp = 0; b.broken = true; } if (n > 0) R.rev = Math.max(R.rev, 0.06); R.foco = [lx, y, lz];
+    if (b.hp <= 0 && b.ind) { b.hp = 0; if (!b.broken && b.type === 'shelter' && this.modo === 'horda' && !this.over) this.caeRefugio(b); b.broken = true; } if (n > 0) R.rev = Math.max(R.rev, 0.06); R.foco = [lx, y, lz];
     if (b.hp <= 0 && !b.ind && !firme && !hq) { this.desploma(R); return true; } return false;
   },
   /** Arranca las n celdas más cercanas al punto, con un reparto irregular, y tizna las de alrededor. */
@@ -97,7 +97,7 @@ export const Derribo = {
     this.parte(R, U, null); R.cola.sort((p, q) => p.t - q.t); this.ground.scorch(b.x, b.z, Math.max(b.w, b.d) * 0.8, 0.45); R.sucio = true; R.fin = true; b.floors = 0;
   },
   /** Lo mismo sin animación, para cuando el mundo ya empieza así. */
-  arrasa(b) { const R = this.ruina(b); this.desploma(R); for (const q of R.cola) for (const v of q.l) { if (R.viva[v]) R.n--; R.viva[v] = R.cae[v] = 0; } R.cola = []; for (let i = 0; i < 3; i++) this.cascote(R, b.x + (rnd() - 0.5) * b.w * 0.8, b.z + (rnd() - 0.5) * b.d * 0.8, 5 + rnd() * 6); R.sucio = true; this.suelo(R); },
+  arrasa(b) { const R = this.ruina(b); this.desploma(R); for (const q of R.cola) for (const v of q.l) { if (R.viva[v]) R.n--; R.viva[v] = R.cae[v] = 0; } R.cola = []; for (let i = 0; i < 3; i++) this.cascote(R, ...this.deEd(b, (rnd() - 0.5) * (b.lw || b.w) * 0.8, (rnd() - 0.5) * (b.ld || b.d) * 0.8), 5 + rnd() * 6); R.sucio = true; this.suelo(R); },
   /** Vida, altura útil y tropa de la azotea según lo que queda. */
   salud(R) {
     const M = R.M, b = R.b, { nx, ny, nz, c } = M, L = nx * nz; if (!b.alive) return; const f = R.n / M.N; if (b.maxHp < 1e8 && b !== this.hq && !b.ind) { b.hp = Math.min(b.hp, b.maxHp * Math.max(0, (f - 0.3) / 0.7)); if (b.hp <= 0) { this.derrumbe(b); return; } }
@@ -105,7 +105,7 @@ export const Derribo = {
     if (h < b.h - 0.9) { b.h = Math.max(0.2, h); if (b.tower) { const n = Math.max(0, Math.round((b.h - BH) / FH)); if (n < b.floors) { const q = b.floors - n; b.floors = n; this.map.onFloor?.(b, q); } } else for (const s of [...b.squads]) for (const m of [...s.members]) if (rnd() < 0.3) this.hurtSquad(s, m, 60); if (b.h < 2.4) for (const s of [...b.squads]) this.leave(s); } this.pie(b);
   },
   /** Recoloca a la tropa de una azotea dañada sobre lo que sigue en pie. */
-  pie(b) { const R = b.R; if (!R) return; for (const s of b.squads) for (const m of s.members) { let y = this.cota(b, m.x, m.z); if (y < b.h - 1.6) { let bd = 1e9, B = null; for (let i = 0; i < 40; i++) { const x = b.x + (rnd() - 0.5) * (b.w - 1.4), z = b.z + (rnd() - 0.5) * (b.d - 1.4), h = this.cota(b, x, z), d = hyp(x - m.x, z - m.z) + (h < b.h - 1.6 ? 50 : 0); if (h > 1 && d < bd) { bd = d; B = [x, z, h]; } } if (B) { [m.x, m.z, y] = B; } } m.y = Math.min(y || b.h, b.h + 0.2); } },
+  pie(b) { const R = b.R; if (!R) return; for (const s of b.squads) for (const m of s.members) { let y = this.cota(b, m.x, m.z); if (y < b.h - 1.6) { let bd = 1e9, B = null; for (let i = 0; i < 40; i++) { const [x, z] = this.deEd(b, (rnd() - 0.5) * ((b.lw || b.w) - 1.4), (rnd() - 0.5) * ((b.ld || b.d) - 1.4)), h = this.cota(b, x, z), d = hyp(x - m.x, z - m.z) + (h < b.h - 1.6 ? 50 : 0); if (h > 1 && d < bd) { bd = d; B = [x, z, h]; } } if (B) { [m.x, m.z, y] = B; } } m.y = Math.min(y || b.h, b.h + 0.2); } },
   /** Final de un edificio: la tropa sale como puede y lo que haya debajo muere. */
   derrumbe(b) {
     if (b.alive) this.desploma(b.R); this.sfx('collapse', b.x, b.z, { far: true }); if (this.ve(b.x, b.z, 1.3)) this.stage.shake += 0.5; for (const s of [...b.squads]) { this.leave(s); for (const m of [...s.members]) if (rnd() < 0.6) this.hurtSquad(s, m, 999); } b.squads = []; this.near(b.x, b.z, Math.max(b.w, b.d) * 0.55, (q) => { if (this.rectDist(b, q.x, q.z) < 0.6) this.killZed(q); }); this.emit('collapse', b);

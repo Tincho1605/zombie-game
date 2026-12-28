@@ -86,12 +86,12 @@ export class Disparos {
    */
   tiro(arma, de, a, { quien = null, da = 'carne', sinCasq = false } = {}) {
     const W = ARMAS[arma] || ARMAS.fusil, b = this.boca(de, quien, P), x = b.x, y = b.y, z = b.z; D.set(a.x - x, a.y - y, a.z - z); const L = D.length() || 1, dx = D.x / L, dy = D.y / L, dz = D.z / L, ve = this.ve(x, z);
-    if (ve) this.fogonazo(W, x, y, z, dx, dy, dz, sinCasq);
+    this.graba?.(['destello', arma, x, y, z, dx, dy, dz]); if (ve) this.fogonazo(W, x, y, z, dx, dy, dz, sinCasq);
     if (ve || this.ve(a.x, a.z)) for (let i = 0; i < (W.n || 1); i++) this.bala(arma, x, y, z, a.x + (i ? R() * 1.4 - 0.7 : 0), a.y, a.z + (i ? R() * 1.4 - 0.7 : 0), da, i);
   }
   /** Solo la bala: rastro, trazadora si le toca y lo que pasa al llegar. */
   bala(arma, x, y, z, ax, ay, az, da = 'carne', i = 0) {
-    const W = ARMAS[arma] || ARMAS.fusil, v = W.v || 430, L = hyp(ax - x, ay - y, az - z) || 1, dx = (ax - x) / L, dy = (ay - y) / L, dz = (az - z) / L, c = (this.cuenta[arma] = (this.cuenta[arma] || (R() * 5 | 0)) + 1), T = !!W.traz && c % W.traz === 0;
+    this.graba?.(['bala', arma, x, y, z, ax, ay, az, da, i]);    const W = ARMAS[arma] || ARMAS.fusil, v = W.v || 430, L = hyp(ax - x, ay - y, az - z) || 1, dx = (ax - x) / L, dy = (ay - y) / L, dz = (az - z) / L, c = (this.cuenta[arma] = (this.cuenta[arma] || (R() * 5 | 0)) + 1), T = !!W.traz && c % W.traz === 0;
     if (this.tr.length < this.T.max && W.w) this.tr.push({ x, y, z, dx, dy, dz, L, p: 0.4 - i * v / 75, v: v * (0.93 + R() * 0.14), W, T, n: 0 }); if (da !== 'carne' && this.cola.length < 400) this.cola.push({ t: L / v + i * 0.013, x: ax, y: ay, z: az, dx, dy, dz, da, W, T });
     if (W.col && !i && this.stage.zoom < 34 && R() < 0.45 && this.ve(ax, az, 0.8)) this.son?.('zumba', ax, az); // las del enemigo pasan silbando
   }

@@ -8,17 +8,17 @@ let disc = null, wash = null;
 export const Arsenal = {
   initArsenal() {
     this.air = []; this.falls = []; this.mines = []; const P = this.minePool = new Pool(this.scene, 'claymore', MINES); for (let i = 0; i < MINES; i++) P.hide(i); P.trim(-1); this.rocks = new Pool(this.scene, 'chunk', 14);
-    this.padM = PADS.map((p) => { const m = mesh('helipad'); m.position.set(p.x, 0.02, p.z); m.scale.setScalar(0.92); m.castShadow = false; this.scene.add(m); return m; });
+    this.padM = (this.pads = this.map.pads || PADS).map((p) => { const m = mesh('helipad'); m.position.set(p.x, 0.02, p.z); m.scale.setScalar(0.92); m.castShadow = false; this.scene.add(m); return m; });
   },
 
   // ---------- helicópteros ----------
   heli(s) {
     const g = s.obj, H = HUB[s.type]; s.rotor = mesh('rotor'); s.rotor.position.set(...H[0]); g.add(s.rotor); const t = new THREE.Group(); t.position.set(...H[1]); t.rotation.z = Math.PI / 2; s.tail = mesh('rotor_tail'); t.add(s.tail); g.add(t);
     disc ||= new THREE.CircleGeometry(7.2, 40).rotateX(-Math.PI / 2); wash ||= new THREE.MeshBasicMaterial({ color: 0x1b1c1c, transparent: true, opacity: 0.17, depthWrite: false, side: THREE.DoubleSide }); s.disc = new THREE.Mesh(disc, wash); s.disc.position.set(H[0][0], H[0][1] + 0.05, H[0][2]); s.disc.renderOrder = 6; g.add(s.disc);
-    s.alt = 0; s.vx = s.vz = 0; s.rev = 0; s.ammo = s.d.ammo || 0; s.cargo = []; s.tyaw = s.yaw; s.pad = PADS.find((p) => !this.squads.some((q) => q.pad === p)) || PADS[this.uid % 2]; g.rotation.order = 'YXZ';
+    s.alt = 0; s.vx = s.vz = 0; s.rev = 0; s.ammo = s.d.ammo || 0; s.cargo = []; s.tyaw = s.yaw; s.pad = this.pads.find((p) => !this.squads.some((q) => q.pad === p)) || this.pads[this.uid % 2]; g.rotation.order = 'YXZ';
   },
   orderAir(L, x, z, nest) {
-    L.forEach((s, i) => { const a = i * 2.4, r = i ? 9 + i * 1.5 : 0; let X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r; s.rtb = false; s.back = null; s.land = false; s.attack = nest || null; const pad = PADS.find((p) => hyp(p.x - x, p.z - z) < 7); if (pad) { s.pad = pad; X = pad.x; Z = pad.z; } else if (s.cargo.length) { const p = this.nav.free(X, Z, 14, true); X = p[0]; Z = p[1]; s.land = s.deliver = true; } s.path = [{ x: X, z: Z }]; s.state = 'move'; });
+    L.forEach((s, i) => { const a = i * 2.4, r = i ? 9 + i * 1.5 : 0; let X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r; s.rtb = false; s.back = null; s.land = false; s.attack = nest || null; const pad = this.pads.find((p) => hyp(p.x - x, p.z - z) < 7); if (pad) { s.pad = pad; X = pad.x; Z = pad.z; } else if (s.cargo.length) { const p = this.nav.free(X, Z, 14, true); X = p[0]; Z = p[1]; s.land = s.deliver = true; } s.path = [{ x: X, z: Z }]; s.state = 'move'; });
   },
   /** G: el Black Hawk recoge a las escuadras cercanas o las deja en tierra. */
   lift(L) {

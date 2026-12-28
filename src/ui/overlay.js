@@ -40,7 +40,7 @@ export class Overlay {
     c.letterSpacing = '0px'; c.restore();
   }
   draw(g, ctl, dt, hint) {
-    const c = this.c, st = this.stage; c.setTransform(this.d, 0, 0, this.d, 0, 0); c.clearRect(0, 0, st.w, st.h); if (!g || this.hide) return; const T = performance.now() / 1000; this.cola = []; this.urge = false;
+    const c = this.c, st = this.stage; c.setTransform(this.d, 0, 0, this.d, 0, 0); c.clearRect(0, 0, st.w, st.h); if (!g || this.hide) return; const T = performance.now() / 1000; this.cola = []; this.urge = false; const D = this.repite?.D || (g.over === 'lose' && g.donde); if (D) this.ruta(D, T, 1, 74); if (this.repite) return;
     // lo que hay en el mapa: un dibujo pequeño y, al acercar el ratón o cuando importa, su nombre y lo que da
     const z = st.zoom, M = ctl.cur.on && !ctl.box && !st.per ? st.ground(ctl.cur.x, ctl.cur.y) : null, sobre = (o, r = 0) => !!M && Math.hypot(o.x - M.x, o.z - M.z) < Math.max(r, 20 / this.k), lejos = Math.max(0, Math.min(1, (z - 42) / 30));
     const sitio = (o, y, i, col, a, b, { viva = false, r = 0, bar, bc = GR } = {}) => { const h = viva || sobre(o, r), [X, Y] = st.screen(o.x, y, o.z); c.globalAlpha = h ? 1 : 0.62; if (i) { this.icon(i, X + 0.8, Y + 1, 15, 'rgba(0,0,0,.55)'); this.icon(i, X, Y, 15, col); } if (bar !== undefined) this.bar(X, Y + 13, 34, 3, bar, bc); c.globalAlpha = 1; if (h) this.nota(a, b, X, Y - 14, col); return h; };
@@ -106,6 +106,7 @@ export class Overlay {
     if (st.onScreen(g.hq.x, g.hq.z, 1.2)) { const [X, Y] = st.screen(g.hq.x, 8, g.hq.z), v = g.hq.hp / g.hq.maxHp, h = sobre(g.hq, 7); if (v < 0.98 || h) this.bar(X, Y, 70, 5, v, v < 0.4 ? RE : GR); if (h && !g.rap) this.nota(g.tiene('puesto') ? `Base · nivel ${g.hq.level + 1}` : 'Mando provisional', '', X, Y - 8); }
     for (const q of g.crates) if (st.onScreen(q.x, q.z) && g.explored(q.x, q.z)) { const [X, Y] = st.screen(q.x, 2.6 + Math.sin(T * 3 + q.x) * 0.2, q.z); this.icon('supply', X, Y, 16, '#ffd27a'); }
     for (const q of g.zeds) if ((q.d.heavy || q.d.scream) && q.hp < q.max && !q.dead && st.onScreen(q.x, q.z)) { const [X, Y] = st.screen(q.x, q.d.heavy ? 5.4 : 3.4, q.z); this.bar(X, Y, q.d.heavy ? 34 : 24, 3, q.hp / q.max, RE); }
+    if (g.casas?.length) this.casas(g, T);
     this.suelta(dt); this.avisos(g, dt, hint, T);
     if (ctl.box) { const b = ctl.box; c.fillStyle = 'rgba(255,154,46,.12)'; c.strokeStyle = OR; c.lineWidth = 1.5; c.fillRect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0); c.strokeRect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0); }
   }
@@ -116,14 +117,33 @@ export class Overlay {
     // flechas de borde
     this.arrows = this.arrows.filter((q) => { q.t -= dt; this.edge(q.x, q.z, q.col || RE, q.label, T); return q.t > 0; }); if (hint) { if (st.onScreen(hint.x, hint.z, 0.85)) { const [X, Y] = st.screen(hint.x, 0, hint.z), b = Math.abs(Math.sin(T * 4)) * 14; c.fillStyle = OR; c.beginPath(); c.moveTo(X, Y - 14 - b); c.lineTo(X - 15, Y - 40 - b); c.lineTo(X + 15, Y - 40 - b); c.fill(); this.ring(hint.x, hint.z, 3 + (T % 1) * 3, `rgba(255,154,46,${1 - T % 1})`, 3); } else this.edge(hint.x, hint.z, OR, '', T); }
   }
+  /** Casas con gente: cuántos quedan dentro y, si han entrado infectados, lo que falta para que salgan convertidos. */
+  casas(g, T) {
+    const c = this.c, st = this.stage; for (const q of g.casas) {
+      if (q.est === 'caida' || q.est === 'fuera' || (q.vale && !q.vale(q))) continue; const h = (q.b.h || 3) + 1.2, mal = q.est === 'mal'; if (!st.onScreen(q.x, q.z, 1.1)) { if (mal) this.edge(q.px, q.pz, RE, 'CASA', T); continue; }
+      if (!mal) { if (st.zoom > 85) continue; const [X, Y] = st.screen(q.x, h, q.z); c.globalAlpha = 0.86; c.fillStyle = INK; c.beginPath(); c.roundRect(X - 22, Y - 11, 44, 22, 11); c.fill(); this.icon('people', X - 9, Y, 16, '#ffe2ac'); this.text(q.n, X + 10, Y + 5.5, 15, '#fff'); c.globalAlpha = 1; continue; }
+      const [X, Y] = st.screen(q.x, h + 0.6, q.z), k = Math.max(0, q.t / q.max), r = 21 + Math.sin(T * 9) * 1.5; this.ring(q.px, q.pz, 2.4 + (T * 1.4 % 1) * 3.4, `rgba(255,75,50,${1 - T * 1.4 % 1})`, 3); this.ring(q.px, q.pz, 2.2, RE, 2.5);
+      c.beginPath(); c.arc(X, Y, r, 0, TAU); c.fillStyle = 'rgba(120,18,8,.94)'; c.fill(); c.beginPath(); c.arc(X, Y, r, -Math.PI / 2, -Math.PI / 2 + TAU * k); c.strokeStyle = k < 0.35 && T % 0.3 < 0.15 ? '#fff' : '#ffb03a'; c.lineWidth = 4.5; c.stroke(); this.icon('people', X, Y - 4, 20, '#fff'); this.text(Math.ceil(q.t), X, Y + 14, 14, '#ffd9a6');
+    }
+  }
   /** Partida rápida: por dónde viene la próxima horda. Galones rojos hacia la base y una calavera al fondo. */
   amenaza(g, T) {
     const R = g.rap, c = this.c, st = this.stage, k = R.est === 'espera' ? 1 : Math.max(0, 1 - R.t / 7); if (k <= 0 || g.over) return; const m = 74, H = g.hq;
     for (const s of R.lados) {
+      if (s.C) { this.ruta(s, T, k, m); continue; }
       const X = Math.sin(s.a), Z = Math.cos(s.a), al = R.est === 'espera' ? 1 : k; for (let i = 0; i < 6; i++) { const r = 68 - i * 5.5, on = 0.25 + 0.75 * Math.max(0, Math.sin(T * 5 - i * 0.9)), w = 4.6 - i * 0.28, P = (u, v) => st.screen(H.x + X * (r + v) + Z * u, 0.1, H.z + Z * (r + v) - X * u); c.globalAlpha = al * on; c.fillStyle = RE; c.beginPath(); [[-w, 2.6], [0, 0], [w, 2.6], [w, 4.6], [0, 2], [-w, 4.6]].forEach(([u, v], j) => (j ? c.lineTo(...P(u, v)) : c.moveTo(...P(u, v)))); c.fill(); }
-      c.globalAlpha = al; let [x, y] = st.screen(H.x + X * 74, 0, H.z + Z * 74); const cx = st.w / 2, cy = st.h / 2, dx = x - cx, dy = y - cy, e = Math.min(1, (cx - m) / Math.abs(dx || 1), (cy - (dy > 0 ? 170 : 120)) / Math.abs(dy || 1)); x = cx + dx * e; y = cy + dy * e; const q = 26 + Math.sin(T * 6) * 2.5;
+      this.calavera(H.x + X * 74, H.z + Z * 74, T, al, m);
+    }
+  }
+  calavera(X, Z, T, al, m) {
+    { const c = this.c, st = this.stage; c.globalAlpha = al; let [x, y] = st.screen(X, 0, Z); const cx = st.w / 2, cy = st.h / 2, dx = x - cx, dy = y - cy, e = Math.min(1, (cx - m) / Math.abs(dx || 1), (cy - (dy > 0 ? 170 : 120)) / Math.abs(dy || 1)); x = cx + dx * e; y = cy + dy * e; const q = 26 + Math.sin(T * 6) * 2.5;
       if (e < 1) { const a = Math.atan2(dy, dx); c.save(); c.translate(x, y); c.rotate(a); c.fillStyle = RE; c.beginPath(); c.moveTo(q + 20, 0); c.lineTo(q - 4, -17); c.lineTo(q - 4, 17); c.fill(); c.restore(); } c.beginPath(); c.arc(x, y, q, 0, TAU); c.fillStyle = 'rgba(160,26,12,.94)'; c.fill(); c.lineWidth = 3; c.strokeStyle = '#ffd0c4'; c.stroke(); this.icon('skull', x, y, 32, '#fff'); c.globalAlpha = 1;
     }
+  }
+  /** En un barrio real la horda viene por las calles: los galones siguen su camino y la calavera marca por dónde entra. */
+  ruta(s, T, k, m) {
+    const c = this.c, st = this.stage, C = s.C, N = C.length; for (let i = 4; i < N - 1; i += 2) { const [x, z] = C[i], q = C[i - 1], l = Math.hypot(q[0] - x, q[1] - z) || 1, dx = (q[0] - x) / l, dz = (q[1] - z) / l, on = 0.25 + 0.75 * Math.max(0, Math.sin(T * 5 + i * 0.45)), w = 3.2, P = (u, v) => st.screen(x - dz * u + dx * v, 0.1, z + dx * u + dz * v); if (!st.onScreen(x, z, 1.05)) continue; c.globalAlpha = k * on; c.fillStyle = RE; c.beginPath(); [[-w, -1.8], [0, 0.8], [w, -1.8], [w, -3.5], [0, -0.9], [-w, -3.5]].forEach(([u, v], j) => (j ? c.lineTo(...P(u, v)) : c.moveTo(...P(u, v)))); c.fill(); }
+    this.calavera(s.x, s.z, T, k, m);
   }
   /** Ondas que salen de quien tiene la palabra en la radio, al compás de su voz. */
   habla(g, L, T) {

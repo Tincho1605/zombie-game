@@ -187,7 +187,7 @@ export class Fisica {
   cerca(x, z) {
     const zo = Math.round(x / 5) + ',' + Math.round(z / 5), zt = this.zonas.get(zo); if (zt !== undefined && this.t - zt < 4) return; if (this.zonas.size > 300) this.zonas.clear(); this.zonas.set(zo, this.t);
     const g = this.g, M = g.map, R = 11, y = (a) => [0, Math.sin(a / 2), 0, Math.cos(a / 2)];
-    for (const L of [M.buildings, g.sites || []]) for (const b of L) if (b.alive !== false && Math.abs(b.x - x) < R + b.w / 2 && Math.abs(b.z - z) < R + b.d / 2 && !b.seg && !b.campo) this.pon(b, () => { const h = Math.max(1.4, (b.h || 3) + 0.4) / 2; return cuerpo(this.caja(b.w / 2 - 0.15, h, b.d / 2 - 0.15), b.x, h, b.z, null, 0); });
+    for (const L of [M.buildings, g.sites || []]) for (const b of L) if (b.alive !== false && Math.abs(b.x - x) < R + b.w / 2 && Math.abs(b.z - z) < R + b.d / 2 && !b.seg && !b.campo) this.pon(b, () => { const h = Math.max(1.4, (b.h || 3) + 0.4) / 2; return cuerpo(this.caja((b.lw || b.w) / 2 - 0.15, h, (b.ld || b.d) / 2 - 0.15), b.x, h, b.z, b.gir ? y(b.ry) : null, 0); });
     for (const w of M.walls) if (w.alive && Math.abs(w.x - x) < R && Math.abs(w.z - z) < R) this.pon(w, () => this.mueble(w.k, w.x, w.z, w.ry || 0, 1));
     M.propsNear(x, z, R, (p) => this.pon(p, () => (p.kind === 'palm' ? cuerpo(solido('t' + Math.round(p.s * 5), (J) => new J.CylinderShape(3, 0.22 * p.s, 0.04)), p.x, 3, p.z, null, 0) : this.mueble(p.k, p.x, p.z, p.ry, p.s || 1))));
     for (const n of g.nests) if (n.alive && Math.abs(n.x - x) < R + 6 && Math.abs(n.z - z) < R + 6) this.pon(n, () => cuerpo(solido('n' + Math.round(n.big * 5), (J) => new J.CylinderShape(1.2 * n.big, 2.6 * n.big, 0.05)), n.x, 1.2 * n.big, n.z, y(0), 0));

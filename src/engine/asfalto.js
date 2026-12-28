@@ -2,11 +2,11 @@
 import * as THREE from 'three'; import { A } from './assets.js'; import { relief } from './relief.js'; import { granoSuelo } from './grano.js'; import { HALF } from '../game/nav.js';
 import { HUE } from './huellas.js'; import { VE, RUIDO } from './vejez.js';
 /** Clases de superficie. */
-export const FIRME = { pista: 0, carretera: 1, avenida: 2, acera: 3, cruce: 4, solar: 5, cueva: 6 };
+export const FIRME = { pista: 0, carretera: 1, avenida: 2, acera: 3, cruce: 4, solar: 5, plaza: 5.2, peatonal: 5.4, cueva: 6 };
 const CH = 192;
 export class Asfalto {
   constructor(stage, ground) { this.stage = stage; stage.mio(this); this.ground = ground; this.ch = new Map(); this.mesh = []; }
-  bin(x, z) { const k = Math.floor(x / CH) * 4096 + Math.floor(z / CH); let c = this.ch.get(k); if (!c) this.ch.set(k, c = { p: [], q: [], k: [], i: [] }); return c; }
+  bin(x, z) { const k = this.una ? 0 : Math.floor(x / CH) * 4096 + Math.floor(z / CH); let c = this.ch.get(k); if (!c) this.ch.set(k, c = { p: [], q: [], k: [], i: [] }); return c; }
   quad(c, P, Q, kind, y) { const n = c.p.length / 3; for (let j = 0; j < 4; j++) { c.p.push(P[j][0], y, P[j][1]); c.q.push(...Q[j]); c.k.push(kind); } c.i.push(n, n + 1, n + 2, n, n + 2, n + 3); }
   /** Cinta a lo largo de unos puntos seguidos; fade(x, z) de 0 a 1 borra las marcas cerca de los cruces. */
   cinta(P, w, kind, fade) {
@@ -41,9 +41,9 @@ export class Asfalto {
           if (kd > 3.5) { vec2 a = abs(q.xy), h = q.zw-a; float in1 = min(h.x,h.y), z1 = max(step(h.x,3.)*step(h.y,99.)*step(1.2,h.x)*step(a.y,h.y+a.y-3.4)*step(.5,fract(q.y/1.1)), step(1.2,h.y)*step(h.y,3.)*step(a.x,h.x+a.x-3.4)*step(.5,fract(q.x/1.1))); mk = z1*wear; c = mix(c, pa, mk*.78); }
           float snd = smoothstep(.52,.78,A2.g*.7+A1.b*.45+(1.-smoothstep(0.,2.6,e))*.30)*(kd > 3. ? .5 : 1.); vec3 dst = mix(vec3(.52,.40,.27)*(.6+d), vec3(.30,.24,.17)*(.6+d), min(1.,W.g+W.b+W.a*.8)); c = mix(c, dst, snd*mix(.62,.35,W.a)*(1.-W.r)); if (W.r > .01) { float sn = smoothstep(.25,.62,A2.g*.55+A1.r*.35+(1.-smoothstep(0.,2.2,e))*.45-(kd<3. ? exp(-pow((abs(u-q.z*.5)-.85)*1.7,2.))*.5 : 0.)); c = mix(c, texture2D(tSn, wp/13.).rgb*.93, sn*W.r*.93); }
         } else if (kd < 5.5) {
-          vec2 h = q.zw-abs(q.xy); float e = min(h.x,h.y); vec2 t = abs(fract(wp/1.6)-.5); float jp = fwidth(wp.x+wp.y)/1.6, jn = smoothstep(.482-jp,.497-jp*.3,max(t.x,t.y))*(1.-smoothstep(.035,.09,jp)); c = mix(vec3(.225,.212,.19), vec3(.335,.318,.288), smoothstep(.25,.75,A1.g*.5+A2.r*.5))*(.62+d*1.05); c *= 1.-jn*.34; c *= 1.-cr*.45; c = mix(c, c*vec3(.55,.50,.45), smoothstep(.56,.76,A2.b)*.7);
+          vec2 h = q.zw-abs(q.xy); float e = min(h.x,h.y); vec2 t = abs(fract(wp/1.6)-.5); float jp = fwidth(wp.x+wp.y)/1.6, jn = smoothstep(.482-jp,.497-jp*.3,max(t.x,t.y))*(1.-smoothstep(.035,.09,jp)); c = mix(vec3(.225,.212,.19), vec3(.335,.318,.288), smoothstep(.25,.75,A1.g*.5+A2.r*.5))*(.62+d*1.05); c *= 1.-jn*.34; c *= 1.-cr*.45; c = mix(c, c*vec3(.55,.50,.45), (kd > 5.1 ? smoothstep(.60,.86,vn3(vec3(wp*.21,3.))*.62+vn3(vec3(wp*.9,8.))*.38) : smoothstep(.56,.76,A2.b))*.7);
           if (kd < 3.5) { float side = (h.x < h.y ? sign(q.x)*.5 : -sign(q.y)*.9); c = mix(c, vec3(.52,.51,.48)*(.75+d*.7), 1.-smoothstep(.22,.26,e)); c *= 1.-(1.-smoothstep(.02,.07,abs(e-.26)))*.35; c *= mix(1.-.5*step(0.,-side)*1., 1., smoothstep(.0,.10,e)); al = 1.-smoothstep(3.0,4.3,e+(A2.r-.5)*2.4)*.96; }
-          else { vec2 p = q.xy; float b = (1.-smoothstep(.05,.09,abs(fract(p.x/2.8)-.5)*2.8))*step(2.2, abs(p.y))*step(abs(p.y), 7.2); mk = b*smoothstep(.3,.5,A2.r); c = mix(c*.62, vec3(.60,.58,.52), mk*.7); al = smoothstep(0.,1.,e+(A2.g-.5)*1.4); }
+          else if (kd > 5.1) { vec2 l = abs(fract(wp/6.4)-.5); float lp = fwidth(wp.x+wp.y)/6.4; c *= 1.-smoothstep(.488-lp,.496-lp*.3,max(l.x,l.y))*.10; if (kd > 5.3) { c *= 1.16; al = smoothstep(0.,.5,e+(A2.g-.5)*.5); c *= 1.-smoothstep(.5,.1,abs(e-.7))*.22; } else { c *= .74+A1.r*.16+vn3(vec3(wp*.055,5.))*.26; al = 1.-smoothstep(.30,.62,W.b+(A2.r-.5)*.5); } } else { vec2 p = q.xy; float b = (1.-smoothstep(.05,.09,abs(fract(p.x/2.8)-.5)*2.8))*step(2.2, abs(p.y))*step(abs(p.y), 7.2); mk = b*smoothstep(.3,.5,A2.r); c = mix(c*.62, vec3(.60,.58,.52), mk*.7); al = smoothstep(0.,1.,e+(A2.g-.5)*1.4); }
           c = mix(c, texture2D(tSn, wp/13.).rgb*.93, W.r*.8*smoothstep(.3,.6,A2.g));
         } else { float r1 = dot(texture2D(tS, wp/7.).rgb, vec3(.33)); c = mix(vec3(.17,.125,.09), vec3(.30,.235,.175), smoothstep(.25,.75,A1.r*.5+A2.g*.5))*(.45+r1*1.5); vec2 h = q.zw-abs(q.xy); al = 1.; c *= mix(.45,1.,smoothstep(0.,2.4,min(h.x,h.y)+(A2.r-.5)*1.6)); }
         if (uVe > .01 && kd < 5.5) { // baches con tierra o agua, y hierba que levanta el firme desde las juntas

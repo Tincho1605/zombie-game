@@ -50,6 +50,10 @@ Todas de Sketchfab, con licencia [CC BY 4.0](https://creativecommons.org/license
 
 - **[Poly Haven](https://polyhaven.com)**, [CC0](https://polyhaven.com/license): concrete_wall_003, concrete_floor_worn_001, green_metal_rust, rusty_metal_02, rock_face_03, rough_linen, gravelly_sand, snow_02, forrest_ground_01, asphalt_02, bark_brown_02 y wood_planks. En el juego van en gris: solo aportan relieve, tono y brillo.
 
+## Mapas de «Tu ciudad»
+
+Calles, edificios, parques y agua: © [colaboradores de OpenStreetMap](https://www.openstreetmap.org/copyright), con licencia [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Los archivos de `assets/barrios/` son un extracto simplificado de esos datos y se distribuyen con la misma licencia. Al buscar un sitio, el texto escrito se envía a Nominatim y las calles se piden a un servidor Overpass público; ambos usan datos de OpenStreetMap.
+
 ## Sonido y voces
 
 - **The Free Firearm Sound Library**, de Ben Jaszczak, Brian Nelson, Kevin Heras y Matthew Nanney: <https://opengameart.org/content/the-free-firearm-sound-library>. CC0.

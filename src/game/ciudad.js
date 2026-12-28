@@ -25,7 +25,7 @@ export const Ciudad = {
   tower(est, x, z, ry, floors, lost = 0) {
     const [w0, d0, fhp] = EST[est], t = Math.abs(Math.round(ry / H)) % 2, P = this.pool, id = 100000 + this.towers2.length, max = floors, f = Math.max(0, floors - lost), k = (n) => `${est}_${n}`, b = { id, type: est, tower: true, x, z, ry, w: t ? d0 : w0, d: t ? w0 : d0, floors: f, top: max, fhp, hp: fhp * (f + 1), maxHp: fhp * (max + 1), slots: est === 'esq' ? 1 : 2, squads: [], alive: true, building: true, name: { res: 'Bloque de viviendas', esq: 'Edificio de esquina', pan: 'Bloque prefabricado', ofi: 'Oficinas', vid: 'Torre de cristal' }[est] };
     b.base = P[k('bajo')].add(x, z, ry); b.fl = []; for (let i = 0; i < f; i++) { const n = k(i % 2 ? 'p2' : 'p1'); b.fl.push([n, P[n].add(x, z, ry, 1, BH + i * FH)]); } b.h = BH + f * FH + 0.15; b.roof = [k(lost ? 'rota' : 'techo'), 0]; b.roof[1] = P[b.roof[0]].add(x, z, ry, 1, BH + f * FH);
-    this.towers2.push(b); this.buildings.push(b); this.nav.rect(x, z, b.w, b.d, 1, true, id); this.ground.blob(x, z, Math.max(b.w, b.d) * 0.7, 'rgb(0,40,0)'); return b;
+    this.towers2.push(b); this.buildings.push(b); if (Math.abs(ry / H - Math.round(ry / H)) > 0.02) this.orienta(b, ry, est, w0, d0); else this.nav.rect(x, z, b.w, b.d, 1, true, id); this.ground.blob(x, z, Math.max(b.w, b.d) * 0.7, 'rgb(0,40,0)'); return b;
   },
   ciudad() {
     const { x0, z0, nx, nz, pitch: p, street: st, x1, z1 } = CITY, R = this.R, U = (a, b) => a + R() * (b - a), S = this.asf, box = this.pool, g = this.ground, car = (x, z, ry) => { if (this.nav.isBlocked(x, z)) return; const r = R(); this.prop(r < 0.42 ? 'car_wreck' : 'car_' + (1 + (R() * 3 | 0)), x, z, ry, 1.08, [2.2, 4.8]); }; this.manzanas = []; this.farolas = [];

@@ -30,16 +30,22 @@ export const Obj = {
 };
 export const Historia = {
   /** Prepara la partida para una misión: sin hordas ni desgaste, con la tropa y el lugar que marca el guion. */
-  startMission(def) {
+  startMission(def, sv = null) {
     const M = this.mission = { def, i: -1, t: 0, dt: 0, cur: null, done: [], over: false, dead0: 0, n0: 0, objs: def.objs(), fired: new Set() }; this.phase = 'war'; this.t = def.hour ?? 30; this.nextWave = this.raidT = 1e9; this.convoyCd = 0; this.wave = def.wave ?? 2; this.supply = def.supply ?? 0; this.dark = undefined; this.levelOff = !def.base; for (const k of def.own || []) { const s = this.sectors.find((q) => q.id === k); s.own = true; s.p = 1; for (const q of this.zeds) if (!q.d.bandit && hyp(q.x - s.x, q.z - s.z) < 30) q.dead = true; } this.zeds = this.zeds.filter((q) => !q.dead);
     if (def.quiet) for (const [x, z, r] of def.quiet) { for (const q of this.zeds) if (hyp(q.x - x, q.z - z) < r) { q.dead = true; if (q.obj) this.scene.remove(q.obj); } this.zeds = this.zeds.filter((q) => !q.dead); for (const b of [...this.blocks, ...this.towns]) if (hyp(b.x - x, b.z - z) < r) b.n = Math.min(b.n, 3); }
     for (const [x, z, r] of def.quiet || []) this.vaciaCalles(x, z, r); this.vaciaCalles(...def.at, 64);
-    const [x0, z0] = def.at; this.reveal(x0, z0, 74); def.troops.forEach((t, i) => { const [type, rank = 0] = Array.isArray(t) ? t : [t], a = i * 2.4, r = 3 + Math.sqrt(i) * 6.5, p = this.nav.free(x0 + Math.cos(a) * r, z0 + Math.sin(a) * r, 14, !!UNITS[type].veh), s = this.squad(type, p[0], p[1], def.yaw ?? 1.6); for (let k = 0; k < rank; k++) this.promote(s, true); if (s.d.air) { s.x = p[0]; s.z = p[1]; } }); def.setup?.(this); M.n0 = ours(this).reduce((n, s) => n + men(s), 0); M.k0 = this.stats.lost; this.fogPix.set(this.seen); this.fogMap.needsUpdate = true; this.computeFlow(); this.nav.work(200);
+    const [x0, z0] = def.at; this.reveal(x0, z0, 74); (sv ? [] : def.troops).forEach((t, i) => { const [type, rank = 0] = Array.isArray(t) ? t : [t], a = i * 2.4, r = 3 + Math.sqrt(i) * 6.5, p = this.nav.free(x0 + Math.cos(a) * r, z0 + Math.sin(a) * r, 14, !!UNITS[type].veh), s = this.squad(type, p[0], p[1], def.yaw ?? 1.6); for (let k = 0; k < rank; k++) this.promote(s, true); if (s.d.air) { s.x = p[0]; s.z = p[1]; } }); def.setup?.(this); M.n0 = ours(this).reduce((n, s) => n + men(s), 0); M.k0 = this.stats.lost; this.fogPix.set(this.seen); this.fogMap.needsUpdate = true; this.computeFlow(); this.nav.work(200);
   },
   /** Arranca el primer objetivo cuando acaba la entrada. */
   goMission() { this.nextObjective(); },
   nextObjective() {
-    const M = this.mission; if (M.cur) { M.done.push(M.cur.text); for (const l of M.cur.end || []) this.talk(...l); this.addXp?.(0); } M.i++; const o = M.cur = M.objs[M.i] || null; if (!o) return this.endMission(true); o.start?.(this); if (o.at) this.reveal(o.at.x, o.at.z, 34); this.emit('objective', o, M.i, M.objs.length); for (const l of o.say || []) this.talk(...l); for (const f of o.spawn || []) f(this);
+    const M = this.mission; if (M.cur) { M.done.push(M.cur.text); for (const l of M.cur.end || []) this.talk(...l); this.addXp?.(0); } M.i++; const o = M.cur = M.objs[M.i] || null; if (!o) return this.endMission(true); this.apunta(); o.start?.(this); if (o.at) this.reveal(o.at.x, o.at.z, 34); this.emit('objective', o, M.i, M.objs.length); for (const l of o.say || []) this.talk(...l); for (const f of o.spawn || []) f(this);
+  },
+  /** Por dónde va la misión: al volver se empieza por el objetivo en curso. */
+  guardaMision() { const M = this.mission; return { id: M.def.id, i: M.i, t: M.t, k0: M.k0, n0: M.n0, f: (M.def.events || []).map((e) => (M.fired.has(e) ? 1 : 0)) }; },
+  vuelveMision(s, restore) {
+    const M = this.mission, q = s.mis; restore(this, s); Object.assign(M, { i: q.i - 1, cur: null, t: q.t, k0: q.k0, n0: q.n0, done: M.objs.slice(0, q.i).map((o) => o.text) }); (M.def.events || []).forEach((e, i) => { if (q.f[i]) M.fired.add(e); });
+    const L = M.objs.slice(0, q.i).filter((o) => o.at).map((o) => [o.at.x, o.at.z, (o.r || 14) + 12]); for (const u of ours(this)) L.push([u.x, u.z, 26]); for (const z of this.zeds) if (L.some(([x, y, r]) => hyp(z.x - x, z.z - y) < r)) { z.dead = true; if (z.obj) this.scene.remove(z.obj); } this.zeds = this.zeds.filter((z) => !z.dead); this.nextWave = this.raidT = 1e9; this.nextObjective();
   },
   talk(who, text, wait = 0) { this.after(0.1 + wait, () => { if (!this.over) this.emit('talk', who, text); }); },
   endMission(win, why = '') { const M = this.mission; if (M.over) return; M.over = true; M.win = win; M.why = why; const lost = this.stats.lost - M.k0, S = M.def.stars; M.lost = lost; M.stars = win ? 1 + (lost <= Math.max(1, Math.round(M.n0 * S[0])) ? 1 : 0) + (M.t <= S[1] ? 1 : 0) : 0; if (win) for (const l of M.def.outro || []) this.emit('talk', ...l); this.over = win ? 'win' : 'lose'; this.medals = win ? M.stars * 2 : 0; this.sfx(win ? 'win' : 'lose'); this.after(win ? 5 : 3, () => this.emit('end', win)); },

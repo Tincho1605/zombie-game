@@ -39,14 +39,14 @@ export const Rapida = {
   /** Deja el terreno limpio, planta la base y prepara las diez hordas. o: nivel y ayuda (0 a 0,3) tras perder. */
   monta(o = {}) {
     const N = o.nivel || 1; for (const q of this.zeds) q.dead = true; this.zeds = []; this.gentio = null; for (const c of this.crates) this.cratePool.hide(c.i); this.crates = [];
-    for (const k of ['sectors', 'nests', 'camps', 'deps', 'hide', 'sites', 'nets', 'ieds', 'burrows', 'mines']) this[k] = [];
+    for (const k of ['sectors', 'nests', 'camps', 'deps', 'hide', 'sites', 'nets', 'ieds', 'burrows', 'mines', 'casas']) this[k] = [];
     this.seen.fill(255); this.fogPix.fill(255); this.fogMap.needsUpdate = true; this.phase = 'war'; this.nextWave = this.raidT = 1e9; this.storm = 0; this.supply = 190; this.hq.maxHp = this.hq.hp = 9000; this.mod.powerCd = 1;
-    const R = this.rap = { N, k: (0.82 + 0.17 * (N - 1)) * (1 - (o.ayuda || 0)), est: 'espera', t: 16, lados: [], tot: 0, sale: 0, ult: [], toma: 0 };
+    const R = this.rap = { N, k: (0.82 + 0.17 * (N - 1)) * (1 - (o.ayuda || 0)), est: 'espera', t: 16, lados: [], tot: 0, sale: 0, ult: [], toma: 0, lim: [110, 170] };
     // por dónde pueden llegar: puntos a unos 84 m con camino hasta la base, nunca por abajo, donde tapan los botones
-    R.sitios = []; for (let i = 0; i < 24; i++) { const a = i / 24 * TAU; if (Math.sin(a) + Math.cos(a) > 0.3) continue; const x = HQ.x + Math.sin(a) * 84, z = HQ.z + Math.cos(a) * 84, p = this.nav.free(x, z, 9); if (this.nav.isBlocked(...p) || hyp(p[0] - x, p[1] - z) > 10) continue; const C = this.nav.path(p[0], p[1], HQ.x + Math.sin(a) * 17, HQ.z + Math.cos(a) * 17); let L = 0, q = { x: p[0], z: p[1] }; for (const c of C) { L += hyp(c.x - q.x, c.z - q.z); q = c; } if (C.length && hyp(q.x - HQ.x, q.z - HQ.z) < 26 && L < 135) R.sitios.push({ x: p[0], z: p[1], a }); }
-    const tel = this.squad('tel', 118, 108, 3.6); tel.d = { ...UNITS.tel, min: 16, reload: ATAQUES[2].cd }; R.tel = tel; for (const [t, x, z] of [['rifle', 92, 84], ['rifle', 84, 92], ['mg', 90, 90]]) this.squad(t, x, z);
-    this.elige(); this.computeFlow(); this.nav.work(400); this.forma(true);
+    R.sitios = this.sitios();
+    const tel = this.squad('tel', 118, 108, 3.6); tel.d = { ...UNITS.tel, min: 16, reload: ATAQUES[2].cd }; R.tel = tel; if (o.sv) this.cargaRapida(o.sv); else { for (const [t, x, z] of [['rifle', 92, 84], ['rifle', 84, 92], ['mg', 90, 90]]) this.squad(t, x, z); this.elige(); } this.computeFlow(); this.nav.work(400); this.forma(true);
   },
+  sitios() { const out = []; for (let i = 0; i < 24; i++) { const a = i / 24 * TAU; if (Math.sin(a) + Math.cos(a) > 0.3) continue; const x = HQ.x + Math.sin(a) * 84, z = HQ.z + Math.cos(a) * 84, p = this.nav.free(x, z, 9); if (this.nav.isBlocked(...p) || hyp(p[0] - x, p[1] - z) > 10) continue; const C = this.nav.path(p[0], p[1], HQ.x + Math.sin(a) * 17, HQ.z + Math.cos(a) * 17); let L = 0, q = { x: p[0], z: p[1] }; for (const c of C) { L += hyp(c.x - q.x, c.z - q.z); q = c; } if (C.length && hyp(q.x - HQ.x, q.z - HQ.z) < 26 && L < 135) out.push({ x: p[0], z: p[1], a }); } return out; },
   // ---------- lo que en este modo no existe ----------
   stepStock: nada, stepObras: nada, stepLlegadas: nada, stepCampo: nada, stepLogistica: nada, stepPlaga: nada, stepIndustry: nada, stepPoblar: nada, stepSectors: nada, stepNests: nada, stepBands: nada, stepConvoy: nada, stepFog: nada, stepIeds: nada, stepTunnels: nada, stepErosion: nada, stepMando: nada, stepQueue: nada, dropCrate: nada, addXp: nada, testigo: nada, noise: nada, acosa: nada, aprende: nada, falto: nada,
   get cuenta() { return false; }, get income() { return this.over || !this.rap ? 0 : 2.8 + this.mod.income; }, get reloj() { return this.t * 0.52; },
@@ -61,7 +61,7 @@ export const Rapida = {
   mix() { const w = this.wave, m = ['man', 'woman', 'man', 'woman', 'man', 'woman']; if (w >= 2) m.push('runner'); if (w >= 3) m.push('runner', 'bloat'); if (w >= 6) m.push('runner', 'runner'); if (w === 6 || w >= 8) m.push('scream'); return m; },
   zed(type, x, z, hunt = true) { const q = G.zed.call(this, type, x, z, hunt); if (q) { const w = this.wave; q.sp *= (type === 'runner' ? 0.92 : 1.32) * (1 + w * 0.035); q.max = q.hp = ZOMBIES[type].hp * (type === 'brute' ? 0.7 : 0.67) * (1 + w * 0.1) * (1.5 + w * 0.3) * (0.7 + 0.3 * this.rap.k); } return q; },
   oleada() {
-    const R = this.rap, i = this.wave++, [n, br, , dur] = OLA[i], tot = Math.round(n * Math.min(1.7, R.k)), S = R.lados; R.est = 'horda'; R.t = 0; R.tot = tot + Math.round(br * Math.max(1, R.k * 0.85)); R.sale = R.tot; const B = R.tot - tot;
+    this.apunta(); const R = this.rap, i = this.wave++, [n, br, , dur] = OLA[i], tot = Math.round(n * Math.min(1.7, R.k)), S = R.lados; R.est = 'horda'; R.t = 0; R.tot = tot + Math.round(br * Math.max(1, R.k * 0.85)); R.sale = R.tot; const B = R.tot - tot;
     S.forEach((s, j) => { const k = Math.floor(tot / S.length) + (j < tot % S.length ? 1 : 0), P = Math.max(2, Math.ceil(k / 16)); for (let p = 0; p < P; p++) { const m = Math.floor(k / P) + (p < k % P ? 1 : 0), w = (rnd() - 0.5) * 26, x = s.x + Math.cos(s.a) * w, z = s.z - Math.sin(s.a) * w; this.after(0.2 + p / P * dur, () => { R.sale -= m; if (!this.over) this.spawnPack(x, z, m, 8, { rise: 0.22 }); }); } });
     for (let b = 0; b < B; b++) { const s = S[b % S.length]; this.after(3 + (b + 0.5) / B * dur, () => { R.sale--; if (this.over) return; const p = this.nav.free(s.x + rnd() * 10 - 5, s.z + rnd() * 10 - 5, 9); this.zed('brute', p[0], p[1]); }); }
     this.sfx('horn', undefined, undefined, { v: 0.9 }); this.emit('oleada', this.wave, R.tot, S);
@@ -71,12 +71,12 @@ export const Rapida = {
   stepMission(dt) {
     const R = this.rap; if (!R || this.over) return; R.t += R.est === 'horda' ? dt : -dt; if ((R.f = (R.f || 0) - dt) <= 0) { R.f = 0.6; this.forma(); }
     if (R.est === 'espera') { if (R.t <= 0) this.oleada(); return; }
-    if (R.sale > 0) return; const q = this.quedan, fin = this.wave >= HORDAS; if (q <= 2 || (R.t > (fin ? 170 : 110) && q < R.tot * 0.12)) { for (const z of [...this.zeds]) if (!z.dead) this.killZed(z); this.gana(); }
+    if (R.sale > 0) return; const q = this.quedan, fin = this.wave >= HORDAS; if (q <= 2 || (R.t > R.lim[fin ? 1 : 0] && q < R.tot * 0.12)) { for (const z of [...this.zeds]) if (!z.dead) this.killZed(z); this.gana(); }
   },
   /** Se acabó la horda: dinero, tropa y muros como nuevos, y a elegir carta. */
   gana() {
     const R = this.rap, w = this.wave; if (w >= HORDAS) return this.finish(true); const p = 50 + w * 18; this.supply += p; this.repon(); this.hq.hp = Math.min(this.hq.maxHp, this.hq.hp + this.hq.maxHp * 0.12); for (const m of this.map.walls) if (m.alive && m.firm) m.hp = m.maxHp;
-    R.est = 'espera'; R.t = 15; this.elige(); this.emit('ronda', w, p, TROPA.filter((t) => t.h === w + 1)); this.after(1.3, () => { if (!this.over) this.pending = 1; });
+    R.est = 'espera'; R.t = 15; R.carta = true; this.elige(); this.emit('ronda', w, p, TROPA.filter((t) => t.h === w + 1)); this.after(1.3, () => { if (!this.over) this.pending = 1; });
   },
   /** Que venga ya la siguiente: cada segundo que se adelanta se paga. */
   adelanta() { const R = this.rap; if (R.est !== 'espera' || this.over || this.pending) return 0; const p = Math.max(0, Math.floor(R.t) * 3); this.supply += p; R.t = 0; return p; },
@@ -97,12 +97,14 @@ export const Rapida = {
   plantaT(x, z) { const s = this.squad('turret', x, z, this.rap.lados[0]?.a ?? 3.9); this.nav.rect(x, z, 2, 2, 2, false, 5000 + s.id); this.fx.dust(x, z, 8, 1.4); this.sfx('build', x, z); this.emit('placed', s); return s; },
   /** Un hueco libre para una torreta regalada, mirando hacia donde llega la horda. */
   hueco() { const L = this.rap.lados; for (let k = 0; k < 40; k++) { const s = L[k % L.length], a = s.a + (rnd() - 0.5) * 1.5, r = 21 + rnd() * 12, x = HQ.x + Math.sin(a) * r, z = HQ.z + Math.cos(a) * r; if (this.canPlace(x, z)) return { x, z }; } return null; },
-  canPlace(x, z) { return !this.nav.isBlocked(x, z) && hyp(x - HQ.x, z - HQ.z) < 52 && !this.squads.some((s) => hyp(s.x - x, s.z - z) < (s.veh ? s.d.radius + 2 : 2.4)); },
+  /** Hasta dónde se pueden plantar torretas. */
+  get alcance() { return 52; },
+  canPlace(x, z) { return !this.nav.isBlocked(x, z) && hyp(x - HQ.x, z - HQ.z) < this.alcance && !this.squads.some((s) => hyp(s.x - x, s.z - z) < (s.veh ? s.d.radius + 2 : 2.4)); },
   place(x, z) { if (this.lleno('turret')) return this.emit('deny', 'Completo'), false; const c = this.cost('turret'); if (this.supply < c) return this.emit('deny', 'Falta dinero'), false; if (!this.canPlace(x, z)) return this.emit('deny', 'Aquí no'), false; this.supply -= c; this.plantaT(x, z); return true; },
   /** Cura y completa a toda la tropa. */
   repon() { for (const s of this.squads) if (!s.veh) while (s.members.length < s.d.n) { const U = new Set(s.members.map((m) => m.i)); let i = 0; while (U.has(i)) i++; this.addMember(s, i); } this.healAll(); },
   /** Cerca de la base se curan y reponen bajas en cuanto dejan de pegarles. */
-  reinforce(s, dt) { s.safe = true; if (hyp(s.x - HQ.x, s.z - HQ.z) > 62) return; for (const m of s.members) m.hp = Math.min(m.maxHp, m.hp + 5 * dt); if (s.members.length >= s.d.n || s.hurt > 0) { s.regen = 0; return; } s.regen += dt / 3.2; if (s.regen >= 1) { s.regen = 0; const U = new Set(s.members.map((m) => m.i)); let i = 0; while (U.has(i)) i++; this.addMember(s, i); } },
+  reinforce(s, dt) { s.safe = true; if (hyp(s.x - HQ.x, s.z - HQ.z) > this.alcance + 10) return; for (const m of s.members) m.hp = Math.min(m.maxHp, m.hp + 5 * dt); if (s.members.length >= s.d.n || s.hurt > 0) { s.regen = 0; return; } s.regen += dt / 3.2; if (s.regen >= 1) { s.regen = 0; const U = new Set(s.members.map((m) => m.i)); let i = 0; while (U.has(i)) i++; this.addMember(s, i); } },
   /** Las órdenes de quien juega valen hasta que cambia el lado por el que llega la horda. */
   override(L) { for (const s of L) s.fijo = this.wave + (this.rap.est === 'espera' ? 1 : 0); },
   /** Reparte en arco, de cara a la horda, a quien no tenga órdenes: blindados delante, infantería detrás. */
@@ -119,6 +121,18 @@ export const Rapida = {
   hitWall(w, k) { if (!this.limpio) G.hitWall.call(this, w, k * 0.6); }, hurtHQ(d, at) { G.hurtHQ.call(this, d * 0.55, at); },
   hurtSquad(s, m, d, e) { if (this.limpio || s === this.rap?.tel) return; G.hurtSquad.call(this, s, m, d * 0.6, e); },
   killZed(q, s, b) { if (q.dead) return; const a = this.supply; G.killZed.call(this, q, s, b); if (q.dead) this.supply = a + (this.over ? 0 : PAGA[q.type] || 1.5); },
+  take(c) { G.take.call(this, c); this.rap.carta = false; },
+  // ---------- guardar y volver ----------
+  /** Lo que hace falta para seguir desde la calma antes de una horda. */
+  guardaRapida() {
+    const R = this.rap, r = (v) => Math.round(v * 10) / 10; return { modo: this.modo, t: r(this.t), wave: this.wave, supply: Math.floor(this.supply), hq: [Math.round(this.hq.hp), this.hq.maxHp], mod: this.mod, cards: this.cards, stats: this.stats, powers: this.powers, rotos: this.guardaDerribo(), walls: this.map.walls.map((w) => (w.alive ? Math.round(w.hp) : 0)),
+      squads: this.squads.filter((s) => s.alive && s !== R.tel && !s.d.npc && !s.d.civil).map((s) => [s.type, r(s.x), r(s.z), s.rank, s.kills, s.veh ? r(s.hp) : s.members.length]), rap: { N: R.N, k: R.k, carta: R.carta ? 1 : 0, lados: R.lados.map((s) => [r(s.x), r(s.z)]), tel: R.tel.alive ? r(R.tel.reload) : -1 }, casas: this.casas.map((c) => [c.b.id, c.n, c.est === 'caida' ? 1 : 0]), ...(this.barrio ? { bn: this.barrio.n, b: this.barrio.id || this.barrio } : {}) };
+  },
+  cargaRapida(s) {
+    const R = this.rap; Object.assign(this, { t: s.t, wave: s.wave, supply: s.supply, cards: { ...s.cards } }); Object.assign(this.mod, s.mod); Object.assign(this.stats, s.stats); Object.assign(this.powers, s.powers); [this.hq.hp, this.hq.maxHp] = s.hq; this.cargaDerribo(s.rotos); s.walls.forEach((hp, i) => { const w = this.map.walls[i]; if (!w?.alive) return; if (hp) w.hp = Math.min(w.maxHp ?? hp, hp); else this.map.breakWall(w); });
+    for (const [t, x, z, rank, kills, hp] of s.squads) { const u = this.squad(t, x, z); while (u.rank < rank) this.promote(u, true); u.kills = kills; if (u.veh) u.hp = Math.min(u.maxHp, hp); else while (u.members.length > Math.max(1, hp)) u.members.pop(); if (t === 'turret') this.nav.rect(x, z, 2, 2, 2, false, 5000 + u.id); if (u.d.air) { u.d = { ...u.d, ammo: 0 }; u.x = u.pad.x; u.z = u.pad.z; } }
+    this.nextWave = this.raidT = 1e9; R.N = s.rap.N; R.k = s.rap.k; R.t = s.wave ? 15 : R.t; if (s.rap.tel > 0) { R.tel.reload = s.rap.tel; R.tel.reloadMax = R.tel.d.reload * this.mod.reload; } R.lados = s.rap.lados.map(([x, z]) => R.sitios.reduce((a, b) => (hyp(b.x - x, b.z - z) < hyp(a.x - x, a.z - z) ? b : a))); R.ult = R.lados.map((q) => q.a); if (!R.lados.length) this.elige(); if (s.rap.carta) { R.carta = true; this.pending = 1; } this.puntos = [...(s.previos || []), ...(s.punto ? [s] : [])];
+  },
   // ---------- cartas ----------
   offer(n = 3) { const P = CARTAS.filter((c) => (this.cards[c.id] || 0) < c.max && (!c.si || c.si(this))), out = []; while (out.length < n && P.length) out.push(P.splice(rnd() * P.length | 0, 1)[0]); return out; },
   /** De una a tres estrellas según lo que quede de la base. */

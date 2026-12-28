@@ -1,6 +1,6 @@
 // El mundo: el pueblo en el centro y, alrededor, el desierto con el cuartel, los campamentos de bandidos, aldeas y carreteras.
 import { FieldPool, mesh } from '../engine/assets.js';
-import { Nav, HALF, SOUTH } from './nav.js'; import { biomeAt, CITY } from './biomes.js'; import { Asfalto, FIRME } from '../engine/asfalto.js'; import { Ciudad, EST, PARTS, AUTOPISTAS, PUEBLOS } from './ciudad.js';
+import { Nav, HALF, SOUTH } from './nav.js'; import { biomeAt, CITY } from './biomes.js'; import { Asfalto, FIRME } from '../engine/asfalto.js'; import { Ciudad, EST, PARTS, AUTOPISTAS, PUEBLOS } from './ciudad.js'; import { Barrio } from './barrio.js';
 
 export const FOOT = {
   puesto: [6.4, 5.4, 0, 1300, 0, null], taller: [12, 9.6, 0, 2600, 0, null], polvorin: [8, 7.4, 0, 2400, 0, null], cisterna: [9.4, 7.6, 0, 1500, 0, null], torre: [4, 4, 5.55, 900, 1, null], // ancho, fondo, altura de azotea, vida, plazas
@@ -63,13 +63,13 @@ export const HQ = { x: 104, z: 100 };
 
 const TAU = Math.PI * 2;
 export class GameMap {
-  constructor(stage, ground, seed = 11) {
+  constructor(stage, ground, seed = 11, barrio = null) {
     this.stage = stage; this.scene = stage.scene; this.ground = ground; this.nav = new Nav(); this.R = rng(seed); this.buildings = []; this.towers2 = []; this.walls = []; this.props = []; this.grid = new Map(); this.roads = []; this.way = []; this.wg = new Map(); this.asf = new Asfalto(stage, ground); this.view = {};
     const P = (n, max, cast) => new FieldPool(this.scene, n, max, cast);
     this.lampWalls = []; this.pool = { ramp_1: P('ramp_1', 700), ramp_2: P('ramp_2', 700), ramp_lamp: P('ramp_lamp', 400), ramp_broken: P('ramp_broken', 900), wall_1: P('wall_1', 900), wall_2: P('wall_2', 900), wall_broken: P('wall_broken', 900), trench: P('trench', 40), palm_1: P('palm_1', 220), palm_2: P('palm_2', 220), palm_3: P('palm_3', 220), bush: P('bush', 1100, false), stall_1: P('stall_1', 12), stall_2: P('stall_2', 12), stall_3: P('stall_3', 12), car_1: P('car_1', 24), car_2: P('car_2', 24), car_3: P('car_3', 24), car_wreck: P('car_wreck', 190), barrel: P('barrel', 160), crate: P('crate', 160), sandbags: P('sandbags', 130), pole: P('pole', 90), lamp: P('lamp', 30), rocks: P('rocks', 900), flag: P('flag', 20), hut: P('hut', 60), scrapwall: P('scrapwall', 140), hesco: P('hesco', 90), campfire: P('campfire', 40), mesa_1: P('mesa_1', 170), mesa_2: P('mesa_2', 170), mesa_3: P('mesa_3', 190), pine_1: P('pine_1', 420), pine_2: P('pine_2', 420), pine_3: P('pine_3', 120), snowrock: P('snowrock', 200), drift: P('drift', 260, false), giant_1: P('giant_1', 340), giant_2: P('giant_2', 420), fern: P('fern', 900, false), broad: P('broad', 520, false), oak_1: P('oak_1', 260), oak_2: P('oak_2', 110), poplar: P('poplar', 180), tuft: P('tuft', 1100, false), bale: P('bale', 90) };
     for (const k of 'nsv') for (const i of [1, 2]) this.pool[`cliff_${k}${i}`] = P(`cliff_${k}${i}`, 170); for (const k of new Set(DEPOSITS.map((d) => d.ore))) this.pool['ore_' + k] = P('ore_' + k, 8);
     for (const e in EST) for (const p of PARTS) this.pool[`${e}_${p}`] = P(`${e}_${p}`, p[0] === 'p' ? 340 : 170); for (const [k, n] of [['escombro_1', 90], ['escombro_2', 90], ['bus', 60], ['jersey', 260], ['semaforo', 90], ['basura', 160], ['gasolinera', 6], ['panel', 20], ['cuarentena', 16], ['quiosco', 20], ['fuente', 6], ['cascote_1', 420], ['cascote_2', 420], ['cascote_3', 420], ['placa', 200], ['adobe', 300], ['andamio', 90], ['acopio', 40], ['zanja_piso', 420], ['zanja_pared', 560], ['zanja_sacos', 420], ['zanja_esquina', 260], ['zanja_poste', 260], ['zanja_codo', 200], ['alambre', 150], ['alambre_roto', 90], ['sacos', 260], ['sacos_roto', 120], ['gavion', 120], ['gavion_roto', 60], ['erizo', 160], ['foso', 90], ['foso_tapa', 90], ['bengala', 90]]) this.pool[k] = P(k, n);
-    this.build(); this.aparta(); this.fijos = this.buildings.length;
+    if (barrio) { this.barrio(barrio); return; } this.build(); this.aparta(); this.fijos = this.buildings.length;
   }
   building(type, x, z, ry = 0) {
     const [w, d, h, hp, slots, ruin] = FOOT[type], t = Math.abs(Math.round(ry / (Math.PI / 2))) % 2, W = t ? d : w, D = t ? w : d, id = this.buildings.length, m = mesh(type);
@@ -243,4 +243,4 @@ export class GameMap {
   breakWall(w) { if (!w.alive) return; w.alive = false; if (w.post) w.post.alive = false; this.pool[w.k].hide(w.i); if (w.campo) { this.pool[w.k + '_roto'].add(w.x, w.z, w.ry); this.nav.clear(w.id); return; } this.pool[w.firm ? 'ramp_broken' : 'wall_broken'].add(w.x, w.z, w.ry + (Math.random() < 0.5 ? Math.PI : 0)); this.nav.clear(w.id); }
   wallById(id) { return this.walls[id - 1000]; }
 }
-Object.assign(GameMap.prototype, Ciudad);
+Object.assign(GameMap.prototype, Ciudad, Barrio);
