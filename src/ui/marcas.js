@@ -7,6 +7,7 @@ const cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sube = (a, b, v) =>
 export function apuro(g, s) {
   const d = s.d; if (d.npc || d.fixed || !s.alive) return null;
   if (!s.veh && s.members.some((m) => m.st === 'down')) return { i: 'medic', t: 'Hay heridos', c: RE, k: 'heridos' };
+  if (!s.veh && s.members.some((m) => m.fiebre)) return { i: 'medic', t: 'Mordido: necesita un médico', c: '#c8e05a', k: 'heridos' };
   if (s.cold > 0.5) return { i: 'snow', t: 'Se congelan', c: AZ, k: 'frio' };
   if (s.gas < 0.15) return { i: 'supply', t: s.sum ? 'Repostando' : 'Sin combustible', c: s.sum ? AM : RE, k: 'gas', ya: !!s.sum };
   if (!d.arty && (d.ammo ? s.ammo < d.ammo * 0.2 : s.mun < 0.2)) return { i: 'crate', t: s.sum || s.rtb ? 'Recogiendo munición' : 'Casi sin munición', c: s.sum || s.rtb ? AM : RE, k: 'balas', ya: !!(s.sum || s.rtb) };

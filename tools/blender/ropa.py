@@ -345,6 +345,12 @@ def f_zhombre2(lam):
     yield from varones(lam, VARON2, 4); per = dict(brazo=.80, pierna=.86, tronco=(.88, .82), mano=1.05); e = (1.0, 1.1, .92)
     zombi(lam, 'r0', 'Sports_Male_04', e, ('todo',), 'z_runner', 31, H2, **per); zombi(lam, 'r1', 'Sports_Male_01', e, ('todo',), 'z_runner', 37, H3, **per)
     for i, av in enumerate(('Sports_Male_04', 'Sports_Male_01')): yield lambda i=i, av=av: viste('z_runner'+('~1' if i else ''), 'z_runner', lam, av, {'body': f'r{i}'}, e, None, 'garra', lambda B, J, p: flecos(B, p, 10, ['#39424e', '#3a1a16'], .08, ('thL', 'thR', 'root')), n=1500, **per)
+def f_ztropa(lam):
+    """Los nuestros, caídos y vueltos a levantar: el mismo uniforme y el mismo chaleco, rotos y ensangrentados, sin casco ni arma."""
+    lam.piel = (.60, .57, .46); L = [('Military_Male_01', ('mano', 'cuello'), H1), ('Military_Male_03', ('brazo', 'cuello'), H3)]
+    for i, (av, z, her) in enumerate(L, 6):
+        p = zombi(lam, f't{i}', av, (), z, 'z_man', i*7+1, her, cual=(.78, .52, .38) if i == 7 else None, antes=lambda s: s.mapa(OCP)).per; e = Paño(p, 'equipment', 1024, 512).mapa(OCP); infecta(e, lam.piel, i*5, her, ropa=1.).cierra(); lam.pon(f't{i}e', e.c, None, e.n, e.g)
+    for i, (av, z, her) in enumerate(L, 6): yield lambda i=i, av=av: viste(f'z_man~{i}', 'z_man', lam, av, {'body': f't{i}', 'equipment': f't{i}e'}, (), None, 'garra', lambda B, J, p: (flecos(B, p, 14, ['#6b6448', '#4a4630', '#3a1a16'], .09, ('spine', 'root', 'faL', 'faR', 'thL', 'thR')), i == 6 and tripas(B, J, (0, frente(p, 1.0, 1.08), 1.03))), n=1700, brazo=.94, tronco=(.96, .94))
 def f_zmujer(lam):
     lam.piel = (.64, .60, .50); e = (.95, 1, .88); per = dict(brazo=.92, tronco=(.96, .94), pierna=.94); L = [('Female_Adult_01', ('mano', 'antebrazo', 'cuello'), H1), ('Female_Adult_08', ('brazo', 'cuello', 'pierna'), H2), ('Business_Female_03', ('mano', 'cuello', 'pantorrilla'), H3), ('Medical_Female_01', ('brazo', 'cuello', 'pantorrilla'), H4)]; C_ = ['#8f6a6a', '#5a5a58', '#4a3a30', '#b5b2a4']
     for i, (av, z, her) in enumerate(L): zombi(lam, f'f{i}', av, e, z, 'z_woman', i*7+3, her, **per)
@@ -393,7 +399,7 @@ def f_zbruto(lam): lam.piel = (.6, .56, .44); yield lambda: monstruo(lam, 'z_bru
 def f_reserva1(lam): lam.piel = (.6, .56, .44); yield lambda: monstruo(lam, 'z_brute~1', 'mole', 2.95, ('gigante', 2.95), n=2400, voxel=.030); yield lambda: monstruo(lam, 'z_bloat', 'insecto', 1.9, n=2600)
 def f_reserva2(lam):
     lam.piel = (.6, .56, .44); yield lambda: monstruo(lam, 'z_runner', 'pinchos', 1.92, n=2100); yield lambda: monstruo(lam, 'z_runner~1', 'manos', 1.98, ('pinchos', 1.92), n=2200, voxel=.016); yield lambda: monstruo(lam, 'z_scream', 'furia', 2.35, n=2500); yield lambda: monstruo(lam, 'z_scream~1', 'clavos', 2.3, ('furia', 2.35), n=2500)
-FAMILIAS = dict(tropa=f_tropa, refugio=f_refugio, vivos=f_vivos, bandidos=f_bandidos, zhombre=f_zhombre, zhombre2=f_zhombre2, zmujer=f_zmujer, zraros=f_zraros, zbruto=f_zbruto, reserva1=f_reserva1, reserva2=f_reserva2)
+FAMILIAS = dict(tropa=f_tropa, refugio=f_refugio, vivos=f_vivos, bandidos=f_bandidos, zhombre=f_zhombre, zhombre2=f_zhombre2, ztropa=f_ztropa, zmujer=f_zmujer, zraros=f_zraros, zbruto=f_zbruto, reserva1=f_reserva1, reserva2=f_reserva2)
 if __name__ == '__main__':
     fam = sys.argv[1]; SALE = os.path.join(caras.RAIZ, 'reserva', 'monstruos', 'assets') if fam.startswith('reserva') else SALE; ROPA = os.path.join(SALE, 'ropa'); os.makedirs(ROPA, exist_ok=True); solo_ = sys.argv[2].split(',') if len(sys.argv) > 2 else None; reset(); lam = Lamina(1536 if fam == 'zbruto' else 2048); lam.nombre = fam; R = []
     for t in FAMILIAS[fam](lam):

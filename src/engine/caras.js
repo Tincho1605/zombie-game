@@ -11,7 +11,7 @@ export function leeCaras(buf) {
   Object.assign(CARAS, { h, uv, idx, igual, jaw, pecho, zona, formas, gestos, pelo, gente: h.gente, tipos: h.tipos, sinpelo: new Set(h.sinpelo) });
 }
 /** Persona que le toca a un individuo según su semilla: siempre la misma, de lejos y de cerca. */
-export const persona = (tipo, sem) => { const L = CARAS.tipos[tipo]; return L ? L[Math.min(L.length - 1, sem * L.length | 0)] : -1; };
+export const persona = (tipo, sem) => { const L = CARAS.tipos[tipo]; return L ? L[Math.min(L.length - 1, (sem % 1) * L.length | 0)] : -1; };
 /** Matiz de su piel respecto al que trae pintada la malla del cuerpo. */
 export function matices(tipo) { const L = CARAS.tipos[tipo]; if (!L) return null; const b = CARAS.gente[L[0]].tono.map((x) => x ** 2.2), o = {}; for (const k of L) o[k] = CARAS.gente[k].tono.map((x, i) => x ** 2.2 / b[i]); return o; }
 
