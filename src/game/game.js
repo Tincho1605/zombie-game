@@ -3,7 +3,7 @@ import { rnd } from './azar.js'; import * as THREE from 'three'; import { Erosio
 import { mesh, Pool, A } from '../engine/assets.js'; import { quema } from '../engine/relief.js';
 import { CrowdType, Anim, VISTA } from '../engine/crowd.js'; import { cuadro } from '../engine/mueve.js';
 import { HALF, CELL, N } from './nav.js';
-import { SECTORS, NESTS, HQ } from './map.js'; import { Contagio } from './contagio.js'; import { Memoria } from './memoria.js';
+import { SECTORS, NESTS, HQ } from './map.js'; import { Contagio } from './contagio.js'; import { Memoria } from './memoria.js'; import { Persona } from './persona.js';
 import { UNITS as OWN, ALLIES, BANDITS, ZOMBIES, POWERS, CARDS, DIFF, HQ_LEVELS } from './data.js'; import { Frontier } from './frontier.js'; import { Guerrilla } from './guerrilla.js'; import { Mando } from './mando.js'; import { CASCO, Cuerpos } from './cuerpos.js'; import { FIS, Fisica } from '../engine/fisica.js'; import { Conduce } from './conduce.js'; import { Derribo } from './derribo.js'; import { Rastro } from './rastro.js'; import { Obras, OBRAS } from './obras.js'; import { Desembarco } from './desembarco.js'; import { Campo } from './campo.js'; import { Logistica } from './logistica.js'; import { Plaga } from './plaga.js'; import { Historia } from './historia.js'; import { Gentio } from './gentio.js'; import { Night } from './night.js'; import { Industry, LAUNCH } from './industry.js'; import { biomeAt, BIOMES } from './biomes.js'; import { Gore } from './gore.js'; import { Arsenal } from './arsenal.js'; import { Poblar } from './poblar.js'; import { Tactics } from './tactics.js';
 const UNITS = { ...OWN, ...ALLIES };
 
@@ -393,4 +393,4 @@ export class Game {
     for (const k in C) C[k].end();
   }
 }
-for (const M of [Frontier, Industry, Night, Gore, Arsenal, Misil, Poblar, Tactics, Guerrilla, Mando, Historia, Derribo, Rastro, Obras, Desembarco, Campo, Logistica, Plaga, Erosion, Gentio, Cuerpos, Conduce, Equipo, Contagio, Memoria]) Object.defineProperties(Game.prototype, Object.getOwnPropertyDescriptors(M));
+for (const M of [Frontier, Industry, Night, Gore, Arsenal, Misil, Poblar, Tactics, Guerrilla, Mando, Historia, Derribo, Rastro, Obras, Desembarco, Campo, Logistica, Plaga, Erosion, Gentio, Cuerpos, Conduce, Equipo, Contagio, Memoria, Persona]) Object.defineProperties(Game.prototype, Object.getOwnPropertyDescriptors(M));
