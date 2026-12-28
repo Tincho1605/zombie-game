@@ -7,9 +7,9 @@ export const AGUANTE = 15, GUARDIA = 24;
 export const Contagio = {
   initContagio() { this.casas = []; this.caT = 0; this.vecinos = { total: 0, perdidos: 0 }; },
   /** Apunta una casa con gente. b: edificio, o un punto con w y d para los que se esconden sin techo. */
-  habita(b, n, o = {}) { const p = this.puerta(b), c = { b, n, n0: n, x: b.x, z: b.z, px: p[0], pz: p[1], est: 'bien', t: AGUANTE, max: AGUANTE, dentro: 0, cd: 0, ...o }; this.casas.push(c); this.vecinos.total += n; return c; },
+  habita(b, n, o = {}) { const p = this.portal(b), c = { b, n, n0: n, x: b.x, z: b.z, px: p[0], pz: p[1], est: 'bien', t: AGUANTE, max: AGUANTE, dentro: 0, cd: 0, ...o }; this.casas.push(c); this.vecinos.total += n; return c; },
   /** El sitio despejado junto a la fachada, donde está la puerta. */
-  puerta(b) { let B = null; const w = (b.lw || b.w || 4) / 2 + 1.6, d = (b.ld || b.d || 4) / 2 + 1.6; for (const [u, v] of [[0, d], [w, 0], [0, -d], [-w, 0], [w * 0.5, d], [-w * 0.5, d], [w * 0.5, -d], [-w * 0.5, -d]]) { const p = this.deEd(b, u, v); if (this.nav.isBlocked(...p)) continue; const k = (this.nav.onRoad(...p) ? 0 : 3) + hyp(p[0] - HQ.x, p[1] - HQ.z) * 0.01; if (!B || k < B[0]) B = [k, p]; } return B ? B[1] : this.nav.free(b.x, b.z, 16); },
+  portal(b) { let B = null; const w = (b.lw || b.w || 4) / 2 + 1.6, d = (b.ld || b.d || 4) / 2 + 1.6; for (const [u, v] of [[0, d], [w, 0], [0, -d], [-w, 0], [w * 0.5, d], [-w * 0.5, d], [w * 0.5, -d], [-w * 0.5, -d]]) { const p = this.deEd(b, u, v); if (this.nav.isBlocked(...p)) continue; const k = (this.nav.onRoad(...p) ? 0 : 3) + hyp(p[0] - HQ.x, p[1] - HQ.z) * 0.01; if (!B || k < B[0]) B = [k, p]; } return B ? B[1] : this.nav.free(b.x, b.z, 16); },
   /** Tropa que cubre la puerta: dentro del edificio, o cerca y sin paredes en medio. */
   guardada(c) { if (c.b.squads?.length) return true; for (const s of this.squads) { if (!s.alive || s.d.arty || s.d.civil || s.d.npc || s.d.air || s.type === 'miner') continue; const D = hyp(s.x - c.px, s.z - c.pz); if (D < GUARDIA && (D < 9 || this.nav.los(s.x, s.z, c.px, c.pz, c.b.id ?? -1))) return true; } return false; },
   stepContagio(dt) {
@@ -40,5 +40,5 @@ export const Contagio = {
     for (const h of this.hide) this.habita({ x: h.x, z: h.z, w: 3, d: 3 }, h.n, { h, max: 26, t: 26, vale: () => !h.found && this.explored(h.x, h.z), cae: () => { h.found = true; h.caido = true; } });
   },
   /** Cuando los infectados rompen el refugio, parte de la gente que había dentro sale convertida. */
-  caeRefugio(b) { const n = Math.min(14, Math.floor(this.people * 0.4)); if (n < 1) return; this.people -= n; const p = this.puerta(b); this.emit('contagio', { b, n, px: p[0], pz: p[1], x: b.x, z: b.z, refugio: true }, n, null); this.sfx('scream', p[0], p[1], { v: 0.8 }); for (let i = 0; i < n; i++) this.after(0.2 + i * 0.25, () => { if (this.over) return; const e = this.nav.free(p[0] + rnd() * 3 - 1.5, p[1] + rnd() * 3 - 1.5, 6); const q = this.zed(i % 2 ? 'woman' : 'man', e[0], e[1]); if (q) q.vecino = 1; }); },
+  caeRefugio(b) { const n = Math.min(14, Math.floor(this.people * 0.4)); if (n < 1) return; this.people -= n; const p = this.portal(b); this.emit('contagio', { b, n, px: p[0], pz: p[1], x: b.x, z: b.z, refugio: true }, n, null); this.sfx('scream', p[0], p[1], { v: 0.8 }); for (let i = 0; i < n; i++) this.after(0.2 + i * 0.25, () => { if (this.over) return; const e = this.nav.free(p[0] + rnd() * 3 - 1.5, p[1] + rnd() * 3 - 1.5, 6); const q = this.zed(i % 2 ? 'woman' : 'man', e[0], e[1]); if (q) q.vecino = 1; }); },
 };
