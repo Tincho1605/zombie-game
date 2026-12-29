@@ -66,7 +66,7 @@ class N:
         return self.n('ShaderNodeAmbientOcclusion', {'Distance': dist}, samples=samples).outputs['AO']
     def finish(self, color, ao=1.6, ao_col=(.30, .22, .17), ao_pow=1.1, dust=.35, dust_col='#c9a36c', ao2=.35):
         """Oclusión amplia + de contacto, polvo en caras superiores y bordes claros por desgaste."""
-        c = color
+        c = color; COLOR[self.m.name] = color
         if dust:
             up = self.sep(self.geo.outputs['Normal'])[2]
             k = self.math('MULTIPLY', self.math('SMOOTH_MIN' if False else 'MAXIMUM', up, 0.0), self.noise(1.3, 5, .7))
@@ -88,6 +88,8 @@ def rgba(c):
     return tuple(c) + (1,) if len(c) == 3 else tuple(c)
 
 _cache = {}
+COLOR = {}   # color de cada material antes del polvo y las sombras: pbr.py saca de ahí el relieve
+PBR = None   # lo pone pbr.py: en vez del color hornea los mapas físicos
 def mat(key, fn):
     if key not in _cache or _cache[key].name not in bpy.data.materials: _cache[key] = fn(N(key))
     return _cache[key]
@@ -222,6 +224,7 @@ def bake(obs, name, size=1024, samples=6, ground=True, margin=6, spread=None):
     bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.average_islands_scale()
     bpy.ops.uv.pack_islands(margin=2.0 / size, rotate=True, shape_method='AABB')
     bpy.ops.object.mode_set(mode='OBJECT')
+    if PBR: return PBR(obs, name, size, spread)
     g = None
     # los objetos se separan para que no se oscurezcan entre sí
     keep = [o.location.copy() for o in obs]

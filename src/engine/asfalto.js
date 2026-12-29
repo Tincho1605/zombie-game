@@ -22,7 +22,7 @@ export class Asfalto {
   }
   dispose() { for (const o of this.mesh) o.geometry.dispose(); }
   material() { // el firme lleva grano de asfalto donde se ve el betún, y de tierra o nieve donde lo tapan
-    const m = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -0.5, polygonOffsetUnits: -0.5 });
+    const m = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, depthWrite: false, side: THREE.DoubleSide, /* el alfa que deja en la imagen (casi cero) le dice al pase de reflejos «esto es calle»: el charco lo calcula él */ blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor, polygonOffset: true, polygonOffsetFactor: -0.5, polygonOffsetUnits: -0.5 });
     m.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, { tS: { value: A.tex.g_sand }, tM: { value: A.tex.g_macro }, tB: { value: this.ground.bio }, tSn: { value: A.tex.g_snow } }, this.ground.huellas.u, VE);
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aQ; attribute float aK; varying vec4 q; varying float kd; varying vec2 wp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nq = aQ; kd = aK; wp = (modelMatrix*vec4(position,1.)).xz;');
@@ -50,7 +50,8 @@ export class Asfalto {
           if (kd < 2.5 || (kd > 3.5 && kd < 4.5)) { float bo = smoothstep(.02,.5,vHo)*smoothstep(1.,.5,vHo); c = mix(c, vec3(.20,.155,.105)*(.45+d*1.1), vHo*.86); c *= 1.-bo*.45; c = mix(c, vec3(.035,.045,.05), smoothstep(.9,1.,vHo)*smoothstep(.5,.7,A2.b)*(1.-W.r)*.8); }
           float ju = kd > 2.5 && kd < 3.5 ? smoothstep(.40,.5,max(abs(fract(wp.x/1.6)-.5),abs(fract(wp.y/1.6)-.5))) : 0., ce = kd < 3. ? exp(-max(0.,q.z-abs(q.x))*1.1) : 0., ver = smoothstep(.62,.84, vn3(vec3(wp*2.1,6.))*.34+A2.g*.34+min(.36,ve*.27)+max(gri,ju*.8)*.26+ce*.22)*smoothstep(.18,.55,ve); vec3 hj = mix(vec3(.075,.10,.035), vec3(.23,.21,.085), vn3(vec3(wp*3.7,1.))); c = mix(c, hj*(.6+d*1.1), ver*(1.-W.r*.8)*.93); mk *= 1.-ver; }
         c = mix(c, vec3(.17,.135,.095)*(.5+d), min(.62,hC.b*.75)); c = mix(c, vec3(.17,.010,.008), min(1.,hC.a)*.7); diffuseColor = vec4(c*1.25, al);`);
-      relief(s, { bump: 0.05, spec: 0.05, gloss: 16, rim: 0.04, mat: 'gS += mk*.05+smoothstep(.9,1.,vHo)*.5; gB += min(.05,uVe*.05);' }); granoSuelo(s, 'wp', 'vec4(smoothstep(.015,.07,diffuseColor.r-diffuseColor.b), 0., 0., 1.-smoothstep(.015,.07,diffuseColor.r-diffuseColor.b))', '.8');
+      relief(s, { bump: 0.05, spec: 0.05, gloss: 16, rim: 0.04, mat: 'gS += mk*.05+smoothstep(.9,1.,vHo)*.5; gB += min(.05,uVe*.05);', tras: true,
+        fin: 'if (eMoj > .03 && kd < 5.9) { float ch = charco(wp); diffuseColor.rgb *= 1.-ch*.55; gR = mix(gR, .04, ch); gF = mix(max(gF, vec3(.05*eMoj)), vec3(.34), ch); if (ch > 0.) { vec2 g = gotas(wp); normal = normalize(mix(normal, (viewMatrix*vec4(g.x*.5,1.,g.y*.5,0.)).xyz, ch)); } }' }); granoSuelo(s, 'wp', 'vec4(smoothstep(.015,.07,diffuseColor.r-diffuseColor.b), 0., 0., 1.-smoothstep(.015,.07,diffuseColor.r-diffuseColor.b))', '.8');
     }; m.customProgramCacheKey = () => 'asfalto'; return m;
   }
 }

@@ -29,10 +29,10 @@ CH.fog_fragment = `#ifdef USE_FOG
     gl_FragColor.rgb = mix(gl_FragColor.rgb, fc, 1.-exp(-fk*fk)); }
 #endif`;
 
-/** Color del horizonte y de lo alto del cielo en cada bioma, a pleno día. nub: cuánto cielo tapan las nubes. */
+/** Color del horizonte y de lo alto del cielo en cada bioma, a pleno día. nub: cuánto cielo tapan las nubes; moj: humedad de siempre; aire: cuánta luz se ve en el aire. */
 export const CIELO = {
-  desierto: { hz: [0.98, 0.78, 0.54], ze: [0.20, 0.36, 0.66], nub: 0.30 }, nieve: { hz: [0.80, 0.88, 0.97], ze: [0.36, 0.50, 0.70], nub: 0.72 }, selva: { hz: [0.62, 0.72, 0.68], ze: [0.30, 0.44, 0.52], nub: 0.80 },
-  valle: { hz: [0.82, 0.88, 0.90], ze: [0.15, 0.36, 0.72], nub: 0.42 }, ciudad: { hz: [0.82, 0.77, 0.70], ze: [0.24, 0.38, 0.58], nub: 0.55 }, bajo: { hz: [0.03, 0.025, 0.02], ze: [0.02, 0.018, 0.015], nub: 0 },
+  desierto: { hz: [0.98, 0.78, 0.54], ze: [0.20, 0.36, 0.66], nub: 0.30, moj: 0, aire: 0.002 }, nieve: { hz: [0.80, 0.88, 0.97], ze: [0.36, 0.50, 0.70], nub: 0.72, moj: 0, aire: 0.0009 }, selva: { hz: [0.62, 0.72, 0.68], ze: [0.30, 0.44, 0.52], nub: 0.80, moj: 0.55, aire: 0.0014 },
+  valle: { hz: [0.82, 0.88, 0.90], ze: [0.15, 0.36, 0.72], nub: 0.42, moj: 0.06, aire: 0.0009 }, ciudad: { hz: [0.82, 0.77, 0.70], ze: [0.24, 0.38, 0.58], nub: 0.55, moj: 0.42, aire: 0.0012 }, bajo: { hz: [0.03, 0.025, 0.02], ze: [0.02, 0.018, 0.015], nub: 0, moj: 0, aire: 0.003 },
 };
 /** Bóveda del cielo: degradado, disco del sol o de la luna, nubes que corren y estrellas. Solo existe con la cámara en perspectiva. */
 export class Boveda {

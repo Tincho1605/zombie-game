@@ -35,7 +35,7 @@ const MAT = {
   desierto: { c: [0.86, 0.67, 0.45], p: 1, m: 5, reb: 0.22 }, nieve: { c: [0.95, 0.96, 0.98], p: 1.1, m: 6, reb: 0.08 }, selva: { c: [0.36, 0.28, 0.19], p: 0.8, m: 6, reb: 0.1 }, valle: { c: [0.55, 0.45, 0.31], p: 0.9, m: 6, reb: 0.14 }, bajo: { c: [0.48, 0.39, 0.29], p: 0.8, m: 5, reb: 0.2 },
   ciudad: { c: [0.70, 0.68, 0.65], p: 0.7, m: 4, ch: 3, reb: 0.4 }, muro: { c: [0.78, 0.74, 0.68], p: 1, m: 7, ch: 1, reb: 0.2 }, metal: { c: [0.5, 0.5, 0.5], p: 0.25, m: 0, ch: 9, reb: 0.55 },
 };
-const PRE = { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor, transparent: true, depthWrite: false, side: THREE.DoubleSide };
+const PRE = { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor, transparent: true, depthWrite: false, side: THREE.DoubleSide };
 /** Tiras y láminas que se orientan con una dirección del mundo: una sola llamada de dibujo por capa. */
 export function capa(scene, max, attrs, vs, fs, uniforms, order) {
   const g = new THREE.InstancedBufferGeometry(), q = new THREE.PlaneGeometry(1, 1); g.index = q.index; g.attributes.position = q.attributes.position; g.instanceCount = 0;
