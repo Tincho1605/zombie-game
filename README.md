@@ -1,6 +1,6 @@
 # Horda Cero
 
-Juego de zombis para ordenador con cámara isométrica: una partida rápida de diez minutos, tu propia ciudad con sus calles reales, una historia de doce misiones, un viaje en tren blindado por catorce estaciones, batallas a tu medida y una guerra contra hordas que aprenden de ti. Esta última se juega también en cooperativo, de 2 a 8 jugadores que comparten tropas. La supervivencia llegará más adelante. Un mundo abierto de 3 × 2,9 km con cinco biomas (nieve, selva, desierto, valle y ciudad) que envejece y se derrumba con el tiempo. Todos los modelos, animaciones y explosiones están hechos con Blender.
+Juego de zombis para ordenador con cámara isométrica: una partida rápida de diez minutos, tu propia ciudad con sus calles reales, una historia de doce misiones, un viaje en tren blindado por catorce estaciones, batallas a tu medida y una guerra contra hordas que aprenden de ti. Esta última se juega también en cooperativo, de 2 a 8 jugadores que comparten tropas. Un mundo abierto de 3 × 2,9 km con cinco biomas (nieve, selva, desierto, valle y ciudad) que envejece y se derrumba con el tiempo. Todos los modelos, animaciones y explosiones están hechos con Blender.
 
 ## Descargar
 
@@ -26,7 +26,6 @@ npm start
 - **Historia**: un prólogo narrado cuenta cómo empezó la plaga y cinco campañas llevan de la caída de la ciudad al lanzamiento del Aurora: *Zona Cero*, *Ciudad muerta*, *Bajo tierra*, *Hielo negro* y *Aurora*. Cada misión da hasta tres estrellas (objetivos, bajas y tiempo) y medallas para las mejoras permanentes. En solitario.
 - **Modo tren**: un tren blindado recorre catorce estaciones por los cinco biomas. Se pelea en marcha y en cada parada, se resuelven averías a bordo y fuera, y con la chatarra ganada el tren crece hasta 22 vagones. En solitario. Más abajo, en [Modo tren](#modo-tren).
 - **Batalla libre**: eliges soldados, ametralladoras, tanques o helicópteros contra infectados, corredores, brutos o bandidos, el sitio y la hora, y miras quién gana. Trae seis retos preparados.
-- **Supervivencia**: próximamente.
 - **Horda**: todo un ejército, tu base y el proyecto Aurora. En solitario o en cooperativo.
 
 En cualquiera de ellos, **F2** abre el modo película, que también está en el menú.

@@ -1,0 +1,7 @@
+// Biblioteca de Steam de mentira para las pruebas: apunta en process.env.HORDA_STEAM_DIARIO todo lo que el juego le pide.
+const fs = require('node:fs'), di = (...a) => { const f = process.env.HORDA_STEAM_DIARIO; if (f) fs.appendFileSync(f, a.join(' ') + '\n'); }, si = new Set(); let oye = null, n = 100n; const salas = new Map([[109775241000000001n, { sala: 'ABCDE' }]]);
+const sala = (id) => ({ id, getData: (k) => salas.get(id)?.[k] ?? null, setData: (k, v) => { (salas.get(id) || salas.set(id, {}).get(id))[k] = v; di('dato', k, v); return true; }, leave: () => di('deja', id), openInviteDialog: () => di('invita', id) });
+module.exports = {
+  SteamCallback: { GameLobbyJoinRequested: 8 }, restartAppIfNecessary: () => false, electronEnableSteamOverlay: () => di('capa'), avisa: (id) => oye?.({ lobby_steam_id: id, friend_steam_id: 1n }),
+  init: (id) => { di('inicia', id); return { localplayer: { getName: () => 'Prueba <b>', setRichPresence: (k, v) => di('presencia', k, v) }, apps: { currentGameLanguage: () => process.env.HORDA_STEAM_IDIOMA || 'spanish' }, utils: { isSteamRunningOnSteamDeck: () => false }, achievement: { isActivated: (x) => si.has(x), activate: (x) => { si.add(x); di('logro', x); return true; } }, matchmaking: { createLobby: async () => { salas.set(++n, {}); return sala(n); }, joinLobby: async (x) => { if (!salas.has(x)) throw new Error('no existe'); return sala(x); } }, callback: { register: (k, f) => { oye = f; } }, overlay: { activateToStore: (x) => di('tienda', x) } }; },
+};

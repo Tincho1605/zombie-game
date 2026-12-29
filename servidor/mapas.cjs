@@ -1,0 +1,29 @@
+// Los mapas de «Tu ciudad», pasados por nuestro servidor: así todos los jugadores juntos respetan los límites de OpenStreetMap, lo ya pedido no se vuelve a pedir
+// y se puede cambiar de proveedor sin sacar una versión nueva del juego (variables MAPAS_BUSCA, MAPAS_ZONA y MAPAS_AGENTE del alojamiento).
+// GET /mapas/busca?q=texto&l=es  ·  GET /mapas/zona?lat=…&lon=…   No se apunta quién pide ni qué.
+const { gzip } = require('node:zlib'), { promisify } = require('node:util'), zip = promisify(gzip);
+const lista = (t, d) => (t ? t.split(',').map((x) => x.trim()).filter(Boolean) : d), ESPERA = 1100, REAL = 264 / 1.25 + 52; // el mismo lado que en el juego
+/** La misma pregunta que hace el juego (src/game/osm.js); aquí solo entran dos números, nunca una consulta de fuera. */
+function consulta(lat, lon, lado = REAL) { const a = lado / 110574, o = lado / (111320 * Math.cos(lat * Math.PI / 180)), B = [lat - a, lon - o, lat + a, lon + o].map((v) => v.toFixed(5)).join(','); return `[out:json][timeout:30];(way["building"](${B});relation["building"]["type"="multipolygon"](${B}););out geom;(way["highway"](${B});way["leisure"~"^(park|garden|pitch|playground)$"](${B});way["landuse"~"^(grass|forest|cemetery)$"](${B});way["natural"~"^(water|coastline|wood)$"](${B});relation["natural"="water"](${B});way["waterway"~"^(river|canal|riverbank)$"](${B}););out geom(${B});`; }
+/** Memoria con tope de peso: se va lo que hace más que nadie pide. */
+class Memoria { constructor(tope) { this.m = new Map(); this.tope = tope; this.n = 0; } de(k) { const v = this.m.get(k); if (!v) return null; this.m.delete(k); if (v.t < Date.now()) { this.n -= v.b.length; return null; } this.m.set(k, v); return v.b; } pon(k, b, vida) { const v = this.m.get(k); if (v) { this.m.delete(k); this.n -= v.b.length; } this.m.set(k, { b, t: Date.now() + vida }); this.n += b.length; for (const [q, w] of this.m) { if (this.n <= this.tope) break; this.m.delete(q); this.n -= w.b.length; } } }
+module.exports = function mapas(o = process.env) {
+  const BUSCA = o.MAPAS_BUSCA || 'https://nominatim.openstreetmap.org/search', ZONA = lista(o.MAPAS_ZONA, ['https://overpass.private.coffee/api/interpreter', 'https://overpass-api.de/api/interpreter']), AGENTE = o.MAPAS_AGENTE || 'HordaCero-mapas/1', M = new Memoria(+o.MAPAS_MEMORIA || 60e6), pido = new Map(), cuota = new Map(), reloj = setInterval(() => cuota.clear(), 60000); reloj.unref?.();
+  let turno = Promise.resolve(), cola = 0, enZona = 0; const ms = +o.MAPAS_ESPERA || ESPERA;
+  /** Las búsquedas salen de una en una, con más de un segundo entre ellas, sumando a todos los jugadores. */
+  const enFila = (f) => { if (cola > 20) return Promise.reject(new Error('lleno')); cola++; const r = turno.then(f); turno = r.catch(() => {}).then(() => new Promise((ok) => setTimeout(ok, ms))); return r.finally(() => { cola--; }); };
+  const trae = async (u, op = {}, t = 40000) => { const r = await fetch(u, { ...op, headers: { 'User-Agent': AGENTE, ...op.headers }, signal: AbortSignal.timeout(t) }); if (!r.ok) throw new Error('http ' + r.status); const x = await r.text(); if (x.length > 25e6) throw new Error('grande'); return x; };
+  const unaVez = (k, f) => { if (!pido.has(k)) pido.set(k, f().finally(() => pido.delete(k))); return pido.get(k); };
+  const busca = (q, l) => unaVez('b' + l + q, async () => { const u = new URL(BUSCA); for (const [k, v] of Object.entries({ format: 'jsonv2', addressdetails: 1, limit: 6, 'accept-language': l, q })) u.searchParams.set(k, v); const L = JSON.parse(await enFila(() => trae(u, {}, 15000))); if (!Array.isArray(L)) throw new Error('forma'); const b = await zip(JSON.stringify(L.map((p) => ({ name: p.name, display_name: p.display_name, lat: p.lat, lon: p.lon, address: p.address })))); M.pon('b' + l + q, b, 30 * 864e5); return b; });
+  const zona = (lat, lon) => { const k = `z${lat.toFixed(4)},${lon.toFixed(4)}`; return unaVez(k, async () => { if (enZona >= 6) throw new Error('lleno'); enZona++; try { let mal; for (const u of ZONA) try { const t = await trae(u, { method: 'POST', body: new URLSearchParams({ data: consulta(lat, lon) }) }), j = JSON.parse(t); if (!Array.isArray(j.elements) || /error|timed out/i.test(j.remark || '')) throw new Error('forma'); const b = await zip(t); M.pon(k, b, 30 * 864e5); return b; } catch (e) { mal = e; } throw mal; } finally { enZona--; } }); };
+  const f = async (q, r) => {
+    const da = (c, b) => { r.writeHead(c, { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store', ...(typeof b === 'string' ? {} : { 'Content-Encoding': 'gzip' }) }); r.end(b); }, no = (c, e) => da(c, JSON.stringify({ error: e })); if (q.method !== 'GET') return no(405, 'metodo');
+    const u = new URL(q.url, 'http://x'), ip = String(q.headers['x-forwarded-for'] || q.socket.remoteAddress).split(',')[0].trim(), n = (cuota.get(ip) || 0) + 1; cuota.set(ip, n); if (n > 30) return no(429, 'espera');
+    try {
+      if (u.pathname === '/mapas/busca') { const t = String(u.searchParams.get('q') || '').normalize('NFC').replace(/\s+/g, ' ').trim().toLowerCase().slice(0, 120), l = u.searchParams.get('l') === 'en' ? 'en' : 'es'; if (t.length < 2) return no(400, 'datos'); return da(200, M.de('b' + l + t) || await busca(t, l)); }
+      if (u.pathname === '/mapas/zona') { const a = Number(u.searchParams.get('lat') ?? NaN), b = Number(u.searchParams.get('lon') ?? NaN); if (!u.searchParams.get('lat') || !u.searchParams.get('lon') || !(Math.abs(a) <= 85) || !(Math.abs(b) <= 180)) return no(400, 'datos'); return da(200, M.de(`z${a.toFixed(4)},${b.toFixed(4)}`) || await zona(a, b)); } no(404, 'nada');
+    } catch (e) { no(e.message === 'lleno' ? 503 : 502, 'fuera'); }
+  };
+  f.cierra = () => clearInterval(reloj); return f;
+};
+module.exports.consulta = consulta;

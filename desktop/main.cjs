@@ -1,11 +1,11 @@
 // Aplicación de escritorio: una ventana con el juego, las partidas guardadas en disco y, si haces de anfitrión en red local, la sala de encuentro.
 const { app, BrowserWindow, protocol, net, ipcMain, shell, session } = require('electron'), path = require('node:path'), fs = require('node:fs'), os = require('node:os'), { pathToFileURL } = require('node:url');
 const RAIZ = path.join(__dirname, '..', 'dist'), PUERTO = 27315, CASA = 'horda://juego', PRUEBA = process.env.HORDA_PRUEBA;
-if (PRUEBA) app.setPath('userData', PRUEBA);
+const steam = require('./steam.cjs'); if (PRUEBA) app.setPath('userData', PRUEBA);
 // la tarjeta gráfica buena en los portátiles con dos, y sin frenos cuando la ventana queda detrás (el anfitrión no puede pararse)
 for (const s of ['force_high_performance_gpu', 'ignore-gpu-blocklist', 'disable-renderer-backgrounding', 'disable-background-timer-throttling']) app.commandLine.appendSwitch(s); app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 protocol.registerSchemesAsPrivileged([{ scheme: 'horda', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }]);
-if (!PRUEBA && !app.requestSingleInstanceLock()) app.quit();
+if (!steam.arranca(app, PRUEBA && process.env.HORDA_STEAM_LIB ? require(process.env.HORDA_STEAM_LIB) : null) || (!PRUEBA && !app.requestSingleInstanceLock())) app.quit();
 
 let win, sala = null, fuera = false;
 const carpeta = () => { const d = path.join(app.getPath('userData'), 'partidas'); fs.mkdirSync(d, { recursive: true }); return d; }, ficha = (k) => { if (!/^[a-z0-9-]{1,60}$/.test(k)) throw new Error('nombre no válido'); return path.join(carpeta(), k + '.json'); };
@@ -48,7 +48,8 @@ app.whenReady().then(() => {
   session.defaultSession.on('will-download', (_, it, wc) => { const n = path.basename(it.getFilename()).replace(/[^\p{L}\p{N} ._-]/gu, '_').slice(-120); if (!wc?.getURL().startsWith(CASA) || !/\.(webm|mp4)$/i.test(n)) return it.cancel(); let d = PRUEBA; try { d ||= app.getPath('videos'); } catch { d = app.getPath('userData'); } d = path.join(d, 'Horda Cero'); fs.mkdirSync(d, { recursive: true }); it.setSavePath(path.join(d, n)); });
   session.defaultSession.setPermissionRequestHandler((_, p, ok) => ok(p === 'fullscreen' || p === 'pointerLock'));
   ventana(); app.on('activate', () => { if (!BrowserWindow.getAllWindows().length) { fuera = false; ventana(); } });
-  require('./actualiza.cjs')({ avisa: (E) => { if (win && !win.isDestroyed()) win.webContents.send('version', E); }, mio, cierra: () => { fuera = true; } });
+  steam.conecta({ pide, manda: (k, v) => { if (win && !win.isDestroyed()) win.webContents.send(k, v); }, trae: () => { if (win && !win.isDestroyed()) { if (win.isMinimized()) win.restore(); win.focus(); } } });
+  require('./actualiza.cjs')({ steam: !!steam.numero(), avisa: (E) => { if (win && !win.isDestroyed()) win.webContents.send('version', E); }, mio, cierra: () => { fuera = true; } });
 });
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
 app.on('window-all-closed', () => app.quit());

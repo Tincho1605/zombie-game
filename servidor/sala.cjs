@@ -24,7 +24,8 @@ function marcador(q, r, marcas, envios) {
 function abre(port = 0, host, local = false) {
   const salas = new Map(), intentos = new Map();
   const marcas = new Map(), envios = new Map();
-  const web = http.createServer((q, r) => { if (/^\/marcas\b/.test(q.url)) return marcador(q, r, marcas, envios); r.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Access-Control-Allow-Origin': '*' }); r.end(`Horda Cero: sala de encuentro. Partidas abiertas: ${salas.size}`); });
+  const mapas = local ? null : require('./mapas.cjs')();
+  const web = http.createServer((q, r) => { if (mapas && /^\/mapas\//.test(q.url)) return mapas(q, r); if (/^\/marcas\b/.test(q.url)) return marcador(q, r, marcas, envios); r.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Access-Control-Allow-Origin': '*' }); r.end(`Horda Cero: sala de encuentro. Partidas abiertas: ${salas.size}`); });
   const wss = new WebSocketServer({ server: web, maxPayload: PESO, perMessageDeflate: false }), di = (w, o) => { if (w && w.readyState === 1) w.send(JSON.stringify(o)); };
   const echa = (w, por) => { di(w, { t: 'no', por }); w.close(); };
   // freno a quien prueba códigos al azar: 30 intentos fallidos por minuto y dirección
@@ -51,7 +52,7 @@ function abre(port = 0, host, local = false) {
     });
     w.on('close', () => { clearTimeout(plazo); const S = w.sala; if (!S) return; if (!w.n) { salas.delete(S.cod); S.p.forEach((v, i) => { if (i && v) echa(v, 'fin'); }); } else if (S.p[w.n] === w) { S.p[w.n] = null; di(S.p[0], { t: 'sale', n: w.n }); } });
   });
-  return new Promise((ok, mal) => { web.once('error', mal); web.listen(port, host, () => ok({ port: web.address().port, salas, cierra: () => new Promise((r) => { clearInterval(reloj); clearInterval(latido); for (const w of wss.clients) w.terminate(); wss.close(); web.close(() => r()); }) })); });
+  return new Promise((ok, mal) => { web.once('error', mal); web.listen(port, host, () => ok({ port: web.address().port, salas, cierra: () => new Promise((r) => { clearInterval(reloj); clearInterval(latido); mapas?.cierra(); for (const w of wss.clients) w.terminate(); wss.close(); web.close(() => r()); }) })); });
 }
 module.exports = { abre, MAX };
 if (require.main === module) abre(+process.env.PORT || 27315).then((s) => console.log('Sala de encuentro en el puerto', s.port));

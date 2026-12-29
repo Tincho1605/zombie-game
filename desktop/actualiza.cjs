@@ -2,8 +2,8 @@
 const { app, ipcMain, shell } = require('electron'), fs = require('node:fs'), path = require('node:path');
 const PAGINA = 'https://github.com/tincho1605/zombie-game/releases/latest', CADA = 2 * 3600e3;
 /** `avisa` manda el estado a la página; `mio` dice si quien pide es la página del juego; `cierra` deja que la ventana se vaya. */
-module.exports = ({ avisa, mio, cierra }) => {
-  const casa = app.getPath('userData'), diario = path.join(casa, 'actualizaciones.log'), memo = path.join(casa, 'actualizaciones.json'), E = { v: app.getVersion(), fase: 'nada' };
+module.exports = ({ avisa, mio, cierra, steam }) => {
+  const casa = app.getPath('userData'), diario = path.join(casa, 'actualizaciones.log'), memo = path.join(casa, 'actualizaciones.json'), E = { v: app.getVersion(), fase: steam ? 'steam' : 'nada' };
   const lee = () => { try { return JSON.parse(fs.readFileSync(memo, 'utf8')); } catch { return {}; } };
   const apunta = (n, t) => { try { if (fs.existsSync(diario) && fs.statSync(diario).size > 3e5) fs.renameSync(diario, diario + '.1'); fs.appendFileSync(diario, `${new Date().toISOString()} ${n} ${t instanceof Error ? t.stack : t}\n`); } catch { /* sin diario se actualiza igual */ } };
   const pon = (o) => { Object.assign(E, o); avisa(E); }; let U = null, bajando = false, ultima = 0;
@@ -15,7 +15,7 @@ module.exports = ({ avisa, mio, cierra }) => {
     try { const r = await U.checkForUpdates(); if (!r?.isUpdateAvailable) pon({ fase: 'dia' }); else if (process.platform === 'darwin') pon({ fase: 'mano', nueva: r.updateInfo.version }); } catch (e) { apunta('error', e); pon({ fase: 'red', error: String(e.message || e).slice(0, 200) }); } return E;
   };
   for (const [n, f] of [['version', () => E], ['instala', instala], ['busca', busca], ['pagina', () => shell.openExternal(PAGINA)]]) ipcMain.handle('act-' + n, (e) => { if (!mio(e)) throw new Error('no permitido'); return f(); });
-  if (!app.isPackaged || process.env.HORDA_PRUEBA) return { busca, E };
+  if (steam || !app.isPackaged || process.env.HORDA_PRUEBA) return { busca, E };
   try {
     U = require('electron-updater').autoUpdater; U.logger = { info: (t) => apunta('info', t), warn: (t) => apunta('aviso', t), error: (t) => apunta('error', t), debug: () => {} }; U.autoDownload = process.platform !== 'darwin'; U.autoInstallOnAppQuit = true;
     U.on('update-available', (i) => { bajando = U.autoDownload; pon({ fase: bajando ? 'baja' : 'mano', nueva: i.version, pct: 0, mb: 0, de: 0 }); });
