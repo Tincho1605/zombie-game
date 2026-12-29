@@ -5,7 +5,7 @@ const steam = require('./steam.cjs'); if (PRUEBA) app.setPath('userData', PRUEBA
 // la tarjeta gráfica buena en los portátiles con dos, y sin frenos cuando la ventana queda detrás (el anfitrión no puede pararse)
 for (const s of ['force_high_performance_gpu', 'ignore-gpu-blocklist', 'disable-renderer-backgrounding', 'disable-background-timer-throttling']) app.commandLine.appendSwitch(s); app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 protocol.registerSchemesAsPrivileged([{ scheme: 'horda', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }]);
-if (!steam.arranca(app, PRUEBA && process.env.HORDA_STEAM_LIB ? require(process.env.HORDA_STEAM_LIB) : null) || (!PRUEBA && !app.requestSingleInstanceLock())) app.quit();
+if (!PRUEBA && !app.requestSingleInstanceLock()) app.quit(); else steam.arranca(app, PRUEBA && process.env.HORDA_STEAM_LIB ? require(process.env.HORDA_STEAM_LIB) : null);
 
 let win, sala = null, fuera = false;
 const carpeta = () => { const d = path.join(app.getPath('userData'), 'partidas'); fs.mkdirSync(d, { recursive: true }); return d; }, ficha = (k) => { if (!/^[a-z0-9-]{1,60}$/.test(k)) throw new Error('nombre no válido'); return path.join(carpeta(), k + '.json'); };

@@ -5,9 +5,9 @@ const fs = require('node:fs'), path = require('node:path');
 const numero = () => { try { return +JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8')).steam || +process.env.HORDA_STEAM || 0; } catch { return 0; } };
 module.exports = {
   numero,
-  /** Antes de crear la ventana. Devuelve falso si hay que cerrar porque Steam va a abrir el juego por su cuenta. */
+  /** Antes de crear la ventana. */
   arranca(app, lib = null) {
-    const id = numero(); if (!id) return true; try { this.S = lib || require('steamworks.js'); if (app.isPackaged && this.S.restartAppIfNecessary(id)) return false; this.c = this.S.init(id); this.S.electronEnableSteamOverlay(true); } catch (e) { this.c = null; this.error = String(e.message || e); } return true;
+    const id = numero(); if (!id) return; try { this.S = lib || require('steamworks.js'); /* sin restartAppIfNecessary: cerraría el juego a quien lo abra con Steam apagado */ this.c = this.S.init(id); this.S.electronEnableSteamOverlay(true); } catch (e) { this.c = null; this.error = String(e.message || e); }
   },
   /** Las peticiones de la página. `pide` registra una; `manda` le envía algo; `trae` pone la ventana delante. */
   conecta({ pide, manda, trae }) {
