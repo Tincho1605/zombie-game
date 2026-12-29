@@ -1,11 +1,12 @@
 // Guardado de la partida en curso: se serializa lo que define la partida, no cada zombi suelto.
 import { TECHS } from './industry.js'; import { CARDS } from './data.js'; import { disco } from '../engine/disco.js';
 /** Una partida guardada por modo. */
-export const RANURA = { horda: 'horda-cero-partida', 'red-horda': 'horda-cero-equipo-horda', rapida: 'horda-cero-rapida', barrio: 'horda-cero-barrio', historia: 'horda-cero-mision' };
+export const RANURA = { horda: 'horda-cero-partida', 'red-horda': 'horda-cero-equipo-horda', rapida: 'horda-cero-rapida', barrio: 'horda-cero-barrio', tren: 'horda-cero-tren', historia: 'horda-cero-mision' };
 const V = 4, r1 = (v) => Math.round(v * 10) / 10, r2 = (v) => Math.round(v * 100) / 100;
 const pack = (a) => { let s = '', n = 0, c = a[0] > 0; for (const v of a) { if ((v > 0) === c) n++; else { s += n + ','; n = 1; c = v > 0; } } return (a[0] > 0 ? 1 : 0) + ';' + s + n; };
 const unpack = (t, a) => { const [f, l] = t.split(';'); let c = +f, i = 0; for (const n of l.split(',')) { if (c) a.fill(255, i, i + +n); i += +n; c = !c; } };
 export function snapshot(g) {
+  if (g.tren) return { V, at: Date.now(), ...g.guardaTren() };
   if (g.rap) return { V, at: Date.now(), ...g.guardaRapida() };
   return { ...(g.mission ? { mis: g.guardaMision() } : {}), med: g.medPrev || 0, V, at: Date.now(), diff: g.diffId, t: r1(g.t), wave: g.wave, next: r1(g.nextWave - g.t), supply: Math.floor(g.supply), xp: r1(g.xp), level: g.level, need: g.xpNeed, pending: g.pending, cards: g.cards, mod: g.mod, stats: g.stats, stock: r1(g.stock), delivered: g.delivered, hq: [Math.round(g.hq.hp), g.hq.maxHp, g.hq.level],
     sectors: g.sectors.filter((s) => s.own).map((s) => s.id), nests: g.nests.map((n) => (n.alive ? Math.round(n.hp) : 0)), camps: g.camps.map((c) => c.alive), lairs: g.lairs.filter((l) => l.done && l.nest).map((l) => l.nest.i), seen: pack(g.seen),
@@ -15,7 +16,7 @@ export function snapshot(g) {
 /** Copia completa de la partida. */
 export const copia = (g) => snapshot(g), clave = (g) => (g.red ? 'red-' : '') + g.modo;
 /** Horda se guarda tal cual está. En los modos por hordas u objetivos, si hay una en marcha se guarda el momento en que empezó. */
-export const save = (g) => { const k = RANURA[clave(g)], s = g.mission || (g.rap && g.rap.est === 'horda') ? g.puntos.at(-1) : copia(g); if (!k || !s || g.reto) return false; const { previos, ...q } = s; return disco.pon(k, q); };
+export const save = (g) => { const k = RANURA[clave(g)], s = g.mission || (g.rap && g.rap.est === 'horda') || (g.tren && g.tren.est !== 'estacion') ? g.puntos.at(-1) : copia(g); if (!k || !s || g.reto) return false; const { previos, ...q } = s; return disco.pon(k, q); };
 /** Deja guardada una copia concreta, para seguir desde ella otro día. */
 export const deja = (g, s) => { const { previos, ...q } = s; return disco.pon(RANURA[clave(g)], q); };
 export const clear = (m = 'horda') => disco.quita(RANURA[m]);

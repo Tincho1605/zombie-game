@@ -45,7 +45,7 @@ export const Poblar = {
   /** Lo alto se dibuja en trama delante de las escuadras, y de lo que apunta el cursor si hay tropa seleccionada. */
   seeThrough(cur) {
     const P = SEE.pts.value, st = this.stage; let n = 0; const add = (x, z, r, y) => { if (n < 14) P[n++].set(x, z, r, y); }; if (cur && !isDeep(cur.z)) add(cur.x, cur.z, 5.5, 0); const O = this.phase === 'intro' ? this.spot : this.mission?.cur?.see && this.mission.cur.at; if (O && !isDeep(O.z) && st.onScreen(O.x, O.z)) add(O.x, O.z, 13, 0);
-    const L = this.squads.filter((s) => !s.garrison && !(s.alt > 3) && st.onScreen(s.x, s.z, 1.1)).sort((a, b) => (b.sel ? 1 : 0) - (a.sel ? 1 : 0)); for (const s of L) add(s.x, s.z, s.veh ? 7 : 6.5, 0); for (const s of this.squads) if (s.garrison && st.onScreen(s.x, s.z)) add(s.x, s.z, 6, s.garrison.h + 0.4); SEE.n.value = n;
+    const L = this.squads.filter((s) => !s.garrison && !s.tren && !s.carril && !(s.alt > 3) && st.onScreen(s.x, s.z, 1.1)).sort((a, b) => (b.sel ? 1 : 0) - (a.sel ? 1 : 0)); for (const s of L) add(s.x, s.z, s.veh ? 7 : 6.5, 0); for (const s of this.squads) if (s.garrison && !s.garrison.car && st.onScreen(s.x, s.z)) add(s.x, s.z, 6, s.garrison.h + 0.4); SEE.n.value = n;
   },
 };
 export { blockAt, CITY, BIOMES };

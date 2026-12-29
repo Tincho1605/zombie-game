@@ -16,7 +16,7 @@ export function apuro(g, s) {
 export const Marcas = {
   marcas(g, ctl, dt, T) {
     const c = this.c, st = this.stage, z = st.zoom, V = this.mk ||= new Map(), E = g.rap ? 1.35 : 1, cerca = sube(38, 26, z), P = [], G = [], vez = this.vezM = (this.vezM || 0) + 1, k = 1 - Math.exp(-dt * 12); this.plates.length = 0;
-    for (const s of g.squads) { if (g.rap && s.d.arty) continue; const y = s.garrison ? s.garrison.h + 1.5 : s.d.air ? s.alt + 4.5 : s.veh ? 4 : 2.5, [X, Y] = st.screen(s.x, y, s.z); if (X > -30 && X < st.w + 30 && Y > -20 && Y < st.h + 20) P.push({ s, X, Y: Y - 10 * E }); }
+    for (const s of g.squads) { if ((g.rap && s.d.arty) || s.tren) continue; const y = s.garrison ? s.garrison.h + 1.5 : s.d.air ? s.alt + 4.5 : s.veh ? 4 : 2.5, [X, Y] = st.screen(s.x, y, s.z); if (X > -30 && X < st.w + 30 && Y > -20 && Y < st.h + 20) P.push({ s, X, Y: Y - 10 * E }); }
     P.sort((a, b) => a.s.id - b.s.id); const R = (cerca > 0.5 ? 27 : 23) * E;
     for (const p of P) { const npc = !!p.s.d.npc, v = V.get(p.s.id); let b = null; for (const q of G) { const h = v?.g === q.id ? 1.4 : 1; if (q.npc === npc && Math.abs(q.X - p.X) < R * h && Math.abs(q.Y - p.Y) < R * 0.85 * h) { b = q; break; } } if (!b) G.push(b = { id: p.s.id, npc, L: [], X: p.X, Y: p.Y }); b.L.push(p); b.X += (p.X - b.X) / b.L.length; b.Y += (p.Y - b.Y) / b.L.length; }
     // al juntarse o separarse resbalan hasta su sitio en vez de saltar

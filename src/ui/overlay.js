@@ -28,6 +28,11 @@ export class Overlay {
     }
     this.vez = (this.vez || 0) + 1; if (this.vez % 120 === 0) for (const [k, s] of V) if (s.u < this.vez - 90) V.delete(k);
   }
+  /** Modo tren: lo que hay que atender, con su dibujo; si queda fuera de la pantalla, una flecha en el borde. */
+  via(g, T) {
+    const st = this.stage, c = this.c, O = g.tren.est === 'combate' ? g.tren.obj : null; if (O && /toma|aguanta/.test(O.k)) { this.ring(O.at.x, O.at.z, O.r, O.lucha ? 'rgba(255,106,80,.8)' : 'rgba(255,214,140,.6)', 2, [7, 9], 0, TAU, 'rgba(255,214,140,.05)'); if (O.p > 0) this.ring(O.at.x, O.at.z, O.r, GR, 4, null, -Math.PI / 2, -Math.PI / 2 + TAU * O.p); }
+    for (const [x, z, i, col] of this.app.tui.marca(O, g)) { if (!st.onScreen(x, z, 0.92)) { this.edge(x, z, col, '', T); continue; } const [X, Y] = st.screen(x, 6.5, z), y = Y - 6 - Math.abs(Math.sin(T * 2.4)) * 5; c.beginPath(); c.arc(X, y, 14, 0, TAU); c.fillStyle = 'rgba(16,13,10,.78)'; c.fill(); c.lineWidth = 2; c.strokeStyle = col; c.stroke(); this.icon(i, X, y, 17, col); c.beginPath(); c.moveTo(X, y + 22); c.lineTo(X - 5, y + 15.5); c.lineTo(X + 5, y + 15.5); c.fillStyle = col; c.fill(); }
+  }
   icon(n, x, y, s, col) { const c = this.c; c.save(); c.translate(x - s / 2, y - s / 2); c.scale(s / 24, s / 24); c.fillStyle = col; c.fill(path(n), 'evenodd'); c.restore(); }
   float(x, z, t, col = '#ffd27a') { const m = /^\+(\d+)$/.exec(t); if (m) for (const f of this.floats) if (f.t < 0.5 && f.col === col && Math.hypot(f.x - x, f.z - z) < 6 && /^\+\d+$/.test(f.s)) { f.s = '+' + (+f.s + +m[1]); return; } if (this.floats.length < 40) this.floats.push({ x, z, t: 0, s: t, col }); }
   arrow(x, z, t, label = '', col) { const o = this.arrows.find((a) => Math.hypot(a.x - x, a.z - z) < 14); if (o) { o.t = Math.max(o.t, t); o.label ||= label; return; } if (this.arrows.length > 4) this.arrows.shift(); this.arrows.push({ x, z, t, label, col }); }
@@ -44,7 +49,7 @@ export class Overlay {
     // lo que hay en el mapa: un dibujo pequeño y, al acercar el ratón o cuando importa, su nombre y lo que da
     const z = st.zoom, M = ctl.cur.on && !ctl.box && !st.per ? st.ground(ctl.cur.x, ctl.cur.y) : null, sobre = (o, r = 0) => !!M && Math.hypot(o.x - M.x, o.z - M.z) < Math.max(r, 20 / this.k), lejos = Math.max(0, Math.min(1, (z - 42) / 30));
     const sitio = (o, y, i, col, a, b, { viva = false, r = 0, bar, bc = GR } = {}) => { const h = viva || sobre(o, r), [X, Y] = st.screen(o.x, y, o.z); c.globalAlpha = h ? 1 : 0.62; if (i) { this.icon(i, X + 0.8, Y + 1, 15, 'rgba(0,0,0,.55)'); this.icon(i, X, Y, 15, col); } if (bar !== undefined) this.bar(X, Y + 13, 34, 3, bar, bc); c.globalAlpha = 1; if (h) this.nota(a, b, X, Y - 14, col); return h; };
-    this.zonas(z);
+    this.zonas(z); if (g.tren) this.via(g, T);
     for (const s of g.sectors) {
       if (!st.onScreen(s.x, s.z, 1.35) || !g.explored(s.x, s.z)) continue; const toma = s.p > 0 && s.p < 1, h = s.contested || toma || sobre(s, s.r * 0.8), col = s.own ? GR : s.contested ? OR : '#f3ecdc', [X, Y] = this.ring(s.x, s.z, s.r, s.own ? `rgba(160,220,95,${h ? 0.6 : 0.2})` : `rgba(255,255,255,${h ? 0.55 : 0.18})`, 1.5, [7, 9], 0, TAU, s.own ? `rgba(150,215,85,${0.03 + 0.09 * lejos})` : null);
       if (toma) this.ring(s.x, s.z, s.r, s.own ? RE : GR, 4, null, -Math.PI / 2, -Math.PI / 2 + TAU * s.p); if (!h && (z < 34 || z > 430)) continue; const y = Y - s.r * this.k * SQ - 14; c.globalAlpha = h ? 1 : 0.6 + 0.35 * (st.alto || 0); this.tag(s.name.toUpperCase(), X, y, col, h ? 15 : 12.5); if (h && !s.own) this.text(s.contested ? `Quedan ${s.zeds} enemigos dentro` : toma ? 'Quedaos dentro del círculo' : `Mete tropa aquí · ${s.gives}`, X, y + 17, 13, s.contested ? '#ffcf96' : 'rgba(255,255,255,.92)'); c.globalAlpha = 1;
