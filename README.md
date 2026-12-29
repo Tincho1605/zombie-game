@@ -585,7 +585,7 @@ Todo lo que se oye sale de grabaciones o de voces, no de pitidos:
 - **Música**: compuesta para el juego en `tools/audio/musica.py` y tocada con las muestras de orquesta de [VSCO 2 Community Edition](https://versilian-studios.com/vsco-community/) (CC0, uso comercial permitido). Son cinco capas que suenan a la vez y se suman con el peligro.
 - **Voces de todos los personajes, el narrador y las instrucciones**: hechas con [VoxCPM2](https://huggingface.co/openbmb/VoxCPM2) (Apache 2.0), un modelo libre que permite uso comercial. Son voces inventadas a partir de una descripción; ninguna imita a una persona real.
 
-Las conversaciones por radio, los gritos y los personajes de las misiones son 596 frases en `assets/radio/`. Los avisos sueltos están en `assets/sfx/v_*.mp3` y su texto, en `src/ui/avisos.js`. Las instrucciones habladas están en `assets/guia/`.
+Las conversaciones por radio, los gritos y los personajes de las misiones son 586 frases en `assets/radio/`. Los avisos sueltos están en `assets/sfx/v_*.mp3` y su texto, en `src/ui/avisos.js`. Las instrucciones habladas están en `assets/guia/`.
 
 Cada archivo se llama como su frase, así que para mejorar una voz basta con poner otra grabación con el mismo nombre. Para ver la lista:
 

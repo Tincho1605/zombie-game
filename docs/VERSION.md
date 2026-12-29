@@ -6,6 +6,28 @@ Versión de escritorio de Horda Cero, con ocho formas de jugar y cooperativo. Ah
 - **Linux**: `HordaCero-Linux.AppImage`. Dale permiso de ejecución y ábrelo.
 - **Mac**: `HordaCero-Mac.dmg`. Puede tardar un poco más en aparecer aquí. Como no está firmado, la primera vez el Mac lo bloquea: intenta abrirlo, ve a **Ajustes del Sistema > Privacidad y seguridad** y pulsa **Abrir igualmente**. En versiones antiguas de macOS basta con clic derecho y **Abrir**.
 
+## Novedades de la 4.6
+
+**Voces nuevas**
+
+- El Mando, Salas, Ibarra, Dávila, el narrador y las instrucciones del principio tienen voz nueva. El prólogo va ahora al ritmo del narrador.
+
+**A tu manera**
+
+- **Cambia las teclas** en Ajustes. Si una ya estaba ocupada, se intercambian.
+- **Colores para daltonismo**: rojo y verde, o azul y amarillo.
+- **Mando**: se puede jugar con uno conectado al ordenador.
+
+**Logros**
+
+- 26 logros, con su lista en el menú. Los que ya te habías ganado cuentan.
+
+**Mejoras**
+
+- Buscar una ciudad es más fiable: los mapas pasan por el servidor del juego.
+- De noche, con la cámara a ras de suelo, los focos ya no queman la imagen.
+- Sonidos nuevos al construir, al ocupar un edificio y al recoger suministros.
+
 ## Novedades de la 4.5
 
 **En el frente**

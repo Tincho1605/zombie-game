@@ -29,7 +29,7 @@ export function relief(s, { bump = 0.02, spec = 0.1, gloss = 22, rim = 0.12, tra
       { float nv = saturate(dot(normal, geometryViewDir)), rs = pow(gA,.25), rf = pow(1.-nv, 3.); vec3 rw = inverseTransformDirection(reflect(-geometryViewDir, normal), viewMatrix), wv = (vec4(-vViewPosition,0.)*viewMatrix).xyz+cameraPosition; rw.y = mix(rw.y, abs(rw.y)*.45+.06, gV*step(rw.y,0.)); // un cristal en vertical, visto desde arriba, solo reflejaría la acera: se inclina para que se vea el cielo
         vec3 q = brilla(gF, rs, nv); outgoingLight += cielo(normalize(rw), rs, wv.xz+wv.y*3.)*q*${mapa ? '1.4' : '1.'}; gK = max(gK, max(q.r,max(q.g,q.b))*smoothstep(.40,.14,rs));
         outgoingLight += hemisphereLights[0].skyColor*rf*(${f(rim)})*${mapa ? '(1.-.75*uPb)' : '.8'}*(.35+gC); ${trans ? `outgoingLight += diffuseColor.rgb*vec3(1.05,1.1,.7)*directionalLights[0].color*${f(trans)};` : ''} outgoingLight += gU; ${luzP ? `outgoingLight += pow(gC, vec3(1.35))*gE*(.35+eNoc*${f(luzP)});` : ''} }`)
-    .replace('#include <dithering_fragment>', `#include <dithering_fragment>${tras ? '' : '\n      gl_FragColor.a = 1.-clamp(gK,0.,.85);'}`);
+    .replace('#include <dithering_fragment>', `#include <dithering_fragment>\n      gl_FragColor.rgb = clamp(gl_FragColor.rgb, 0., 40.); /* el borde de un triángulo que cruza el plano de la cámara puede dispararse */${tras ? '' : '\n      gl_FragColor.a = 1.-clamp(gK,0.,.85);'}`);
 }
 // Los cristales son azul oscuro en los atlas: se reconocen por el color y reflejan el cielo.
 const GLASS = 'float gl = smoothstep(.004,.02,diffuseColor.b-diffuseColor.r)*smoothstep(.16,.05,diffuseColor.b); gl = max(gl, step(0.,gR)*step(gR,.13)*step(gM+gE,.2)); gS += gl*.45; gG = mix(gG,400.,gl); gB *= 1.-gl; gV = gl;';

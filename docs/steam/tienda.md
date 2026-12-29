@@ -108,13 +108,15 @@ En `docs/steam/imagenes/`, con el nombre del hueco de Steam:
 
 | Archivo | Medida | Hueco |
 |---|---|---|
-| `cabecera.png` | 920 × 430 | Header capsule y cabecera de la biblioteca |
+| `cabecera.png` | 920 × 430 | Header capsule |
+| `biblioteca_cabecera.png` | 920 × 430 | Library header |
 | `pequena.png` | 462 × 174 | Small capsule |
 | `principal.png` | 1232 × 706 | Main capsule |
 | `vertical.png` | 748 × 896 | Vertical capsule |
 | `biblioteca.png` | 600 × 900 | Library capsule |
-| `biblioteca_fondo.png` | 3840 × 1240 | Library hero, sin letras |
+| `biblioteca_fondo.jpg` | 3840 × 1240 | Library hero, sin letras |
 | `biblioteca_logo.png` | 1280 de ancho | Library logo, fondo transparente |
+| `fondo_pagina.jpg` | 1438 × 810 | Page background |
 | `captura_01.jpg`… | 1920 × 1080 | Capturas del juego |
 
 ## Precio
