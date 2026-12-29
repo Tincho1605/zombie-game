@@ -3,6 +3,7 @@ import { ESCENAS, ruta, dibujo, baja } from './tutorial.js'; import { svg } from
 const hyp = Math.hypot, FICHA = Object.fromEntries(Object.values(ESCENAS).flat().map((q) => [q[0], q])), DURA = 13, PAUSA = 38;
 /** Cuándo toca cada una en Horda e Historia. Las primeras tienen preferencia. a: aplicación, g: partida, S: escuadras elegidas, T: escuadras propias. */
 const GUERRA = {
+  piloto: ({ g }) => g.pilotos?.some((p) => p.f === 'espera' && p.t > 1), asalto: ({ g, T }) => g.camps.some((c) => c.zanja?.length && g.explored(c.x, c.z) && g.zan.size && cerca(T, c, 75)), excava: ({ T }) => T.some((s) => s.type === 'excava'), caza: ({ g }) => g.powers.caza <= 0 && g.wave >= 3 && tuyo(g, 'radio'), volante: ({ g, S }) => g.wave >= 2 && S.length === 1 && S[0].veh && !S[0].d.air && !S[0].d.unarmed && !S[0].d.npc,
   casas: ({ g }) => g.casas?.some((c) => c.est === 'mal'), suelo: ({ g }) => g.burrows.some((b) => b.t > 0), desactiva: ({ g, T }) => g.ieds.some((e) => e.seen && !e.dead && cerca(T, e, 45)),
   convoy: ({ g }) => g.stock < 48 && !g.convoy && g.convoyCd <= 0 && g.phase === 'war', obra: ({ a }) => ve(a, 3), trinchera: ({ a }) => ve(a, 2), alambre: ({ a }) => ve(a, 2),
   torreta: ({ a, g }) => (ve(a, 2) && g.wave >= 2) || (g.wave >= 3 && g.supply > 200), minas: ({ a, g }) => ve(a, 2) && g.wave >= 2, embarca: ({ T }) => T.some((s) => s.type === 'blackhawk'), apache: ({ T }) => T.some((s) => s.type === 'apache'), cohetes: ({ T }) => T.some((s) => s.type === 'mlrs' || s.type === 'paladin'),

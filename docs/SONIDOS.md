@@ -48,6 +48,7 @@ Licencia [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
 | [Water drops inside an undergroud mine](https://freesound.org/s/612620/) | felix.blume |
 | [Distant Thunder 1](https://freesound.org/s/581122/) | Fission9 |
 | [Dungeon Air](https://freesound.org/s/530161/) | Flamiffer |
+| [JetFighter02](https://freesound.org/s/397164/) | FullMetalJedi |
 | [ZH1 Windmill Farm The Lizard April 2013 Creaking Barn 03 Front](https://freesound.org/s/193689/) | gropkcor |
 | [Giant Covered Scaffold Devon UK Interior sel](https://freesound.org/s/392241/) | gropkcor |
 | [Crows](https://freesound.org/s/345298/) | gtjuks |
@@ -159,3 +160,7 @@ Licencia CC0.
 - [Zombie moans](https://opengameart.org/content/zombie-moans) y [Hungry ghoul](https://opengameart.org/content/hungry-ghoul), de Darsycho.
 - [Zombie Moans 01](https://opengameart.org/content/zombie-moans-01-by-emopreben), de EmoPreben.
 - [Zombie / Skeleton / Monster Voice Effects](https://opengameart.org/content/zombie-skeleton-monster-voice-effects), de ArcadeParty.
+
+## Música
+
+La música es propia y está tocada con las muestras de [VSCO 2 Community Edition](https://versilian-studios.com/vsco-community/), de Versilian Studios (Sam Gossner) e Ivy Audio (Simon Dalzell). Licencia CC0 1.0.

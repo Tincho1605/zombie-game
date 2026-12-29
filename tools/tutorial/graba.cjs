@@ -1,6 +1,6 @@
 // Graba las escenas del tutorial jugándolas de verdad: el ratón y las teclas son eventos reales y el cursor se dibuja encima.
 // Uso: PUERTO=8080 node tools/tutorial/graba.cjs escena carpeta [fotos]   ·   con «fotos» guarda solo esa cantidad de imágenes sueltas.
-const fs = require('fs'), path = require('path'), { spawn } = require('child_process'), nav = require('../../tests/navegador.cjs'), E = { ...require('./escenas.cjs'), ...require('./escenas2.cjs'), ...require('./escenas3.cjs'), ...require('./escenas4.cjs') };
+const fs = require('fs'), path = require('path'), { spawn } = require('child_process'), nav = require('../../tests/navegador.cjs'), E = { ...require('./escenas.cjs'), ...require('./escenas2.cjs'), ...require('./escenas3.cjs'), ...require('./escenas4.cjs'), ...require('./escenas5.cjs') };
 const [, , id, out, fotos] = process.argv, W = 1280, H = 720, FPS = 25, S = E[id];
 (async () => {
   const p = await nav({ width: W, height: H }); await p.evaluate(() => { if (new URLSearchParams(location.search).get('q') !== 'alta') { app.save.quality = 'mid'; app.stage.setQuality('mid'); }

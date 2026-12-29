@@ -297,6 +297,23 @@ Código en `src/game/tren.js` (viaje, estaciones y combate), `eventos_tren.js` (
 - **La locomotora va delante y sola**: en difícil llegan más infectados y además muerden más fuerte, y las dos cosas juntas la tumbaban en medio minuto. Ahora ese segundo aumento es menor para ella y el maquinista avisa cuando le queda un tercio.
 - **Equilibrio**: `tests/tren_bot.js` conduce, compra y resuelve problemas tardando ocho segundos en reaccionar. `node tests/tren.cjs` repasa el modo entero y `node tests/tren_sucesos.cjs` cada problema.
 
+## En el frente
+
+Código en `src/game/piloto.js` (derribos, piloto y pasada de caza), `volante.js` y `src/ui/volante.js` (conducir), `escotilla.js`, `trinchera.js` y `excava.js`. Pruebas en `tests/frente.cjs`.
+
+- **El piloto es una escuadra de una persona** que no obedece hasta que alguien llega. Hace ruido y suelta oleadas pequeñas hacia él, así que el reloj lo ponen los infectados, no un contador.
+- **El volante solo cambia quién decide la velocidad y el giro**: la física, la munición y los atropellos son los de siempre. En cooperativo viajan las teclas y el punto al que se apunta, como cualquier otra orden.
+- **La trinchera enemiga es una lista de celdas en orden.** El asalto avanza un número por ella; un tramo está limpio cuando no queda nadie cerca de ese número. Si algo la frena más de tres segundos y medio, sigue igualmente, y si la escuadra cae entra otra de las que cubrían.
+- **Los infectados la recorren** porque andar por dentro les sale más barato que cruzar a campo abierto bajo el fuego.
+
+## Música por capas
+
+`tools/audio/musica.py` escribe una partitura de 24 compases en re menor y la toca con muestras de orquesta CC0. Salen cinco archivos de la misma duración exacta que arrancan a la vez: base (cuerda grave y piano), tema (trompa y arpa), pulso (chelos y un latido), asalto (tambores y violines) y metales. `audio.js` solo mueve cinco volúmenes según el peligro, así que nunca hay un corte ni un cambio de pista.
+
+- **Calla del todo** en los siete segundos antes de que asome la horda y mientras una escuadra se acerca a una trinchera. Al romperse el silencio entra un golpe de tambores.
+- **El tema solo suena** en el menú y, en calma, una vuelta de cada tres.
+- Cada archivo repite el final delante y el principio detrás: el bucle se corta por dentro y el relleno que añade el MP3 no se oye.
+
 ## Contagio
 
 Una casa que cae hace más grande el problema, y por eso el aviso es largo: quince segundos en Tu ciudad y veintiséis en Horda, donde las distancias son mayores. Con guardia en la puerta el tiempo vuelve atrás. La mitad de los convertidos va a la casa habitada más cercana; el resto, a por la base. Los brutos no entran.

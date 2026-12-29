@@ -6,6 +6,24 @@ Versión de escritorio de Horda Cero, con ocho formas de jugar y cooperativo. Ah
 - **Linux**: `HordaCero-Linux.AppImage`. Dale permiso de ejecución y ábrelo.
 - **Mac**: `HordaCero-Mac.dmg`. Puede tardar un poco más en aparecer aquí. Como no está firmado, la primera vez el Mac lo bloquea: intenta abrirlo, ve a **Ajustes del Sistema > Privacidad y seguridad** y pulsa **Abrir igualmente**. En versiones antiguas de macOS basta con clic derecho y **Abrir**.
 
+## Novedades de la 4.5
+
+**En el frente**
+
+- **Rescata al piloto**: un avión amigo cae cerca y el piloto salta en paracaídas. Los infectados van a por él. Si llega vivo a la base, todos los apoyos aéreos quedan listos otra vez.
+- **Conduce tú**: elige un vehículo y pulsa **Intro**. La cámara baja a su espalda: W A S D para moverte, el ratón apunta y el clic dispara.
+- **Asalto a trincheras**: cada campamento de bandidos tiene la suya. Señálala y tu tropa entra con humo y granada y la limpia tramo a tramo. Los infectados también las usan para llegar a cubierto.
+- **Excavadora blindada**: cava como diez hombres a pala y tapa los socavones que frenan a tus vehículos.
+- **Pasada de caza**: un reactor a ras de suelo tumba a los infectados y se los lleva detrás del estruendo.
+- **Derribos nuevos**: doble estela de humo, la sombra que se cierra sobre el punto de caída y una explosión por fases. A veces queda alguien vivo.
+- **El comandante** asoma por la escotilla cuando hay calma y se mete dentro cuando empieza el jaleo.
+
+**Música nueva**
+
+- Compuesta para el juego y tocada con una orquesta. Crece por capas según el peligro y se calla justo antes de que llegue la horda.
+
+**Aprende lo nuevo** en «Cómo se juega», en el tema «En el frente».
+
 ## Novedades de la 4.4
 
 **Modo tren**

@@ -114,6 +114,17 @@ El Dark Eagle levanta el contenedor, un golpe de gas expulsa el misil, la tapa y
 - **Esc o clic**: volver enseguida. **WASD, rueda o minimapa**: quedarte donde estás.
 - En **Pausa** se puede desactivar la cámara del misil y elegir destellos suaves.
 
+## En el frente
+
+- **Piloto derribado**: a veces un avión amigo cae cerca y el piloto salta en paracaídas. Enciende una bengala de humo naranja y los infectados van a por él. Si una escuadra o un vehículo lo recoge y llega vivo a la base, todos los apoyos aéreos quedan listos.
+- **Derribos**: los aparatos dejan doble estela de humo, su sombra se cierra sobre el punto donde van a caer y revientan por fases. De un helicóptero puede salir alguien con vida.
+- **Conducir tú**: elige un Humvee, un Stryker, un Bradley, un Abrams u otro vehículo de tierra y pulsa Intro. La cámara baja a su espalda.
+- **Comandante en la escotilla**: asoma cuando hay calma y se mete dentro en cuanto hay jaleo.
+- **Trincheras enemigas**: cada campamento tiene la suya. Al señalarla, una escuadra entra con humo y granada y la limpia tramo a tramo mientras las demás cubren desde fuera; si cae, otra la releva. Los infectados también las usan para llegar a cubierto.
+- **Excavadora blindada**: cava trincheras, fosos y nidos como diez hombres a pala, y rellena los socavones que frenan a tus vehículos. Va desarmada.
+- **Pasada de caza**: un reactor a ras de suelo que no tira nada, pero tumba a los que tiene debajo y se lleva detrás a los demás.
+- **Música**: crece por capas con el peligro y se calla justo antes de la horda.
+
 ## Tácticas
 
 Las unidades son de dos a cuatro personas y cada soldado decide por sí mismo cuándo y adónde moverse: la escuadra solo marca la intención. Se cansan al correr, se asustan y cojean si están heridos. Caminan, trotan o corren según la prisa que lleven, con el fusil sujeto siempre con las dos manos. El arma da retroceso, el cuerpo lo absorbe y se agachan, recargan y se desploman con movimientos distintos en cada uno. Cada soldado tiene nombre, vida, arma y munición propias, y actúa según su especialidad:
@@ -212,6 +223,9 @@ Lo que dejas de usar, lo olvida. Destruir un nido le borra parte de la memoria y
 | Disparar artillería | Seleccionarla y clic |
 | Cámara | WASD, flechas, borde de la pantalla, botón central |
 | Zoom | Rueda, o los botones + y −: de la cara de un soldado a la ciudad entera |
+| Conducir un vehículo a mano | Elegirlo y pulsar Intro: WASD conduce, el ratón apunta, el clic dispara, la rueda aleja la cámara; Intro o Esc lo sueltan |
+| Asaltar una trinchera | Clic derecho sobre ella con infantería |
+| Recoger a un piloto derribado | Clic derecho sobre él |
 | Modo película | F2 |
 | Reclutar, poner una defensa o pedir un avión | 1 – 9; Tab cambia de pestaña: infantería, vehículos, aire y defensas |
 | Embarcar en un Black Hawk | Seleccionar infantería y clic derecho sobre él, o seleccionar el helicóptero y pulsar G |
@@ -264,7 +278,8 @@ Lo que dejas de usar, lo olvida. Destruir un nido le borra parte de la memoria y
 - `tools/lod.cjs`: prepara las versiones ligeras de los modelos y las guarda en `assets/lod.json`. Hay que repetirlo si cambia algún modelo.
 - `tools/fotos_rapida.cjs`: hace los dibujos de los botones y cartas de Partida rápida con los modelos del juego.
 - `tools/audio/synth.py`: sintetiza los efectos básicos. Requiere `numpy scipy lameenc`.
-- `tools/audio/importar.py`: recorta y trata las voces, efectos y música generados con ElevenLabs. Requiere `numpy scipy` y `ffmpeg`.
+- `tools/audio/importar.py`: recorta y trata las voces y efectos generados con ElevenLabs. Requiere `numpy scipy` y `ffmpeg`.
+- `tools/audio/musica.py`: la música. Toca una partitura propia con las muestras de [VSCO 2 CE](https://github.com/sgossner/VSCO-2-CE): `VSCO=carpeta python tools/audio/musica.py salida`. Requiere `numpy scipy soundfile` y `ffmpeg`.
 - `tools/audio/armas.py`: hace los disparos con grabaciones reales de armas (varias tomas de cerca y de lejos por arma). Requiere `numpy scipy`, `ffmpeg` y [la biblioteca](https://opengameart.org/content/the-free-firearm-sound-library) descomprimida.
 - `tools/audio/{ambiente,efectos,pasos,iguala}.py`: fondos, efectos y pisadas a partir de las grabaciones de [`docs/SONIDOS.md`](docs/SONIDOS.md), y su volumen.
 - `tools/voces/`: voces de la tropa (`tropa.py`, `reparto.json`) y acabado común de todas (`acaba.py`).
@@ -298,6 +313,7 @@ La carpeta [`unreal`](unreal/LEEME.md) tiene una versión reducida para Unreal E
 Con `node build.mjs --dev` y `node serve.mjs` en marcha (necesitan Playwright):
 
 ```bash
+for q in piloto aire volante trinchera zanja obra musica; do node tests/frente.cjs $q; done  # novedades del frente
 node tests/auditoria.cjs
 ```
 
@@ -536,7 +552,8 @@ La sala de encuentro está en Render (plan gratuito) y se actualiza sola cuando 
 Todo lo que se oye sale de grabaciones o de voces, no de pitidos:
 
 - **Ambiente, pisadas, radio y efectos**: grabaciones reales CC0 o de dominio público. La lista, con autores y enlaces, está en [`docs/SONIDOS.md`](docs/SONIDOS.md). Los guiones de `tools/audio/` las recortan, mezclan e igualan: `ambiente.py` (fondos por zona y hora), `efectos.py`, `pasos.py` (pisadas) e `iguala.py` (volumen).
-- **Voces de Mando, Salas, Dávila, Ibarra, el narrador y las instrucciones, y la música**: generadas con [ElevenLabs](https://elevenlabs.io), con un plan gratuito. Ese plan solo permite usos no comerciales y pide citar a ElevenLabs. Antes de vender o monetizar el juego hace falta un plan de pago o cambiar esas voces.
+- **Voces de Mando, Salas, Dávila, Ibarra, el narrador y las primeras instrucciones**: generadas con [ElevenLabs](https://elevenlabs.io), con un plan gratuito. Ese plan solo permite usos no comerciales y pide citar a ElevenLabs. Antes de vender o monetizar el juego hace falta un plan de pago o cambiar esas voces.
+- **Música**: compuesta para el juego en `tools/audio/musica.py` y tocada con las muestras de orquesta de [VSCO 2 Community Edition](https://versilian-studios.com/vsco-community/) (CC0, uso comercial permitido). Son cinco capas que suenan a la vez y se suman con el peligro.
 - **Voces de la tropa y del resto de personajes**: 504 frases hechas con [VoxCPM2](https://huggingface.co/openbmb/VoxCPM2) (Apache 2.0), un modelo libre que permite uso comercial. Son voces inventadas a partir de una descripción.
 
 Las conversaciones por radio, los gritos y los personajes de las misiones son 596 frases en `assets/radio/`. Los avisos sueltos están en `assets/sfx/v_*.mp3` y su texto, en `src/ui/avisos.js`. Las instrucciones habladas están en `assets/guia/`.
