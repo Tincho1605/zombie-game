@@ -4,7 +4,7 @@ const hyp = Math.hypot, H = HUELLA, SC = 1.42;
 /** Cuánto marca cada suelo y a qué ritmo se borra (parte por segundo). */
 const SUELO = { nieve: { bota: 0.85, rueda: 0.78, borra: 1 / 420 }, desierto: { bota: 0.66, rueda: 0.6, borra: 1 / 300 }, selva: { bota: 0.6, rueda: 0.7, borra: 1 / 560 }, valle: { bota: 0.42, rueda: 0.6, borra: 1 / 520 }, ciudad: { bota: 0.2, rueda: 0.26, borra: 1 / 260 }, bajo: { bota: 0.25, rueda: 0.2, borra: 1 / 900 } };
 /** Rodadura de cada vehículo: oruga o rueda, media vía, ancho de banda y peso. */
-const RODAR = { tank: ['oruga', 1.38, 0.66, 1.25], bradley: ['oruga', 1.22, 0.56, 1.1], paladin: ['oruga', 1.24, 0.56, 1.1], apc: ['rueda', 1.12, 0.42, 1], mlrs: ['rueda', 1.05, 0.40, 0.95], tel: ['rueda', 1.2, 0.46, 1.1], truck: ['rueda', 1.0, 0.38, 0.9], dumper: ['rueda', 1.05, 0.44, 1] }, LIGERO = ['rueda', 0.86, 0.32, 0.8];
+const RODAR = { tank: ['oruga', 1.38, 0.66, 1.25], bradley: ['oruga', 1.22, 0.56, 1.1], excava: ['oruga', 1.36, 0.6, 1.2], paladin: ['oruga', 1.24, 0.56, 1.1], apc: ['rueda', 1.12, 0.42, 1], mlrs: ['rueda', 1.05, 0.40, 0.95], tel: ['rueda', 1.2, 0.46, 1.1], truck: ['rueda', 1.0, 0.38, 0.9], dumper: ['rueda', 1.05, 0.44, 1] }, LIGERO = ['rueda', 0.86, 0.32, 0.8];
 const PLANTAS = ['bush', 'fern', 'broad', 'tuft'];
 
 export const Rastro = {

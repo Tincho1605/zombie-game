@@ -3,7 +3,8 @@
 import { CASCO } from './cuerpos.js'; import { CELL, HALF, N } from './nav.js';
 const PI = Math.PI, hyp = Math.hypot, cl = (v, a, b) => (v < a ? a : v > b ? b : v), dif = (a, b) => { let d = (a - b) % (2 * PI); if (d > PI) d -= 2 * PI; else if (d < -PI) d += 2 * PI; return d; };
 /** Radio de giro (m) y velocidad de giro (rad/s). Con cadenas se gira en el sitio. */
-const TREN = { technical: [3, 2.5], escort: [3, 2.5], raider: [3, 2.6], apc: [3.8, 2.1], mlrs: [4.2, 2], tel: [5.5, 1.5], logi: [4.2, 2], truck: [4.2, 2], dumper: [4, 2.1], bradley: [0, 1.9], tank: [0, 1.7], paladin: [0, 1.7] }, NORMAL = [3.6, 2.1];
+const TREN = { technical: [3, 2.5], escort: [3, 2.5], raider: [3, 2.6], apc: [3.8, 2.1], mlrs: [4.2, 2], tel: [5.5, 1.5], logi: [4.2, 2], truck: [4.2, 2], dumper: [4, 2.1], bradley: [0, 1.9], tank: [0, 1.7], excava: [0, 1.5], paladin: [0, 1.7] }, NORMAL = [3.6, 2.1];
+export { TREN, NORMAL };
 export const Conduce = {
   /** Avanza un paso por su ruta. `vm` es la velocidad que podría llevar en recta. Devuelve los metros recorridos. */
   conduceRuta(s, dt, vm, tipo = s.type) {
@@ -23,10 +24,13 @@ export const Conduce = {
       w = cl(e * 4.2, -W, W); v = ae > 1.4 ? (R ? 1.6 : 0) : Math.min(vm, ae > 0.06 ? 0.8 * W * pide : vm);
       if (q) { const g = Math.abs(dif(Math.atan2(q.x - p.x, q.z - p.z), Math.atan2(dx, dz))); if (g > 0.12) { const c = 1 / Math.cos(Math.min(g, 2.6) / 2) - 1, vc = Math.max(1.8, Math.min(vm, W * 1.3 / Math.max(0.02, c))); v = Math.min(v, Math.sqrt(vc * vc + 15 * L)); } } else v = Math.min(v, Math.sqrt(11 * L) + 0.5);
     }
-    if (s.tapon > 0) v *= s.freno; const v0 = s.v || 0, dv = v - v0; s.v = v0 + (dv * v0 < 0 || Math.abs(v) < Math.abs(v0) ? cl(dv, -17 * dt, 17 * dt) : dv * Math.min(1, dt * 2.6)); const va = Math.abs(s.v);
-    if (R) w = cl(w, -va / R - 0.45, va / R + 0.45); s.gira = (s.gira || 0) + (w - (s.gira || 0)) * Math.min(1, dt * 12); s.yaw += s.gira * dt;
+    if (s.tapon > 0) v *= s.freno; const v0 = s.v || 0, dv = v - v0; s.v = v0 + (dv * v0 < 0 || Math.abs(v) < Math.abs(v0) ? cl(dv, -17 * dt, 17 * dt) : dv * Math.min(1, dt * 2.6)); return this.rodar(s, dt, w, R, C, vm);
+  },
+  /** Mueve el casco lo que toca en este paso: gira según las ruedas, avanza si no hay nada delante y se separa de las paredes. */
+  rodar(s, dt, w, R, C, vm) {
+    const n = this.nav, va = Math.abs(s.v); if (R) w = cl(w, -va / R - 0.45, va / R + 0.45); s.gira = (s.gira || 0) + (w - (s.gira || 0)) * Math.min(1, dt * 12); s.yaw += s.gira * dt;
     const m = s.v * dt, X = s.x + Math.sin(s.yaw) * m, Z = s.z + Math.cos(s.yaw) * m, x0 = s.x, z0 = s.z; if (!n.isBlocked(X, Z) && !(s.barrera && this.corta(s, X, Z))) { s.x = X; s.z = Z; } else s.v *= 0.4;
-    if (!(s.cuela > 0)) this.apartaMuro(s, C, dt); else s.cuela -= dt; this.vigila(s, dt, x0, z0, vm); return Math.abs(m);
+    if (!(s.cuela > 0)) this.apartaMuro(s, C, dt); else s.cuela -= dt; if (vm) this.vigila(s, dt, x0, z0, vm); return Math.abs(m);
   },
   /** ¿Hay sitio detrás (o delante) para moverse? */
   hayPaso(s, [w, b, f], k) { const S = Math.sin(s.yaw) * k, C = Math.cos(s.yaw) * k, l = (k < 0 ? b : f) + 0.8; for (const o of [-w * 0.7, w * 0.7]) if (this.nav.isBlocked(s.x + S * l + C * o, s.z + C * l - S * o)) return false; return true; },

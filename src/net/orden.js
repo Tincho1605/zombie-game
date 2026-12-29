@@ -2,7 +2,7 @@
 // siguiente turno, y todos lo ejecutan a la vez. Aquí se decide qué órdenes existen y cómo se nombran las cosas del mapa en un mensaje.
 import { enPaso } from '../game/azar.js';
 /** Órdenes admitidas. Lo que no está en la lista no se ejecuta venga de quien venga. */
-export const ORDENES = ['setAuto', 'setCmd', 'lift', 'setRally', 'cancela', 'override', 'stop', 'digIn', 'sector', 'smokeOut', 'order', 'buildWall', 'fortifica', 'planta', 'place', 'power', 'fire', 'sendMiners', 'recall', 'setSci', 'research', 'orderPiece', 'launch', 'recruit', 'cancel', 'upgradeHQ', 'callConvoy', 'pideVuelo', 'postura', 'aTajo', 'doctrina', 'turnoKit', 'elige'];
+export const ORDENES = ['setAuto', 'setCmd', 'lift', 'setRally', 'cancela', 'override', 'stop', 'digIn', 'sector', 'smokeOut', 'order', 'buildWall', 'fortifica', 'planta', 'place', 'power', 'fire', 'sendMiners', 'recall', 'setSci', 'research', 'orderPiece', 'launch', 'recruit', 'cancel', 'upgradeHQ', 'callConvoy', 'pideVuelo', 'postura', 'aTajo', 'doctrina', 'turnoKit', 'elige', 'alVolante', 'mandos'];
 // lo que recibe la pantalla mientras la orden viaja: casi todo se da por bueno y, si no vale, el aviso llega con el turno
 const YA = { order: () => 'move', fortifica: ([, , b]) => b, upgradeHQ: () => true, launch: () => false };
 const num = (v) => typeof v === 'number' || typeof v === 'boolean' || typeof v === 'string' || v == null;

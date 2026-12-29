@@ -21,6 +21,7 @@ export const UNITS = {
   blackhawk: { name: 'Black Hawk', icon: 'blackhawk', air: true, armor: 1, veh: ['blackhawk', null, null], n: 1, hp: 1100, alt: 14, speed: 26, range: 30, dmg: 12, rate: 13, heavyCal: true, cap: 2, cost: 420, time: 18, pop: 2, radius: 3, req: 'hospital', desc: 'Lleva dos escuadras a cualquier punto del mapa. Selecciónalo y pulsa G para embarcar o desembarcar.' },
   cram: { name: 'C-RAM', icon: 'cram', muzzle: [2.6, 2.1], heavyCal: true, turn: 9, veh: ['cram', 'cram_turret', [0, 1.15, 0]], n: 1, hp: 1300, speed: 0, range: 44, dmg: 17, rate: 17, cost: 380, time: 0, pop: 0, radius: 2.4, fixed: true, req: 'deposito', desc: 'Phalanx de 20 mm: tritura hordas y derriba en vuelo cohetes y escombros. Colócalo cerca de tu base, una mina o un sector.' },
   claymore: { name: 'Claymore', icon: 'claymore', n: 0, cost: 20, time: 0, pop: 0, fixed: true, desc: 'Mina direccional: 700 bolas de acero hacia fuera en cuanto se acerca un zombi. Mayús para poner varias.' },
+  excava: { name: 'Excavadora blindada', corto: 'Excavadora', icon: 'excava', armor: 0.5, veh: ['excava', 'excava_torre', [0, 1.46, 0]], n: 1, hp: 2400, speed: 5.4, range: 0, unarmed: true, excava: true, cost: 240, time: 15, pop: 1, radius: 2.9, crush: 5, req: 'deposito', or: 'taller', desc: 'Ingenieros con brazo hidráulico. Cava trincheras, fosos y nidos como diez hombres a pala y rellena los socavones que frenan a tus vehículos. Desarmada: protégela.' },
   logi: { name: 'Camión logístico', corto: 'Logística', icon: 'supply', veh: ['truck', null, null], n: 1, hp: 900, speed: 8.5, range: 0, unarmed: true, cost: 110, time: 9, pop: 1, radius: 2.4, crush: 3, desc: 'LMTV con munición y combustible. Reparte solo a quien ande corto y vuelve a la base a cargar. Desarmado: protégelo.' },
 };
 /** Tropas del cuartel: no se controlan. */
@@ -30,15 +31,16 @@ export const ALLIES = {
   miner: { name: 'Mineros', icon: 'pick', ch: 'c_miner', n: 3, hp: 85, speed: 5.6, range: 0, npc: true, civil: true, unarmed: true, pop: 0 },
   civ: { name: 'Supervivientes', icon: 'people', ch: 'c_civ', n: 3, hp: 90, speed: 6, range: 0, npc: true, civil: true, unarmed: true, pop: 0 },
   civ2: { name: 'Supervivientes', icon: 'people', ch: 'c_civ2', n: 3, hp: 90, speed: 6, range: 0, npc: true, civil: true, unarmed: true, pop: 0 },
+  piloto: { name: 'Piloto', icon: 'piloto', ch: 's_op', n: 1, hp: 210, speed: 5.4, range: 0, npc: true, civil: true, unarmed: true, pop: 0 },
   dumper: { name: 'Volquete', icon: 'truck', veh: ['dumper', null, null], n: 1, hp: 780, speed: 10.5, range: 0, npc: true, unarmed: true, pop: 0, radius: 2.2, crush: 3 },
 };
 /** Las cinco bandejas de la barra: cada una con sus tarjetas, que responden a las teclas 1 a 9 mientras está abierta. */
 export const TABS = [
   { id: 'inf', name: 'Tropa', icon: 'rifle', list: ['rifle', 'mg', 'medic', 'sap', 'gren', 'sniper', 'flame', 'at', 'op'] },
-  { id: 'veh', name: 'Vehículos', icon: 'tank', list: ['technical', 'apc', 'bradley', 'tank', 'blackhawk', 'apache', 'mlrs', 'paladin', 'tel', 'logi'] },
+  { id: 'veh', name: 'Vehículos', icon: 'tank', list: ['technical', 'apc', 'bradley', 'tank', 'blackhawk', 'apache', 'mlrs', 'paladin', 'tel', 'excava', 'logi'] },
   { id: 'def', name: 'Defensas', icon: 'shield', list: ['turret', 'alambre', 'zanja', 'nido', 'wall', 'claymore', 'torre', 'cram', 'saco', 'gavion', 'erizo', 'foso', 'bengala'] },
   { id: 'obra', name: 'Construir', icon: 'wrench', list: ['puesto', 'refugio', 'cuartel', 'lab', 'fundicion', 'taller', 'medico', 'helipuerto', 'plataforma', 'polvorin', 'cisterna', 'hq', 'personal'] },
-  { id: 'apoyo', name: 'Apoyo', icon: 'plane', list: ['mortar', 'air', 'a10', 'ac130', 'reaper', 'convoy'] },
+  { id: 'apoyo', name: 'Apoyo', icon: 'plane', list: ['mortar', 'air', 'a10', 'caza', 'ac130', 'reaper', 'convoy'] },
 ];
 /** Lo que se pide desde la barra y no es ni tropa, ni edificio, ni apoyo aéreo. */
 export const OTROS = {
@@ -74,6 +76,7 @@ export const POWERS = {
   mortar: { name: 'Morteros', icon: 'mortar', cd: 42, radius: 10, desc: '9 proyectiles sobre una zona. Siempre disponible.' },
   air: { name: 'Bombardeo', icon: 'plane', cd: 80, radius: 12, req: 'radio', desc: 'Un B-52 barre una franja de 70 m.' },
   a10: { name: 'A-10', icon: 'a10', cd: 58, radius: 9, req: 'radio', desc: 'Pasada rasante con el cañón de 30 mm: una línea de 75 m, muy precisa. Puedes pedirla cerca de tu tropa.' },
+  caza: { name: 'Pasada de caza', corto: 'Caza', icon: 'caza', cd: 48, radius: 9, req: 'radio', desc: 'Un reactor a ras de suelo. No tira nada: tumba a los que tiene debajo y el estruendo se lleva detrás a los demás.' },
   ac130: { name: 'AC-130', icon: 'ac130', cd: 190, radius: 30, dur: 26, req: 'control', desc: 'Cañonero que da vueltas 26 s sobre la zona con 25, 40 y 105 mm.' },
   reaper: { name: 'Reaper', icon: 'reaper', cd: 120, radius: 34, dur: 34, req: 'cuartel', desc: 'Dron MQ-9 que vigila la zona 34 s y lanza misiles Hellfire a brutos, camionetas y grupos.' },
 };

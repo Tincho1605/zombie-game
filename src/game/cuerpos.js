@@ -1,6 +1,6 @@
 // Los cuerpos ocupan sitio: los vehículos no se encajan unos en otros, la tropa rodea los cascos y nadie se queda encima de nadie.
 /** Casco de cada vehículo en metros: [medio ancho, hacia atrás, hacia delante]. */
-export const CASCO = { technical: [1.4, 2.9, 2.9], escort: [1.4, 2.9, 2.9], apc: [1.7, 3.9, 4.0], mlrs: [1.6, 4.3, 4.7], tel: [1.9, 6.8, 7.5], bradley: [1.9, 3.6, 3.5], tank: [2.0, 4.4, 4.3], paladin: [1.8, 4.0, 3.7], cram: [1.7, 3.0, 3.6], turret: [1.6, 1.0, 1.0], logi: [1.6, 4.2, 4.7], truck: [1.6, 4.2, 4.7], dumper: [1.8, 3.7, 4.2], raider: [1.2, 2.6, 2.6], apache: [1.3, 3.2, 4.6], blackhawk: [1.5, 3.2, 5.0] };
+export const CASCO = { technical: [1.4, 2.9, 2.9], escort: [1.4, 2.9, 2.9], apc: [1.7, 3.9, 4.0], mlrs: [1.6, 4.3, 4.7], tel: [1.9, 6.8, 7.5], bradley: [1.9, 3.6, 3.5], excava: [2.0, 4.6, 3.6], tank: [2.0, 4.4, 4.3], paladin: [1.8, 4.0, 3.7], cram: [1.7, 3.0, 3.6], turret: [1.6, 1.0, 1.0], logi: [1.6, 4.2, 4.7], truck: [1.6, 4.2, 4.7], dumper: [1.8, 3.7, 4.2], raider: [1.2, 2.6, 2.6], apache: [1.3, 3.2, 4.6], blackhawk: [1.5, 3.2, 5.0] };
 const HOLGURA = 0.35, SITIO = 0.55, quieto = (s) => s.d.fixed || s.d.air || s.state === 'deploy' || s.convoy;
 /** Punto del segmento a→b más cercano a p. */
 const cerca = (px, pz, a) => { const dx = a.x1 - a.x0, dz = a.z1 - a.z0, l = dx * dx + dz * dz, t = l ? Math.max(0, Math.min(1, ((px - a.x0) * dx + (pz - a.z0) * dz) / l)) : 0; return [a.x0 + dx * t, a.z0 + dz * t]; };

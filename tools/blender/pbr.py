@@ -8,7 +8,7 @@ import os, re, sys, struct, json, subprocess
 import numpy as np
 AQUI = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, AQUI)
 TODOS = {'biomes.py': 'fsnow fjungle fvalley cliffs ores posts', 'buildings.py': 'apt_a apt_b house_a house_b walls bunker hospital depot radio nest', 'ciudad.py': 'torres1 torres2 torres3 urbano', 'frontier.py': 'convoy camp army mesas field',
-         'industry.py': 'industry mining aurora', 'rampart.py': '-', 'tunel.py': '-', 'ruinas.py': '-', 'obras.py': '-', 'zanjas.py': '-', 'tren.py': 'tren vagones blindajes linea', 'vehicles.py': 'light heavy air armor helo defs flora market cars props'}
+         'industry.py': 'industry mining aurora', 'rampart.py': '-', 'tunel.py': '-', 'ruinas.py': '-', 'obras.py': '-', 'zanjas.py': '-', 'tren.py': 'tren vagones blindajes linea', 'aereo.py': 'aereo', 'vehicles.py': 'light heavy air armor helo defs flora market cars props'}
 
 # Qué es cada material por su nombre: rugosidad, metal, cuánto varía la rugosidad, relieve en metros, de dónde sale el relieve (c: del dibujo del color; r: de un grano fino), desgaste de cantos y luz.
 MATERIA = [(re.compile('^(' + p + ')'), v) for p, v in [

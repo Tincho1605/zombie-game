@@ -54,7 +54,7 @@ const VENTANA = `if (eNoc > .02 && gl > .5 && abs(normal.y) < 2.) { vec3 wn = no
   if (h > .90) { vec3 b = fract(vSee/vec3(2.6,3.1,2.6)); b = min(b, 1.-b); gU = smoothstep(.02,.09,min(min(b.x,b.z),b.y))*(t < .72 ? vec3(1.,.62,.26) : t < .88 ? vec3(1.,.45,.12)*(.75+.25*sin(eT*9.+h*50.)*sin(eT*5.3)) : vec3(.42,.62,1.)*(.7+.3*step(.4,fract(eT*.7+h*9.))))*eNoc*(.55+t)*1.5; } } }`;
 const CASAS = ['apt_a', 'apt_b', 'house_a', 'house_b', 'torres1', 'torres2', 'torres3', 'hospital', 'posts'], SIN_LUZ = ['cars', 'urbano', 'props', 'flora', 'market', 'apt_a', 'apt_b', 'house_a', 'house_b', 'torres1', 'torres2', 'torres3'];
 const P = { metal: { bump: 0.03, spec: 0.16, gloss: 26, rim: 0.2, mat: GLASS }, build: { bump: 0.07, spec: 0.035, gloss: 12, rim: 0.08, mat: GLASS }, rock: { bump: 0.11, spec: 0.03, gloss: 10, rim: 0.08 }, leaf: { bump: 0, spec: 0.05, gloss: 14, rim: 0.12, trans: 0.17, mat: 'gM = 0.; gW = .2; gR = max(gR, .7); normal = normalize(mix(normal, (viewMatrix*vec4(-.25,1.,.1,0.)).xyz, .6));' } };
-const KIND = { metal: ['light', 'heavy', 'air', 'armor', 'helo', 'defs', 'cars', 'convoy', 'army', 'mining', 'industry', 'aurora', 'field'], rock: ['mesas', 'cliffs', 'ores', 'nest'], leaf: ['flora', 'fsnow', 'fjungle', 'fvalley'] };
+const KIND = { metal: ['light', 'heavy', 'air', 'armor', 'helo', 'defs', 'cars', 'convoy', 'army', 'mining', 'industry', 'aurora', 'field', 'aereo'], rock: ['mesas', 'cliffs', 'ores', 'nest'], leaf: ['flora', 'fsnow', 'fjungle', 'fvalley'] };
 const clase = (group) => Object.keys(KIND).find((q) => KIND[q].includes(group)) || 'build';
 /** Casas y bloques: desde lo alto conservan sus ventanas más tiempo que el resto. */
 export const esCasa = (group) => clase(group) === 'build';

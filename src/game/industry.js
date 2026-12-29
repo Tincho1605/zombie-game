@@ -137,7 +137,7 @@ export const Industry = {
     for (const m of s.members) {
       m.fl = Math.max(0, m.fl - dt * 5); let tx, tz, run = false; if (W) { const a = 0.35 + m.i * 0.62, r = W.b ? 5.4 : 3.6; tx = W.x + Math.cos(a) * r; tz = W.z + Math.sin(a) * r; } else { const o = this.slot(s, m.i); tx = s.x + o[0]; tz = s.z + o[1]; }
       const dx = tx - m.x, dz = tz - m.z, D = hyp(dx, dz); if (D > 0.45) { const v = Math.min(D, s.d.speed * Math.min(1.3, Math.max(0.45, mv ? D / 1.1 : 0.4 + D * 0.5)) * dt), nx = m.x + dx / D * v, nz = m.z + dz / D * v; if (!this.nav.isBlocked(nx, nz) || D > 5) { m.x = nx; m.z = nz; run = true; } else if (!this.nav.isBlocked(nx, m.z)) { m.x = nx; run = true; } else if (!this.nav.isBlocked(m.x, nz)) { m.z = nz; run = true; } m.yaw = turn(m.yaw, Math.atan2(dx, dz), dt * 10); }
-      if (W && !run) m.yaw = turn(m.yaw, Math.atan2(W.x - m.x, W.z - m.z), dt * 6); m.an.play(run ? (mv && s.d.speed > 4 ? 'run' : 'walk') : W ? 'mine' : 'idle'); m.an.step(dt);
+      if (W && !run) m.yaw = turn(m.yaw, Math.atan2(W.x - m.x, W.z - m.z), dt * 6); m.an.play(run ? (mv && s.d.speed > 4 ? 'run' : 'walk') : W ? 'mine' : s.oculto ? 'kneel' : 'idle'); m.an.step(dt);
     }
     if (s.home && !mv) { if (hyp(s.x - BASE.shelter.x, s.z - BASE.shelter.z) < 16) { const n = s.members.length; s.alive = false; this.squads.splice(this.squads.indexOf(s), 1); if (s.type !== 'miner') { this.people += n; this.total.saved += n; this.emit('people', n); } } else this.retry(s, BASE.shelter.x, BASE.shelter.z + 8, dt); }
   },

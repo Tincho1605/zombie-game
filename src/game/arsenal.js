@@ -7,7 +7,7 @@ const HUB = { apache: [[0, 3.62, -0.1], [0.28, 3.0, -8.55]], blackhawk: [[0, 3.5
 let disc = null, wash = null;
 export const Arsenal = {
   initArsenal() {
-    this.air = []; this.falls = []; this.mines = []; const P = this.minePool = new Pool(this.scene, 'claymore', MINES); for (let i = 0; i < MINES; i++) P.hide(i); P.trim(-1); this.rocks = new Pool(this.scene, 'chunk', 14);
+    this.air = []; this.mines = []; const P = this.minePool = new Pool(this.scene, 'claymore', MINES); for (let i = 0; i < MINES; i++) P.hide(i); P.trim(-1); this.rocks = new Pool(this.scene, 'chunk', 14);
     this.padM = (this.pads = this.map.pads || PADS).map((p) => { const m = mesh('helipad'); m.position.set(p.x, 0.02, p.z); m.scale.setScalar(0.92); m.castShadow = false; this.scene.add(m); return m; });
   },
 
@@ -60,8 +60,6 @@ export const Arsenal = {
     if (s.cd <= 0 && s.ammo > 0) { s.cd = 1 / (d.rate * M.rate); s.ammo = Math.max(0, s.ammo - 1); this.shoot(s, null, pick(s.targets.slice(0, 2)), x, y, z, 0.24); this.sfx('cannon', s.x, s.z); }
     if (s.cd2 <= 0 && e < 0.35 && s.ammo > 12 && (q.nest || q.d.heavy || q.d.veh || this.count(q.x, q.z, 6) > 6)) { s.cd2 = d.rcd; s.ammo -= 12; const n = 4 + (M.rockets ? 2 : 0); for (let i = 0; i < n; i++) this.after(i * 0.13, () => { if (!s.alive) return; const k = i % 2 ? 1 : -1, X = s.x + Math.cos(s.yaw) * 2 * k, Z = s.z - Math.sin(s.yaw) * 2 * k, tx = q.x + (rnd() - 0.5) * 7, tz = q.z + (rnd() - 0.5) * 7, D = hyp(tx - X, tz - Z); this.missile({ x: X, y: s.alt + 0.9, z: Z, tx, tz, T: 0.12 + D / 74, r: 4.6 * M.blast, dmg: d.rdmg * M.dmg, by: s, boom: 0.5 }); this.sfx('rocket', X, Z, { v: 0.6 }); this.fx.tiros.destello('rebufo', X, s.alt + 0.9, Z, X - tx, 0, Z - tz); }); }
   },
-  crash(s) { const o = s.obj; for (const q of s.cargo) { q.alive = false; this.stats.lost++; this.emit('lost', q); } s.cargo = []; this.dropSquad(s); this.stats.lost++; this.falls.push({ s, o, x: s.x, y: s.alt, z: s.z, vx: s.vx, vz: s.vz, vy: 1, w: rnd() < 0.5 ? -4.5 : 4.5 }); this.sfx('boom', s.x, s.z); this.fx.small(s.x, s.alt, s.z, 0.6); this.emit('toast', `¡${s.d.name} derribado!`, 'bad'); },
-  stepFalls(dt) { this.falls = this.falls.filter((f) => { f.vy -= 11 * dt; f.y += f.vy * dt; f.x += f.vx * dt; f.z += f.vz * dt; const o = f.o; o.position.set(f.x, Math.max(0, f.y), f.z); o.rotation.y += f.w * dt; o.rotation.x += 0.35 * dt; o.rotation.z += 0.5 * dt * Math.sign(f.w); f.s.rotor.rotation.y += dt * 16; this.fx.puff(f.x, f.y + 2.5, f.z, { r: 0.16, g: 0.15, b: 0.14, al: 0.8, s0: 1.4, s1: 5, life: 1.8, vy: 0.6, drag: 0.6 }); this.fx.flame(f.x, f.y + 2.4, f.z, { s0: 1.6, s1: 2.6, life: 0.25 }); if (f.y > 0) return true; const s = f.s; for (const q of [s.rotor, s.disc, s.tail]) q.visible = false; o.rotation.set(0.06, o.rotation.y, 0.22); o.position.y = 0; quema(o); this.explode(f.x, f.z, 7, 260, { medium: 1.1 }); this.fx.burn(f.x, f.z, 30, 2, 0.9); this.after(45, () => this.scene.remove(o)); return false; }); },
 
   // ---------- proyectiles guiados y lanzados ----------
   /** Misil, cohete o granada: vuela hasta el punto (o persigue a su blanco) y estalla. */
@@ -93,14 +91,14 @@ export const Arsenal = {
 
   // ---------- apoyo aéreo ----------
   support(id, x, z) {
-    const p = POWERS[id]; if (id === 'a10') { const ang = Math.atan2(z - HQ.z, x - HQ.x) + Math.PI / 2, dx = Math.cos(ang), dz = Math.sin(ang), m = mesh('a10'); m.scale.setScalar(1.05); m.rotation.y = Math.atan2(dx, dz); this.scene.add(m); this.air.push({ id, m, x: x - dx * 210, z: z - dz * 210, dx, dz, cx: x, cz: z, n: 0, t: 0 }); this.mark(x, z, 8, 3.4, 'air').dir = [dx, dz]; this.sfx('jet', x, z, { far: true }); return; }
+    const p = POWERS[id]; if (id === 'caza') return this.pasada(x, z); if (id === 'a10') { const ang = Math.atan2(z - HQ.z, x - HQ.x) + Math.PI / 2, dx = Math.cos(ang), dz = Math.sin(ang), m = mesh('a10'); m.scale.setScalar(1.05); m.rotation.y = Math.atan2(dx, dz); this.scene.add(m); this.air.push({ id, m, x: x - dx * 210, z: z - dz * 210, dx, dz, cx: x, cz: z, n: 0, t: 0 }); this.mark(x, z, 8, 3.4, 'air').dir = [dx, dz]; this.sfx('jet', x, z, { far: true }); return; }
     const m = mesh(id); m.scale.setScalar(id === 'ac130' ? 0.95 : 0.9); this.scene.add(m); this.air.push({ id, m, cx: x, cz: z, a: rnd() * TAU, t: 0, T: p.dur, R: id === 'ac130' ? 46 : 38, y: id === 'ac130' ? 44 : 34, v: id === 'ac130' ? 0.42 : 0.36, c1: 2, c2: 3.5, c3: 1.6 }); this.mark(x, z, p.radius, p.dur, id); this.sfx('prop', x, z, { far: true });
   },
   stepAir(dt) {
     this.stepFalls(dt); this.stepMines(dt); if (!this.air.length) return; const M = this.mod;
     this.air = this.air.filter((a) => {
       a.t += dt; if (a.id === 'a10') {
-        const v = 84, al = (a.x - a.cx) * a.dx + (a.z - a.cz) * a.dz; a.x += a.dx * v * dt; a.z += a.dz * v * dt; a.m.position.set(a.x, 24 + Math.max(0, al) * 0.09, a.z); a.m.rotation.x = -Math.max(0, Math.min(0.2, al * 0.002)); if (al > -92 && !a.brrt) { a.brrt = true; this.sfx('brrrt', a.cx, a.cz, { far: true }); }
+        const v = 84, al = (a.x - a.cx) * a.dx + (a.z - a.cz) * a.dz; if (al > -62) this.peligroA10(a); a.x += a.dx * v * dt; a.z += a.dz * v * dt; a.m.position.set(a.x, 24 + Math.max(0, al) * 0.09, a.z); a.m.rotation.x = -Math.max(0, Math.min(0.2, al * 0.002)); if (al > -92 && !a.brrt) { a.brrt = true; this.sfx('brrrt', a.cx, a.cz, { far: true }); }
         while (a.n < 64 && al > -92 + a.n * 1.45) { const k = a.n++, X = a.cx + a.dx * (-38 + k * 1.2) + (rnd() - 0.5) * 5.5, Z = a.cz + a.dz * (-38 + k * 1.2) + (rnd() - 0.5) * 5.5; this.fx.tiros.bala('gau', a.x + a.dx * 6, 23, a.z + a.dz * 6, X, 0.2, Z); if (k % 2) this.fx.tiros.destello('gau', a.x + a.dx * 7, 22.6, a.z + a.dz * 7, a.dx, -0.3, a.dz); this.after(0.08, () => { this.fx.dirt(X, Z, 0.6); this.fx.tiros.chispas(X, 0.4, Z, 5); if (k % 3 === 0) { this.fx.muzzle(X, 0.7, Z, 1.2); this.ground.scorch(X, Z, 1.7, 0.6); } if (k % 9 === 0) this.stage.shake += this.ve(X, Z) ? 0.07 : 0; this.near(X, Z, 3.1 * M.blast, (q) => { q.hitBy = { heavyCal: true }; q.vx = a.dx * 5; q.vz = a.dz * 5; this.hitZed(q, 210 * M.dmg, null, a.dx * 3, a.dz * 3); q.hitBy = null; }); for (const n of this.nests) if (n.alive && hyp(n.x - X, n.z - Z) < 6) this.hurtNest(n, 75 * M.dmg); this.bury(X, Z, 2, 90); }); }
         if (al < 280) return true; this.scene.remove(a.m); return false;
       }

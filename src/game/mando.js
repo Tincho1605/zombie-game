@@ -17,7 +17,7 @@ export const Mando = {
   release(s) { if (!s.force) return; s.force.sq = s.force.sq.filter((q) => q !== s); s.force = null; s.duty = ''; s.pace = 1; },
   /** Una orden tuya aparta a la escuadra del plan durante medio minuto. */
   override(L) { for (const s of L) if (s.auto || this.cmd.on) { s.manT = this.t + 30; this.release(s); } },
-  eligible(s) { return s.alive && s.type !== 'logi' && !s.d.npc && !s.d.fixed && !s.d.civil && !s.d.arty && !s.d.air && !s.aboard && (s.auto || this.cmd.on) && this.t > (s.manT || 0); },
+  eligible(s) { return s.alive && !s.man && !s.d.excava && s.type !== 'logi' && !s.d.npc && !s.d.fixed && !s.d.civil && !s.d.arty && !s.d.air && !s.aboard && (s.auto || this.cmd.on) && this.t > (s.manT || 0); },
   fit(s) { return (s.veh ? s.hp / s.maxHp : s.members.reduce((n, m) => n + (ok(m) ? Math.min(1, m.hp / m.maxHp) : 0), 0) / Math.max(1, s.d.n)) * Math.min(1, 0.35 + Math.min(s.mun ?? 1, s.gas ?? 1) * 3); },
   might(F) { return F.sq.reduce((n, s) => n + (POWER[s.type] || 3) * this.fit(s) * (1 + s.rank * 0.15) * this.mod.dmg, 0); },
   /** Fuerza enemiga alrededor de un punto, en la misma unidad. */

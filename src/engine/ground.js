@@ -89,6 +89,8 @@ export class Ground {
   dispose() { this.huellas.dispose(); this.tHoyo.dispose(); for (const t of this.tiles) t.tex?.dispose(); this.wide.tex.dispose(); this.black.dispose(); this.bio.dispose(); this.tgeo.dispose(); }
   /** El cráter enseña la tierra de debajo: oscura en la nieve, rojiza en la selva. */
   crater(x, z, r) { this.decals.crater.add(x, z, r * 2.15, 0, Math.random() * 4 | 0, 1, SOIL[biomeAt(x, z)] || 0); }
+  /** Tierra echada encima: se borran el socavón y lo quemado de alrededor. */
+  rellena(x, z, r) { for (const k of ['crater', 'scorch', 'ejecta']) { const D = this.decals[k], n = Math.min(D.i, D.max), a = D.a.array, b = D.b.array; for (let i = 0; i < n; i++) if (Math.hypot(a[i * 4] - x, a[i * 4 + 1] - z) < r * 0.8) b[i * 4 + 2] = 0; D.b.needsUpdate = true; } }
   scorch(x, z, r, a = 0.8) { this.decals.scorch.add(x, z, r * 2, Math.random() * 6.28, 4 + (Math.random() * 4 | 0), a); }
   /** Rayos de tierra quemada alrededor de un impacto grande. */
   ejecta(x, z, r, a = 0.95) { this.decals.ejecta.add(x, z, r * 2, Math.random() * 6.28, Math.random() * 4 | 0, a); }

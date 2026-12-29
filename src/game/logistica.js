@@ -5,7 +5,7 @@ const hyp = Math.hypot, TAU = Math.PI * 2, gap = (a, b) => { const d = Math.abs(
 /** Cargadores que lleva encima cada soldado; el resto hay que traérselo. */
 export const CARGA = { rifle: 6, mg: 6, medic: 5, sap: 5, gren: 6, sniper: 10, at: 5, op: 8 };
 /** Metros que recorre cada vehículo con el depósito lleno: los más pesados beben más. */
-export const ALCANCE = { technical: 2600, apc: 2000, bradley: 1600, tank: 1250, mlrs: 1700, paladin: 1400, tel: 1600, logi: 5200 };
+export const ALCANCE = { technical: 2600, apc: 2000, bradley: 1600, excava: 1800, tank: 1250, mlrs: 1700, paladin: 1400, tel: 1600, logi: 5200 };
 const PASO = 0.25;
 
 export const Logistica = {
