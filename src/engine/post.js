@@ -29,7 +29,7 @@ export class Reflejos {
     this.r = rt(); const u = this.u = { ...LUZ, t: { value: null }, d: { value: null }, lm: { value: null }, hv: { value: new THREE.Vector2() }, per: { value: 0 }, fz: { value: 1499 }, vi: { value: new THREE.Matrix4() }, L: { value: 20 }, lC: { value: null } };
     this.m = pase(`varying vec2 v; uniform sampler2D t,d,lm; uniform vec2 hv; uniform float per,fz,L; uniform mat4 vi; uniform vec3 lC; ${CIELOR} ${CHARCO} ${PUNTO}
       vec2 U(vec3 q){ return (per > .5 ? q.xy/(hv*max(.01,-q.z)) : q.xy/hv)*.5+.5; }
-      void main(){ gl_FragColor = vec4(0.); float a = texture2D(t,v).a; vec2 tz = vec2(textureSize(d,0)), v1 = (floor(v*tz)+.5)/tz; if (a > .985 || texture2D(d,v1).r > .99996) return; vec3 p = P(v1), w = (vi*vec4(p,1.)).xyz, up = (vec4(0.,1.,0.,0.)*vi).xyz, n = up; float ref = 1.-a;
+      void main(){ gl_FragColor = vec4(0.); float a = texture2D(t,v).a; vec2 tz = vec2(textureSize(d,0)), v1 = (floor(v*tz)+.5)/tz; if (a > .985 || texture2D(d,v1).r > .99996) return; vec3 p = P(v1), w = (vi*vec4(p,1.)).xyz, up = (vec4(0.,1.,0.,0.)*vi).xyz, n = up; if (w.z > 1342.) return; float ref = 1.-a; // bajo tierra no hay agua ni cielo que reflejar
         if (a < .13 && abs(w.y) < .5) ref = charco(w.xz)*.36;
         if (ref < .02) return;
         if (w.y > .35) { vec2 e = 1./vec2(textureSize(d,0)); vec3 x = P(v1+vec2(e.x,0.))-p, b = p-P(v1-vec2(e.x,0.)), y = P(v1+vec2(0.,e.y))-p, c = p-P(v1-vec2(0.,e.y)); n = normalize(cross(abs(x.z)<abs(b.z)?x:b, abs(y.z)<abs(c.z)?y:c)); }
