@@ -1,7 +1,7 @@
 // El modo tren: una vuelta al mundo de estación en estación. Los vagones son unidades que siguen la vía, la tropa pelea encima y baja en las paradas.
 // Como la Partida rápida, estas reglas se ponen encima de la partida normal solo en este modo.
 import * as THREE from 'three'; import { mesh, FieldPool } from '../engine/assets.js'; import { rnd } from './azar.js'; import { Game } from './game.js'; import { biomeAt } from './biomes.js'; import { CELL } from './nav.js';
-import { via, cerca, hasta, LARGO, PARADAS } from './via.js'; import { VAGONES, LOCO, MOTOR, SUBIR, BLINDAJES, ARMAS, TROPA_TREN, RUEDAS, PASO, PRIMERO, SUELO, TECHO } from './vagones.js'; import { Eventos } from './eventos_tren.js';
+import { via, cerca, hasta, LARGO, PARADAS } from './via.js'; import { VAGONES, LOCO, MOTOR, SUBIR, BLINDAJES, ARMAS, TROPA_TREN, RUEDAS, PASO, PRIMERO, SUELO, TECHO, pisoDe } from './vagones.js'; import { Eventos } from './eventos_tren.js';
 const G = Game.prototype, hyp = Math.hypot, TAU = Math.PI * 2, cl = (v, a, b) => Math.max(a, Math.min(b, v)), nada = () => {}, pick = (a) => a[rnd() * a.length | 0], turn = (a, b, k) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return a + cl(d, -k, k); };
 /** Metros que se adelanta la locomotora en la parada para que el andén quede a media altura del tren. */
 const ADELANTE = 42, ANCHO = 1.5, LOMO = 5.7;
@@ -188,16 +188,20 @@ export const Tren = {
     const c = b.car, T = this.tren, v = s.garrison; if (v) v.squads = v.squads.filter((q) => q !== s); s.garrison = b; b.squads.push(s); s.path = []; s.state = 'idle'; s.goBuilding = null; s.iba = false; for (const m of s.members) { if (!v?.car) { const [u, w] = this.enEd(b, m.x, m.z); m.ts = c.off - cl(w, -5, 5); m.tu = cl(u, -2.3, 2.3); m.y ||= 0; } m.post = m.way = null; m.cov = 0.35; m.vel = 0; if (m.st === 'down') { m.st = 'ok'; m.help = null; m.hp = Math.max(m.hp, m.maxHp * 0.3); } } this.sfx('garrison', b.x, b.z); this.emit('garrison', s, b);
   },
   /** Deja a la tropa ya en su sitio del vagón, sin verla trepar. */
-  asienta(s) { const c = s.garrison.car; s.members.forEach((m, i) => { const [ts, tu] = this.asiento(s, c, i); m.ts = ts; m.tu = tu; m.y = c.b.h; }); this.aBordo(0); },
+  asienta(s) { const c = s.garrison.car; s.members.forEach((m, i) => { const [ts, tu] = this.asiento(s, c, i); m.ts = ts; m.tu = tu; m.y = this.piso(c, ts, tu); m.an.corta = true; }); this.aBordo(0); },
   asiento(s, c, i) { const n = s.members.length, k = c.b.squads.indexOf(s), P = Math.max(1, c.b.slots), o = def(c); if (c.k === 'loco') return [c.off + 5.2 - i * 0.9, i % 2 ? 0.55 : -0.55]; if (o.arma || c.k === 'grua') { const e = [4.7, -4.7, 3.7, -3.7][i % 4]; return [c.off - e, (i % 2 ? 1 : -1) * 0.85]; } const L = 9.2 / P, a = 4.6 - k * L; return [c.off - (a - (i + 0.5) * L / Math.max(n, 1)), (i % 2 ? 1 : -1) * 0.72]; },
+  /** Altura a la que se pisa en ese punto del tren. */
+  piso(c, ts, tu) { return pisoDe(c.k, def(c).abierto, c.off - ts, tu); },
   aBordo(dt) {
     const T = this.tren; for (const c of T.cars) for (const s of c.b.squads) {
       s.x = c.b.x; s.z = c.b.z; const g = c.g || 0; s.members.forEach((m, i) => {
-        if (m.ts === undefined) { m.ts = c.off; m.tu = 0; } const [gs, gu] = this.asiento(s, c, i); let d = gs - m.ts; const sube = m.y < 0.9 * c.b.h && Math.abs(d) < 8 && Math.abs(m.tu) > 1; if (sube) d = 0; m.tw = Math.abs(d) > 0.3; const k = m.tw ? 4.5 * dt : 1.6 * dt; if (Math.abs(d) > 9 && m.ts > c.off + 60) m.ts = gs; m.ts += cl(d, -k, k); const e = this.carEn(m.ts), h = def(e).abierto ? SUELO : TECHO; m.y += cl(h - m.y, -5 * dt, (sube ? 3.3 : 5) * dt); if (!sube || m.y > h - 1.1) m.tu += cl((m.tw ? cl(m.tu, -0.5, 0.5) : gu) - m.tu, -2.4 * dt, 2.4 * dt);
-        const q = via(T.s - m.ts), S = Math.sin(q[2]), K = Math.cos(q[2]); m.x = q[0] + K * m.tu; m.z = q[1] - S * m.tu; m.yaw += g; if (m.tw) m.yaw = turn(m.yaw, q[2] + (d > 0 ? Math.PI : 0), dt * 9); else if (!m.tgt && !s.targets.length) m.yaw = turn(m.yaw, q[2] + (m.tu < 0 ? -1.35 : 1.35), dt * 2.5); m.vx = m.vz = 0;
+        if (m.ts === undefined) { m.ts = c.off; m.tu = 0; } const [gs, gu] = this.asiento(s, c, i); let d = gs - m.ts; const sube = m.y < 0.9 * this.piso(c, gs, gu) && Math.abs(d) < 8 && Math.abs(m.tu) > 1; if (sube) d = 0; m.tw = Math.abs(d) > 0.3; const k = m.tw ? 4.5 * dt : 1.6 * dt; if (Math.abs(d) > 9 && m.ts > c.off + 60) m.ts = gs; m.ts += cl(d, -k, k); const e = this.carEn(m.ts), h = this.piso(e, m.ts, m.tu); m.y += cl(h - m.y, -5 * dt, (sube ? 3.3 : 5) * dt); if (!sube || m.y > h - 1.1) m.tu += cl((m.tw ? cl(m.tu, -0.5, 0.5) : gu) - m.tu, -2.4 * dt, 2.4 * dt);
+        const q = via(T.s - m.ts), S = Math.sin(q[2]), K = Math.cos(q[2]); m.x = q[0] + K * m.tu; m.z = q[1] - S * m.tu; m.yaw += g; if (m.tw) m.yaw = turn(m.yaw, q[2] + (d > 0 ? Math.PI : 0), dt * 9); else if (!m.tgt && !s.targets.length) m.yaw = turn(m.yaw, q[2] + (m.tu < 0 ? -1.35 : 1.35), dt * 2.5); m.vx = m.vz = 0; this.lleva(m.an, S, K, dt);
       });
     }
   },
+  /** Lo que el tren ha llevado a cada cuerpo: eso no son pasos suyos, y sin descontarlo «corren» en el sitio. */
+  lleva(an, S, K, dt) { const v = this.tren.v * dt; an.lx = (an.lx || 0) + S * v; an.lz = (an.lz || 0) + K * v; },
   carEn(ts) { const C = this.tren.cars; let b = C[0], bd = 1e9; for (const c of C) { const d = Math.abs(c.off - ts); if (d < bd) { bd = d; b = c; } } return b; },
   pose(s, m, run, q, F, g, dt) { return G.pose.call(this, s, m, m.tw && s.garrison?.car ? 1 : run, q, F, g, dt); },
   enter(s, b) { if (!b.car) return G.enter.call(this, s, b); if (!b.car.s.alive || (b.squads.length >= b.slots && !b.squads.includes(s))) { s.goBuilding = null; return; } if (this.rectDist(b, s.x, s.z) < 4.6) return this.embarca(s, b); if (this.tren.v < 1.2) this.move(s, ...this.nav.free(...this.junto(b.car, s), 6)); },
@@ -229,7 +233,7 @@ export const Tren = {
   // ---------- infectados sobre el tren ----------
   stepZed(q, dt) { if (!q.monta) return G.stepZed.call(this, q, dt); this.stepMonta(q, dt); },
   stepMonta(q, dt) {
-    const T = this.tren, M = q.monta; q.fl = Math.max(0, q.fl - dt * 5); if (q.burn > 0) { q.burn -= dt; q.hp -= 17 * dt; } if (T.niv('genera') > 2) q.hp -= 55 * dt; if (q.hp <= 0) return this.killZed(q); const c = this.carEn(M.ts), alto = def(c).abierto ? SUELO : TECHO; q.c0 = c; if (c.k === 'pinchos') q.hp -= 60 * c.n * dt; const v = via(T.s - M.ts), S = Math.sin(v[2]), K = Math.cos(v[2]);
+    const T = this.tren, M = q.monta; q.fl = Math.max(0, q.fl - dt * 5); if (q.burn > 0) { q.burn -= dt; q.hp -= 17 * dt; } if (T.niv('genera') > 2) q.hp -= 55 * dt; if (q.hp <= 0) return this.killZed(q); const c = this.carEn(M.ts), alto = this.piso(c, M.ts, M.tu); q.c0 = c; if (c.k === 'pinchos') q.hp -= 60 * c.n * dt; const v = via(T.s - M.ts), S = Math.sin(v[2]), K = Math.cos(v[2]); this.lleva(q.an, S, K, dt);
     if (M.sube) { q.y += dt * 1.9; q.yaw = v[2] + (M.tu < 0 ? Math.PI / 2 : -Math.PI / 2); if (q.an.clip !== 'attack' || q.an.done) q.an.play('attack', true); if (q.y >= alto) { q.y = alto; M.sube = 0; } else if (q.y > alto - 0.7) M.tu *= 0.9; if (T.v > 8 && rnd() < dt * 0.12) { q.monta = null; this.topple(q, 0.8); q.y = 0; } }
     else {
       q.y += cl(alto - q.y, -6 * dt, 3 * dt); let b = null, bd = 1e9; for (const k of T.cars) if (Math.abs(k.off - M.ts) < 40) for (const s of k.b.squads) for (const m of s.members) { const d = Math.abs(m.ts - M.ts) + Math.abs(m.tu - M.tu) * 0.3; if (d < bd) { bd = d; b = [s, m]; } } M.cd -= dt; M.tu += cl((b && bd < 3 ? b[1].tu : 0) - M.tu, -1.2 * dt, 1.2 * dt); q.tgt = b ? { m: b[1], s: b[0], x: b[1].x, z: b[1].z, D: bd } : null;

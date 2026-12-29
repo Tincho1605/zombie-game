@@ -3,6 +3,10 @@
 export const PASO = 11.8, PRIMERO = 12.5;
 /** Alturas a las que va la tropa: sobre el suelo de un vagón abierto o sobre el techo de uno cerrado. */
 export const SUELO = 1.28, TECHO = 3.62;
+/** A qué altura pisa quien va encima, según el vagón y dónde (z: metros hacia delante desde el centro; x: a qué lado). Sacado de los modelos. */
+const CARGA = [[1.25, 1.25, 1.25, 1.25, 2.1, 1.25, 1.95, 1.25, 1.25], [1.25, 1.25, 1.95, 2.2, 1.25, 1.25, 1.25, 1.25, 2]];
+const PISO = { tropa: () => 1.25, carga: (z, x) => (z > 1.8 ? 2.74 : CARGA[x > 0 ? 1 : 0][Math.max(0, Math.min(8, Math.round((z + 5) / 0.8)))]), cisterna: () => 3.32, agua: () => 3.32, pinchos: () => 2.76, genera: (z) => (z < -2.1 ? 1.25 : z > 0.3 && z < 1.8 ? 2.45 : 3.02), drones: (z) => (z < 1.1 ? 1.68 : TECHO), loco: (z) => (z < 1.1 ? 3.28 : z < 4.2 ? 4.05 : 2.72) };
+export const pisoDe = (k, abierto, z, x) => PISO[k]?.(z, x) ?? (abierto ? SUELO : TECHO);
 const arma = (o) => ({ turn: 5, armor: 1, ...o });
 /** Armas de las torretas, por nivel. `tipo` es el arma del juego de la que toma el sonido y el fogonazo. */
 export const ARMAS = {
