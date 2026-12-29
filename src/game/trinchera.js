@@ -5,7 +5,7 @@ const hyp = Math.hypot, VEC = [1, -1, N, -N], TRAMO = 4, HILERA = 1.05;
 export const Trinchera = {
   // ---------- las de los bandidos ----------
   initTrinchera() {
-    this.zflT = 0; if (this.barrio || this.bat || this.rap || this.tren) return; for (const c of this.camps) {
+    this.zflT = 0; this.asaltos = []; if (this.barrio || this.bat || this.rap || this.tren) return; for (const c of this.camps) {
       const a0 = Math.atan2(HQ.x - c.x, HQ.z - c.z); let mejor = null; for (const D of [26, 22, 30]) for (const da of [0, 0.4, -0.4, 0.8, -0.8, 1.3, -1.3]) { const a = a0 + da, S = Math.sin(a), C = Math.cos(a), q = (u) => ({ x: c.x + S * D + C * u, z: c.z + C * D - S * u }); let run = [], top = []; for (const u of this.traza('zanja', q(-15), q(15))) { if (this.sirveZanja(u.x, u.z)) run.push(u); else { if (run.length > top.length) top = run; run = []; } } if (run.length > top.length) top = run; const w = top.length - Math.abs(da) * 1.5; if (top.length > 7 && (!mejor || w > mejor.w)) mejor = { w, L: top.slice(0, 18), a }; if (mejor && mejor.w > 15) break; }
       if (!mejor) continue; for (const u of mejor.L) this.monta('zanja', { x: u.x, z: u.z, ry: 0 }, true); c.zanja = mejor.L.map((u) => this.nav.i(u.x, u.z)); const n = Math.min(5, 3 + Math.round(this.diff.horde)); for (let i = 0; i < n; i++) { const u = mejor.L[Math.floor((i + 0.5) / n * mejor.L.length)], b = this.bandit(['gun', 'mg', 'gun', 'gun', 'rpg'][i], u.x, u.z, c.band); b.zanja = { x: u.x, z: u.z, cov: 0.9 }; b.post = b.zanja; b.y = -1.37; b.home = b.zanja; b.yaw = mejor.a; }
     }
@@ -23,13 +23,13 @@ export const Trinchera = {
   // ---------- órdenes ----------
   /** Una escuadra entra y las demás la apoyan con fuego desde fuera. Devuelve las que ya tienen su papel. */
   planAsalto(list, x, z) {
-    const inf = list.filter((s) => !s.veh && !s.d.arty && !s.d.unarmed); if (!inf.length) return null; const R = this.zanjaEn(x, z); if (!R) return null; const val = (s) => hyp(s.x - x, s.z - z) + (/sniper|mg|at|medic|gren/.test(s.type) ? 60 : 0) + (s.type === 'op' ? -15 : 0) + (s.members.length < 2 ? 40 : 0), s = inf.sort((a, b) => val(a) - val(b))[0]; if (s.asalto && s.asalto.R.L.includes(R.L[0])) return inf; this.asalta(s, R);
+    const inf = list.filter((s) => !s.veh && !s.d.arty && !s.d.unarmed); if (!inf.length) return null; const R = this.zanjaEn(x, z); if (!R) return null; const val = (s) => hyp(s.x - x, s.z - z) + (/sniper|mg|at|medic|gren/.test(s.type) ? 60 : 0) + (s.type === 'op' ? -15 : 0) + (s.members.length < 2 ? 40 : 0), s = inf.sort((a, b) => val(a) - val(b))[0]; if (s.asalto && s.asalto.R.L.includes(R.L[0])) return inf; this.asalta(s, R); s.asalto.apoyo = inf.filter((o) => o !== s);
     const m = R.L[R.L.length >> 1]; inf.filter((o) => o !== s).forEach((o, i) => { o.asalto = null; o.goBuilding = o.attack = null; if (o.garrison) return; const a = Math.atan2(o.x - m.x, o.z - m.z) + (i % 2 ? 0.25 : -0.25) * (1 + (i >> 1)), r = Math.min(hyp(o.x - m.x, o.z - m.z), this.range(o) * 0.75), p = this.nav.free(m.x + Math.sin(a) * r, m.z + Math.cos(a) * r, 8); this.move(o, p[0], p[1]); o.duty = null; }); return inf;
   },
   asalta(s, R) {
     if (s.garrison) this.leave(s); const L = R.L, a = L[0], b = L.at(-1); if (hyp(b.x - s.x, b.z - s.z) < hyp(a.x - s.x, a.z - s.z)) L.reverse(); // se entra por el extremo más próximo
     const e = L[0], h = L[Math.min(3, L.length - 1)]; let ux = e.x - h.x, uz = e.z - h.z; const l = hyp(ux, uz) || 1; ux /= l; uz /= l; const v = Math.atan2(s.x - e.x, s.z - e.z), w = Math.atan2(ux, uz); let g = v - w; while (g > Math.PI) g -= Math.PI * 2; while (g < -Math.PI) g += Math.PI * 2; const k = w + Math.max(-1.1, Math.min(1.1, g)); let p = null; for (const r of [16, 13, 19, 10]) { const X = e.x + Math.sin(k) * r, Z = e.z + Math.cos(k) * r; if (!this.nav.isBlocked(X, Z) && !this.nav.campo[this.nav.i(X, Z)]) { p = [X, Z]; break; } } p ||= this.nav.free(s.x, s.z, 8);
-    s.asalto = { R, ph: 'acerca', t: 0, f: 0, p, n: 0, gr: 0, t0: this.t, k0: s.kills }; s.goBuilding = s.attack = null; s.auto0 = s.auto; if (hyp(p[0] - s.x, p[1] - s.z) > 4) this.move(s, ...p); s.manT = Math.max(s.manT || 0, this.t + 40); this.tactic(s, 'asalto', 'Se acerca a la trinchera'); this.emit('asalto', s);
+    s.asalto = { R, ph: 'acerca', t: 0, f: 0, p, n: 0, gr: 0, t0: this.t, k0: s.kills }; this.asaltos.push(s); s.goBuilding = s.attack = null; if (hyp(p[0] - s.x, p[1] - s.z) > 4) this.move(s, ...p); s.manT = Math.max(s.manT || 0, this.t + 40); this.tactic(s, 'asalto', 'Se acerca a la trinchera'); this.emit('asalto', s);
   },
   // ---------- el asalto ----------
   /** Lleva la cuenta del asalto; el movimiento y el tiro son los de siempre, con cada hombre en su sitio de la fila. */
@@ -46,7 +46,9 @@ export const Trinchera = {
       const n = Math.min(C.length - 1, Math.floor(Q.f)), F = this.enemigosEn(Q.R); let cerca = 1e9, ob = null; for (const q of F) { let j = 0, w = 1e9; for (let k = 0; k < C.length; k++) { const D = hyp(C[k].x - q.x, C[k].z - q.z); if (D < w) { w = D; j = k; } } const D = Math.abs(j - n); if (D < cerca) { cerca = D; ob = [q, j]; } }
       Q.cerca = cerca; const T = Math.floor(n / TRAMO); this.tactic(s, 'asalto', `Limpia la trinchera: tramo ${T + 1} de ${Math.ceil(C.length / TRAMO)}`); const cabeza = L.reduce((m, o) => Math.min(m, hyp(o.x - C[n].x, o.z - C[n].z)), 1e9);
       if (ob && cerca >= 4 && cerca < 10 && Q.gr <= 0 && s.frags > 0 && !L.some((m) => hyp(m.x - ob[0].x, m.z - ob[0].z) < 6.5)) { Q.gr = 3.4; Q.esp = 1.9; this.lanza(s, libre(), ob[0].x, ob[0].z); }
-      Q.esp = Math.max(0, (Q.esp || 0) - dt); if (!Q.esp && cerca > 3 && cabeza < 2.6) Q.f = Math.min(C.length - 1, Q.f + dt * (F.length ? 1.15 : 1.9)); if (cerca <= 3) Q.t = 0; else if (Q.t > 14 && ob) { Q.f = Math.min(C.length - 1, Q.f + 1); Q.t = 9; }
+      Q.esp = Math.max(0, (Q.esp || 0) - dt); const f0 = Q.f; if (!Q.esp && (cerca > 3 || Q.atas > 3.5) && (cabeza < 2.6 || Q.atas > 3.5)) Q.f = Math.min(C.length - 1, Q.f + dt * (F.length ? 1.15 : 1.9));
+      // si algo lo frena (un recodo sin visión, el primero atendiendo a un herido), a los pocos segundos siguen de todas formas
+      if (Q.atas > 6) Q.atas = 0; Q.atas = Q.f > f0 && !(Q.atas > 3.5) ? 0 : (Q.atas || 0) + dt;
       if (!F.length && Q.f >= C.length - 1.01) return fin('Trinchera tomada', true);
     }
     const c = L.reduce((p, m) => [p[0] + m.x / L.length, p[1] + m.z / L.length], [0, 0]), k = Math.min(1, dt * 3); if (!V.isBlocked(...c)) { s.x += (c[0] - s.x) * k; s.z += (c[1] - s.z) * k; }
@@ -60,7 +62,10 @@ export const Trinchera = {
   // ---------- los de dentro ----------
   stepTrinchera(dt) {
     if (!this.zan.size) return; this.zflT -= dt; if (this.zflT <= 0) { this.zflT = 0.4; const Z = this.zan, L = []; for (const c of Z.values()) c.fl = 99; for (const s of this.squads) if (!s.veh) for (const m of s.members) if (m.y < -0.6 && !m.inside) { const c = Z.get(this.nav.i(m.x, m.z)); if (c && c.fl) { c.fl = 0; L.push(c); } } for (const m of this.bandits) if (m.y < -0.6 && !m.dead) { const c = Z.get(this.nav.i(m.x, m.z)); if (c && c.fl) { c.fl = 0; L.push(c); } } for (let k = 0; k < L.length; k++) { const c = L[k]; if (c.fl > 30) break; for (const v of VEC) { const o = Z.get(c.i + v); if (o && o.f >= 1 && o.fl > c.fl + 1) { o.fl = c.fl + 1; L.push(o); } } } this.zfl = L.length > 0; }
-    this.asT = (this.asT ?? 2) - dt; if (this.asT > 0) return; this.asT = 1.5; // las que actúan solas también asaltan
+    this.asT = (this.asT ?? 2) - dt; if (this.asT > 0) return; this.asT = 1.5;
+    // si la escuadra que ha entrado cae, la releva una de las que cubrían
+    const A = this.asaltos; this.asaltos = []; const siguen = A.filter((s) => { const Q = s.asalto; if (!Q) return false; if (s.alive && s.members.some((m) => m.st === 'ok')) return true; const o = (Q.apoyo || []).filter((q) => q.alive && !q.asalto && !q.garrison && this.up(q).length).sort((a, b) => /sniper|mg|at|medic|gren/.test(a.type) - /sniper|mg|at|medic|gren/.test(b.type) || this.up(b).length - this.up(a).length)[0]; s.asalto = null; if (!o || !Q.R.L.some((c) => this.zan.has(c.i))) return false; const R = this.ramal(Q.R.L.find((c) => this.zan.has(c.i)).i); this.asalta(o, R); o.asalto.apoyo = Q.apoyo.filter((q) => q !== o); this.say(this.up(o)[0], '¡Os relevamos, entramos nosotros!'); return false; }); this.asaltos.unshift(...siguen);
+    // las que actúan solas también asaltan
     for (const s of this.squads) if (s.auto && !s.veh && !s.asalto && !s.garrison && !s.cqb && s.members.length > 1 && s.foe?.k === 'gun' && s.foe.q?.zanja && s.foe.d < 30 && this.eligible(s) && !/sniper|mg|at|medic|gren/.test(s.type)) { const R = this.zanjaEn(s.foe.q.x, s.foe.q.z); if (R && !this.squads.some((o) => o.asalto && o.asalto.R.L.includes(R.L[0]))) { this.asalta(s, R); break; } }
   },
   /** Un infectado dentro de la zanja va por ella hacia quien tenga a mano; si no hay nadie, trepa y sigue. */
