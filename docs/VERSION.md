@@ -1,10 +1,22 @@
-Versión de escritorio de Horda Cero, con siete formas de jugar y cooperativo. Ahora también en inglés.
+Versión de escritorio de Horda Cero, con ocho formas de jugar y cooperativo. Ahora también en inglés.
 
 ## Qué descargar
 
 - **Windows**: `HordaCero-Windows.exe`. Como el juego aún no está firmado, Windows puede mostrar «Windows protegió su PC». Pulsa **Más información** y después **Ejecutar de todas formas**.
 - **Linux**: `HordaCero-Linux.AppImage`. Dale permiso de ejecución y ábrelo.
 - **Mac**: `HordaCero-Mac.dmg`. Puede tardar un poco más en aparecer aquí. Como no está firmado, la primera vez el Mac lo bloquea: intenta abrirlo, ve a **Ajustes del Sistema > Privacidad y seguridad** y pulsa **Abrir igualmente**. En versiones antiguas de macOS basta con clic derecho y **Abrir**.
+
+## Novedades de la 4.4
+
+**Modo tren**
+
+- Un tren blindado, catorce estaciones y los cinco biomas. Se pelea en marcha y en cada parada; al liberar las catorce empieza otra vuelta, más difícil.
+- **Las estaciones** no son todas iguales: hay que tomarlas, aguantar en ellas, rescatar a los vecinos, destruir un nido o echar a los bandidos.
+- **53 problemas** a bordo y fuera: se rompe una pieza y hay que ir a por el repuesto, falta un tramo de vía, hay un árbol cruzado, arde un vagón, sube un polizón… Con sus causas, lugares y complicaciones salen más de 36.000 combinaciones.
+- **23 tipos de vagón** con tres niveles cada uno: tropa, torretas, cocina, laboratorio de comida, taller, hospital, armería, grúa, drones, cohetes y más. El tren llega a tirar de 22.
+- **10 blindajes** que cambian el aspecto y el comportamiento: los pinchos hieren a quien muerde, las rejas no dejan trepar y el reactivo explota hacia fuera.
+- El maquinista avisa de viva voz, y una guía corta te acompaña hasta la primera estación.
+- Se guarda en cada estación. Si pierdes, vuelves a la última.
 
 ## Novedades de la 4.3
 

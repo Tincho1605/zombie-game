@@ -21,9 +21,11 @@ Licencia [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
 | [wind zuni](https://freesound.org/s/565596/) | C-V |
 | [Diesel idle 2](https://freesound.org/s/565597/) | C-V |
 | [20180208 Boots on asphalt in a parking garage](https://freesound.org/s/563968/) | cabled_mess |
+| [NYC Subway train, screeching to a halt](https://freesound.org/s/187313/) | carroll27 |
 | [Handgun / Pistol Removing Mag and Inserting Mag Foley](https://freesound.org/s/456195/) | CEsposito98 |
 | [bird flapping 2](https://freesound.org/s/543114/) | Clusman |
 | [Blue Angels flyby](https://freesound.org/s/425049/) | cognito perceptu |
+| [freight cars passing](https://freesound.org/s/370872/) | cognito perceptu |
 | [G05-18 2 Engine Prop Takes Off](https://freesound.org/s/437815/) | craigsmith |
 | [G24-11-Single Body Fall on Wood](https://freesound.org/s/438311/) | craigsmith |
 | [R15-19-Muffled Body Fall](https://freesound.org/s/483248/) | craigsmith |
@@ -56,6 +58,7 @@ Licencia [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
 | [Splitting / chopping logs in a shed](https://freesound.org/s/220951/) | Islabonita |
 | [gunreload 4](https://freesound.org/s/107800/) | j1987 |
 | [gunreload 7](https://freesound.org/s/107803/) | j1987 |
+| [K5HLB](https://freesound.org/s/455013/) | Jack_Carsons_RV |
 | [Munch 2](https://freesound.org/s/217336/) | JarredGibb |
 | [Clothes Rustling Movement 1 4](https://freesound.org/s/493435/) | Joao_Janz |
 | [Clothes Rustling Movement 13 6](https://freesound.org/s/493497/) | Joao_Janz |
@@ -97,6 +100,7 @@ Licencia [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
 | [zmb pain2](https://freesound.org/s/115884/) | rendensh |
 | [Squeaky Gate Creepy](https://freesound.org/s/352868/) | revolt2563 |
 | [Coyotes with night ambiance](https://freesound.org/s/353273/) | romancito |
+| [Inside diesel train start and cruise](https://freesound.org/s/332956/) | Sandermotions |
 | [ZombieEatingFlesh](https://freesound.org/s/236331/) | Sclolex |
 | [Howler Monkeys - short clip](https://freesound.org/s/332724/) | sethlind |
 | [Gravel Stone Dirt Debris Falling Small 1 1](https://freesound.org/s/569734/) | Sheyvan |

@@ -1,6 +1,6 @@
 # Horda Cero
 
-Juego de zombis para ordenador con cámara isométrica: una partida rápida de diez minutos, tu propia ciudad con sus calles reales, una historia de doce misiones, batallas a tu medida y una guerra contra hordas que aprenden de ti. Esta última se juega también en cooperativo, de 2 a 8 jugadores que comparten tropas. La supervivencia llegará más adelante. Un mundo abierto de 3 × 2,9 km con cinco biomas (nieve, selva, desierto, valle y ciudad) que envejece y se derrumba con el tiempo. Todos los modelos, animaciones y explosiones están hechos con Blender.
+Juego de zombis para ordenador con cámara isométrica: una partida rápida de diez minutos, tu propia ciudad con sus calles reales, una historia de doce misiones, un viaje en tren blindado por catorce estaciones, batallas a tu medida y una guerra contra hordas que aprenden de ti. Esta última se juega también en cooperativo, de 2 a 8 jugadores que comparten tropas. La supervivencia llegará más adelante. Un mundo abierto de 3 × 2,9 km con cinco biomas (nieve, selva, desierto, valle y ciudad) que envejece y se derrumba con el tiempo. Todos los modelos, animaciones y explosiones están hechos con Blender.
 
 ## Descargar
 
@@ -24,6 +24,7 @@ npm start
 - **Reto semanal**: una Partida rápida con dos reglas que cambian cada lunes, las mismas para todos, y un marcador. Solo se publica tu marca si escribes un apodo. El marcador vive en la memoria de la sala de encuentro: si se reinicia, se rehace con las marcas que cada jugador guarda en su ordenador.
 - **Tu ciudad**: escribes un lugar del mundo y lo defiendes con las reglas de Partida rápida. Sus calles, casas, parques y ríos salen de [OpenStreetMap](https://www.openstreetmap.org/copyright). Catorce ciudades vienen listas y se juegan sin conexión; lo que busques se envía a OpenStreetMap y queda guardado en tu ordenador.
 - **Historia**: un prólogo narrado cuenta cómo empezó la plaga y cinco campañas llevan de la caída de la ciudad al lanzamiento del Aurora: *Zona Cero*, *Ciudad muerta*, *Bajo tierra*, *Hielo negro* y *Aurora*. Cada misión da hasta tres estrellas (objetivos, bajas y tiempo) y medallas para las mejoras permanentes. En solitario.
+- **Modo tren**: un tren blindado recorre catorce estaciones por los cinco biomas. Se pelea en marcha y en cada parada, se resuelven averías a bordo y fuera, y con la chatarra ganada el tren crece hasta 22 vagones. En solitario. Más abajo, en [Modo tren](#modo-tren).
 - **Batalla libre**: eliges soldados, ametralladoras, tanques o helicópteros contra infectados, corredores, brutos o bandidos, el sitio y la hora, y miras quién gana. Trae seis retos preparados.
 - **Supervivencia**: próximamente.
 - **Horda**: todo un ejército, tu base y el proyecto Aurora. En solitario o en cooperativo.
@@ -37,6 +38,14 @@ La primera vez sale un tutorial de imágenes: seis escenas del propio juego en b
 ## Idiomas
 
 Español e inglés, en la portada o en **Ajustes > Idioma**. El juego se escribe en español y `src/ui/idioma.js` lo traduce al vuelo con el diccionario `assets/en.json`, donde `§` es un hueco para un número o un nombre. Las voces están solo en español; en inglés salen con subtítulos y se callan las instrucciones habladas.
+
+## Modo tren
+
+- **En marcha**, la tropa y las torretas disparan solas. Las hordas cortan la vía, los bandidos persiguen el tren y algunos infectados trepan. Tú eliges entre **Parar**, **Lento** y **Rápido**: más deprisa llegan menos, pero se gasta más combustible y los obstáculos se te echan encima.
+- **En cada estación** hay un trabajo: tomarla, aguantar en ella, rescatar a los vecinos, destruir un nido o echar a los bandidos. Al liberarla ganas chatarra, comida y combustible, y se abre el taller.
+- **Problemas**: 53 distintos, unos a bordo (motor, frenos, fuego, bombas, enfermos, polizones) y otros fuera (vía rota, minas, coches cruzados, barricadas, un avión caído). Se resuelven yendo a por la pieza, reparando, despejando, defendiendo el sitio, rescatando o decidiendo. Con sus causas, lugares, piezas y complicaciones salen más de 36.000 combinaciones. **Enviar equipo** manda a la escuadra que esté mejor situada; también puedes mandarla tú.
+- **Taller**: 23 tipos de vagón con tres niveles cada uno (torretas, cocina, laboratorio de comida, taller, hospital, armería, grúa, mando, lanzallamas, drones, antiaéreo, cohetes…), cinco niveles de locomotora y diez blindajes, de la chapa vieja al titanio. Cuanto más pesa el tren, más locomotora necesita.
+- Si cae la locomotora se acaba el viaje, pero puedes volver a la última estación. Con las catorce libres empieza otra vuelta, más difícil.
 
 ## Modo película
 
@@ -222,6 +231,17 @@ Lo que dejas de usar, lo olvida. Destruir un nido le borra parte de la memoria y
 | Automático de la selección, mando general | J, K |
 | Alto, postura, humo, parapeto o hundir un túnel | L, O, I, T |
 | Cámara de superficie o de túnel | U |
+
+### Modo tren
+
+| Acción | Control |
+|---|---|
+| Parar, lento, rápido | X, C, V |
+| Elegir escuadra | 1 – 9, o clic en ella |
+| Mandarla a un sitio | Clic derecho (con el tren parado) |
+| Todos a bordo | R |
+| Taller, en una estación libre | T |
+| Volver a la locomotora | H |
 
 ### Modo película
 

@@ -101,6 +101,9 @@ const PASOS = {
 };
 export { PASOS };
 
+/** Una causa que pegue con el sitio: el hielo, en la nieve; la arena, en el desierto; las alcantarillas, en la ciudad. */
+const DONDE = [[/hielo se ha derretido|calor ha doblado|cosecha/, (b) => b !== 'nieve'], [/hielo (del|en|ha)|nieve|Un alud|deshielo|El frío/, (b) => b === 'nieve'], [/arena/, (b) => b === 'desierto'], [/desde el desierto/, (b) => b !== 'desierto'], [/alcantarillas/, (b) => b === 'ciudad'], [/llovido|lluvia|humedad/, (b) => b !== 'desierto']];
+const causa = (C, b) => pick(C.filter((c) => { const d = DONDE.find(([re]) => re.test(c)); return !d || d[1](b); })) || C[0];
 export const Eventos = {
   /** Cuántos infectados trae algo de tamaño k a estas alturas del viaje. */
   tam(k) { return Math.max(3, Math.min(70, Math.round((6 + this.wave * 1.15) * k * this.diff.horde))); },
@@ -123,7 +126,7 @@ export const Eventos = {
     const T = this.tren, falta = hasta(T.s, PARADAS[T.sig][1]), hayVia = T.ev.some((e) => e.s !== undefined), L = o.id ? PROBLEMAS.filter((p) => p.id === o.id) : PROBLEMAS.filter((p) => (p.e || 0) <= T.tot && (!p.si || p.si(this)) && !T.hist.slice(-14).includes(p.id) && (p.z === 'tren' || (!hayVia && falta > 330)) && (p.z !== 'tren' || T.ev.filter((e) => e.zona === 'tren').length < (T.tot > 6 ? 2 : 1))); if (!L.length) return null;
     let k = rnd() * L.reduce((a, p) => a + (p.w || 1), 0), P = L[0]; for (const p of L) if ((k -= p.w || 1) <= 0) { P = p; break; } const pieza = P.P.find((p) => p.k === 'trae'), dentro = P.z === 'tren' && !pieza && !P.P.some((p) => p.k === 'rescata'), M = COMPLICA.filter((c) => (o.com ? c.id === o.com : (c.e || 0) <= T.tot && (dentro ? c.dentro : !c.trae || pieza)));
     let w = rnd() * M.reduce((a, c) => a + (c.w || 1), 0), com = M[0]; for (const c of M) if ((w -= c.w || 1) <= 0) { com = c; break; }
-    const E = { id: (T.evN = (T.evN || 0) + 1), def: P, n: P.n, i: P.i, zona: P.z, cau: pick(P.C), com, pasos: P.P.map((p) => ({ ...p })), n0: -1, viajes: 1, plazo: P.plazo, plazo0: P.plazo, t: 0, oro: Math.round((P.oro || 0) * (1 + this.wave * 0.05)) }; if (pieza) E.pieza = pick(pieza.L);
+    const E = { id: (T.evN = (T.evN || 0) + 1), def: P, n: P.n, i: P.i, zona: P.z, cau: causa(P.C, biomeAt(this.tren.cars[0].s.x, this.tren.cars[0].s.z)), com, pasos: P.P.map((p) => ({ ...p })), n0: -1, viajes: 1, plazo: P.plazo, plazo0: P.plazo, t: 0, oro: Math.round((P.oro || 0) * (1 + this.wave * 0.05)) }; if (pieza) E.pieza = pick(pieza.L);
     if (P.z === 'tren') E.car = o.car || (P.car ? P.car(this) : pick(T.cars.slice(1)) || T.cars[0]);
     else { const ve = T.niv('mando') ? 250 : 170; E.s = (T.s + (o.d || ve)) % LARGO; const q = via(E.s); E.x = q[0]; E.z = q[1]; E.yaw = q[2]; if (P.z === 'lado' && !P.forzoso) { const at = this.sitioEv(E.s, 24, 48); E.x = at.x; E.z0 = at.z; } if (P.z === 'via') { E.tope = 1; T.topes.push(E); this.cosaVia(E, P.cosa); if (T.niv('grua') > 2 && ['arbol', 'aguja', 'suelta'].includes(P.id)) { E.solo = 1; } } }
     if (P.lim) T.lim[`e${E.id}`] = P.lim; T.ev.push(E); T.hist.push(P.id); P.ini?.(this, E); this.siguePaso(E); this.emit('suceso', E); return E;

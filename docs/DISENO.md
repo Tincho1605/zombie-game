@@ -284,6 +284,19 @@ Lo que más cuentan quienes juegan a esto es que defendieron su calle. El mapa e
 
 Solo se pregunta fuera cuando alguien pulsa Buscar, y la pantalla lo dice antes. Lo encontrado se guarda y no se vuelve a pedir.
 
+## Modo tren
+
+Código en `src/game/tren.js` (viaje, estaciones y combate), `eventos_tren.js` (problemas), `vagones.js` (catálogo), `via.js` (trazado) y `src/ui/modo_tren.js` (pantalla). Modelos en `tools/blender/tren.py`, miniaturas con `tools/fotos_tren.cjs`.
+
+- **La vía es una curva cerrada** que pasa por los cinco biomas. Todo lo que va en el tren guarda solo su distancia a lo largo de ella; la posición y el giro salen de ahí, así que el tren no puede descarrilar ni estorbarse con la navegación.
+- **Cada vagón es una escuadra más** para el resto del juego: recibe mordiscos, balas y explosiones con las mismas reglas que un vehículo. La tropa a bordo es una guarnición.
+- **El campo de flujo de los infectados sale de los vagones** y de la gente que esté fuera, no de una base.
+- **Un problema es una lista de pasos** (traer, reparar, despejar, aguantar, rescatar, decidir…) con su causa, su lugar, su pieza y a veces una complicación. Son 53, y las combinaciones pasan de 36.000. No se repite uno reciente, y solo salen los que tienen sentido: no hay plaga en los cultivos sin laboratorio de comida ni hielo en el desierto.
+- **Nadie va solo a pelear.** Al enviar un equipo a un nido, una banda o un sitio que defender, lo acompaña la mitad de la tropa libre. Sin eso, una escuadra sola podía pasar minutos sin acabar con un nido.
+- **Se guarda en el andén**, al salir de una estación. Cargar en plena marcha obligaría a guardar infectados trepando y problemas a medias; volver a la última parada es más simple y nunca deja una partida perdida.
+- **La locomotora va delante y sola**: en difícil llegan más infectados y además muerden más fuerte, y las dos cosas juntas la tumbaban en medio minuto. Ahora ese segundo aumento es menor para ella y el maquinista avisa cuando le queda un tercio.
+- **Equilibrio**: `tests/tren_bot.js` conduce, compra y resuelve problemas tardando ocho segundos en reaccionar. `node tests/tren.cjs` repasa el modo entero y `node tests/tren_sucesos.cjs` cada problema.
+
 ## Contagio
 
 Una casa que cae hace más grande el problema, y por eso el aviso es largo: quince segundos en Tu ciudad y veintiséis en Horda, donde las distancias son mayores. Con guardia en la puerta el tiempo vuelve atrás. La mitad de los convertidos va a la casa habitada más cercana; el resto, a por la base. Los brutos no entran.
