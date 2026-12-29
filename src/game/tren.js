@@ -103,7 +103,7 @@ export const Tren = {
     if (T.espera && !this.fuera().length) { T.mando = T.espera; T.espera = 0; this.parte(); }
   },
   /** Motor en la locomotora, ruedas en el vagón que más cerca se oye y chirrido al frenar de verdad. */
-  suenaTren(dt, vm) {
+  suenaTren(dt, vm) { const T0 = this.tren, L = T0.cars[0]?.s, f = L ? L.hp / L.maxHp : 1; if (f < 0.3 && !T0.apurada && f > 0) { T0.apurada = true; this.emit('apurada'); } else if (f > 0.6) T0.apurada = false;
     const T = this.tren; if ((T.so = (T.so || 0) - dt) > 0) return; T.so = 0.25; const l = T.cars[0].s, v = T.v / 9.6, o = this.stage?.target || l; this.sfx('tren_motor', l.x, l.z, { v: 0.45 + v * 0.55, r: 0.78 + v * 0.3 });
     if (T.v > 0.4) { let c = l, d = 1e9; for (const q of T.cars) { const e = hyp(q.s.x - o.x, q.s.z - o.z); if (e < d) { d = e; c = q.s; } } this.sfx('tren_rueda', c.x, c.z, { v: Math.min(1, 0.25 + v * 0.8), r: 0.55 + v * 0.5 }); } if (T.v > 3 && vm < T.v - 1.2 && !T.chirria) { T.chirria = 1; this.sfx('tren_freno', l.x, l.z); } else if (T.v < 0.3 || vm > 4) T.chirria = 0;
   },
@@ -114,7 +114,7 @@ export const Tren = {
     const T = this.tren; if (this.over) return false; if (!m) { T.mando = 0; T.espera = 0; return true; } if (T.est === 'combate') return this.emit('deny', 'Libera antes la estación'), false; if (T.v < 0.3 && T.cars.some((c) => c.sl)) return this.emit('deny', 'Engancha antes la cola'), false; const F = this.fuera();
     if (F.length && !T.espera && T.v < 0.3) { T.espera = m; this.todosArriba(); this.emit('suben', F.length); return true; } T.espera = 0; T.mando = m; this.parte(); return true;
   },
-  parte() { const T = this.tren; if (T.est === 'estacion') { T.est = 'marcha'; T.sig = (T.en + 1) % PARADAS.length; if (!T.sig && T.lib.every(Boolean)) { T.vuelta++; T.lib = PARADAS.map(() => 0); this.calculaTren(); } T.evT = 9 + rnd() * 6; T.nEv = 0; T.dir = 7; T.poblada = 0; this.emit('parte', T.sig); } if (T.v < 0.5) this.sfx('tren_pita', this.tren.cars[0].s.x, this.tren.cars[0].s.z, { far: 1 }); },
+  parte() { const T = this.tren; if (T.est === 'estacion') { this.puntos.pop(); this.apunta(); /* lo comprado en el andén también se guarda */ T.est = 'marcha'; T.sig = (T.en + 1) % PARADAS.length; if (!T.sig && T.lib.every(Boolean)) { T.vuelta++; T.lib = PARADAS.map(() => 0); this.calculaTren(); } T.evT = 9 + rnd() * 6; T.nEv = 0; T.dir = 7; T.poblada = 0; this.emit('parte', T.sig); } if (T.v < 0.5) this.sfx('tren_pita', this.tren.cars[0].s.x, this.tren.cars[0].s.z, { far: 1 }); },
   llega() {
     const T = this.tren, e = T.sig; T.en = e; T.mando = 0; T.seco = 0; this.vuelvenRezagados(); if (T.lib[e]) { T.est = 'estacion'; return this.emit('anden', e); }
     if (!T.obj) this.puebla(e); T.est = 'combate'; this.emit('llega', e, T.obj);
