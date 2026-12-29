@@ -46,6 +46,10 @@ Todas de Sketchfab, con licencia [CC BY 4.0](https://creativecommons.org/license
 
 - **[Jolt Physics](https://github.com/jrouwe/JoltPhysics)** y **[JoltPhysics.js](https://github.com/jrouwe/JoltPhysics.js)**, de Jorrit Rouwe. MIT. El texto de la licencia está en `vendor/jolt/LICENSE`.
 
+## Aprendizaje de las hordas
+
+- **[TinyNEAT](https://github.com/We-Gold/tinyneat)**, de Weaver Goldman. MIT (texto al final). `src/game/neat.js` es una adaptación.
+
 ## Texturas de cerca
 
 - **[Poly Haven](https://polyhaven.com)**, [CC0](https://polyhaven.com/license): concrete_wall_003, concrete_floor_worn_001, green_metal_rust, rusty_metal_02, rock_face_03, rough_linen, gravelly_sand, snow_02, forrest_ground_01, asphalt_02, bark_brown_02 y wood_planks. En el juego van en gris: solo aportan relieve, tono y brillo.
@@ -79,6 +83,30 @@ El resto de las fuentes y consultas está en [`DISENO.md`](DISENO.md) y en el [`
     The above copyright notice and this permission notice shall be included in all
     copies or substantial portions of the Software.
     
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+    AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+    SOFTWARE.
+
+## Texto de la licencia de TinyNEAT
+
+    MIT License
+
+    Copyright (c) 2023 Weaver Goldman
+
+    Permission is hereby granted, free of charge, to any person obtaining a copy
+    of this software and associated documentation files (the "Software"), to deal
+    in the Software without restriction, including without limitation the rights
+    to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+    copies of the Software, and to permit persons to whom the Software is
+    furnished to do so, subject to the following conditions:
+
+    The above copyright notice and this permission notice shall be included in all
+    copies or substantial portions of the Software.
+
     THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
     IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
     FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE

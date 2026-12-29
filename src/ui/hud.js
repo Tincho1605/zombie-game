@@ -6,6 +6,8 @@ const $ = (s, r = document) => r.querySelector(s), h = (html) => { const t = doc
 const ORDEN = ['puesto', 'cuartel', 'refugio', 'lab', 'fundicion', 'taller', 'helipuerto', 'medico', 'plataforma'];
 /** Nombre de una palabra para que quepa en una tarjeta: el completo sale en la ficha y en el aviso. */
 const corto = (n) => (/^Puesto de /.test(n) ? n.slice(10).replace(/^./, (c) => c.toUpperCase()) : n.replace(/^(\S{5,}) (de|del) .+$/, '$1'));
+/** Primera partida de Horda con la base montada: las bandejas se abren con las hordas, para no tenerlo todo encima desde el principio. */
+const PRIMERA = { ind: 3, obra: 2, veh: 2, def: 1, apoyo: 1 };
 export class Hud {
   constructor(app) {
     this.app = app; this.root = $('#hud'); this.toasts = $('#toasts'); this.tip = $('#tip'); this.factory = new Factory(app); this.mapa = new Mapa(app); this.consejo = new Consejo(app); this.build();
@@ -42,11 +44,11 @@ export class Hud {
   visibles(k) { return TABS[k].list.filter((t) => !this.cards[t].classList.contains('fuera')); }
   /** Pone al día qué bandejas y tarjetas existen: en la interfaz sencilla, lo que ya se puede usar y lo siguiente que se abrirá. */
   reparte(g) {
-    const full = this.full, base = g.tiene('puesto'), hq = !!HQ_LEVELS[g.hq.level]; TABS.forEach((T, k) => {
+    const full = this.full, base = g.tiene('puesto'), hq = !!HQ_LEVELS[g.hq.level], S = this.app.save, nuevo = !full && S.inicio === 'base' && !S.suelto && !g.red && !g.mission && !g.rap, abre = (id) => !nuevo || g.wave >= (PRIMERA[id] || 0); if (nuevo && g.wave >= 4) S.suelto = true; TABS.forEach((T, k) => {
       let sig = false, n = 0; const L = T.list.filter((t) => { const o = OBRAS[t], f = this.falta(g, t); let v = true; if (o?.accion) v = g.tiene('helipuerto'); else if (o) v = !(o.uno && g.tiene(t)) && !f; else if (t === 'hq') v = base && hq; else if (t === 'wall') v = full || g.mats.acero > 0; else if (t === 'convoy') v = !f; else if (f && !full) { v = !sig && base; sig = true; } if (!full && DE_MAS.has(t)) v = false; return v; });
       for (const t of T.list) { const e = this.cards[t], v = L.includes(t); if (e._f === !v) { /* sigue igual */ } else { e._f = !v; e.classList.toggle('fuera', !v); } const kb = v && ++n < 10 ? n : ''; if (e._k !== kb) { e._k = kb; $('kbd', e).textContent = kb; } }
-      const b = this.tabs.children[k], v = full || ((base || k === 3) && L.some((t) => !this.falta(g, t))); if (b._v !== v) { b._v = v; b.hidden = !v; if (v && this.vistas && g.t > 3) { b.classList.add('nuevo'); setTimeout(() => b.classList.remove('nuevo'), 9000); } }
-    }); { const v = full || g.tiene('lab') || g.tiene('fundicion') || g.maxMines > 0, b = this.pw.ind; if (b._v !== v) { b._v = v; b.hidden = !v; if (v && this.vistas && g.t > 3) { b.classList.add('nuevo'); setTimeout(() => b.classList.remove('nuevo'), 9000); } } } this.vistas = true; if (this.abierta && this.tabs.children[this.ti].hidden) this.cierra();
+      const b = this.tabs.children[k], v = full || (abre(T.id) && (base || k === 3) && L.some((t) => !this.falta(g, t))); if (b._v !== v) { b._v = v; b.hidden = !v; if (v && this.vistas && g.t > 3) { b.classList.add('nuevo'); setTimeout(() => b.classList.remove('nuevo'), 9000); } }
+    }); { const v = full || !abre('ind') ? full : g.tiene('lab') || g.tiene('fundicion') || g.maxMines > 0, b = this.pw.ind; if (b._v !== v) { b._v = v; b.hidden = !v; if (v && this.vistas && g.t > 3) { b.classList.add('nuevo'); setTimeout(() => b.classList.remove('nuevo'), 9000); } } } this.vistas = true; if (this.abierta && this.tabs.children[this.ti].hidden) this.cierra();
   }
   /** Tocar un botón de la barra abre su bandeja; tocarlo otra vez, la recoge. */
   toca(i) { if (this.abierta && this.ti === i) this.cierra(); else this.tab(i); }

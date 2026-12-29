@@ -1,10 +1,54 @@
-Versión de escritorio de Horda Cero, con seis formas de jugar y cooperativo.
+Versión de escritorio de Horda Cero, con siete formas de jugar y cooperativo. Ahora también en inglés.
 
 ## Qué descargar
 
 - **Windows**: `HordaCero-Windows.exe`. Como el juego aún no está firmado, Windows puede mostrar «Windows protegió su PC». Pulsa **Más información** y después **Ejecutar de todas formas**.
 - **Linux**: `HordaCero-Linux.AppImage`. Dale permiso de ejecución y ábrelo.
 - **Mac**: `HordaCero-Mac.dmg`. Puede tardar un poco más en aparecer aquí. Como no está firmado, la primera vez el Mac lo bloquea: intenta abrirlo, ve a **Ajustes del Sistema > Privacidad y seguridad** y pulsa **Abrir igualmente**. En versiones antiguas de macOS basta con clic derecho y **Abrir**.
+
+## Novedades de la 4.2
+
+**Mucho más difícil, poco a poco**
+
+- Las tres primeras hordas de Horda son de tanteo: pocos infectados que prueban por dónde entráis peor defendidos.
+- Después aprenden. Cada horda se fija en qué lado y qué forma de atacar le ha hecho más daño a tu base, y la siguiente insiste por ahí.
+- Si las rechazas sin esfuerzo, aprietan más. No hay tope: a partir de cierto punto un descuido se paga.
+- La pestaña **Plaga** enseña con una brújula tu punto débil y lo que mejor les funciona. Mueve la defensa y dejará de servirles.
+
+**La horda final**
+
+- Al lanzar el Aurora llegan miles por los ocho lados a la vez, con aviso y dieciséis segundos para colocarte.
+
+**Quien cae, se levanta**
+
+- Los infectados agarran a los soldados y los muerden. Un compañero cerca ayuda a soltarse.
+- Un mordido tiene fiebre: llévalo a un médico o a la base antes de que se convierta.
+- Soldados, supervivientes y bandidos muertos a manos de los infectados se levantan con su ropa puesta. Si un compañero se queda junto al cuerpo, no ocurre.
+
+**Rescates en camilla**
+
+- A un herido grave lo sacan entre dos en camilla hasta la base o el médico, y los demás disparan para cubrirlos.
+
+**Cada soldado va a lo suyo**
+
+- Ya no se mueven en bloque. Cada uno tiene su paso, sus reflejos y su sitio, y solo se mueve si hay un motivo.
+- Se cansan al correr, se asustan cuando la cosa va mal y cojean si están heridos.
+- Las unidades son de dos a cuatro personas.
+
+**Reto semanal**
+
+- Una Partida rápida con dos reglas raras, las mismas para todos, que cambian cada lunes. Hay marcador: solo apareces si escribes un apodo, y lo ve todo el que abra el reto.
+
+**En inglés**
+
+- Elige idioma en la portada o en Ajustes. Se traducen los menús, los avisos, las misiones y los subtítulos. Las voces siguen en español.
+
+**Empezar es más fácil**
+
+- La primera partida de Horda arranca con la base montada, y las opciones se abren horda a horda.
+- Tres tutoriales nuevos en «Cómo se juega».
+
+En cooperativo, todos necesitan la 4.2.
 
 ## Novedades de la 4.1
 

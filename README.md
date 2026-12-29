@@ -21,6 +21,7 @@ npm start
 ## Modos de juego
 
 - **Partida rápida**: para jugar sin leer. La base ya está montada, solo hay dinero, seis tropas y tres ataques, y todo se hace con el ratón. Diez hordas; entre una y otra eliges una de tres cartas. Cada victoria abre un nivel más difícil. En solitario.
+- **Reto semanal**: una Partida rápida con dos reglas que cambian cada lunes, las mismas para todos, y un marcador. Solo se publica tu marca si escribes un apodo. El marcador vive en la memoria de la sala de encuentro: si se reinicia, se rehace con las marcas que cada jugador guarda en su ordenador.
 - **Tu ciudad**: escribes un lugar del mundo y lo defiendes con las reglas de Partida rápida. Sus calles, casas, parques y ríos salen de [OpenStreetMap](https://www.openstreetmap.org/copyright). Catorce ciudades vienen listas y se juegan sin conexión; lo que busques se envía a OpenStreetMap y queda guardado en tu ordenador.
 - **Historia**: un prólogo narrado cuenta cómo empezó la plaga y cinco campañas llevan de la caída de la ciudad al lanzamiento del Aurora: *Zona Cero*, *Ciudad muerta*, *Bajo tierra*, *Hielo negro* y *Aurora*. Cada misión da hasta tres estrellas (objetivos, bajas y tiempo) y medallas para las mejoras permanentes. En solitario.
 - **Batalla libre**: eliges soldados, ametralladoras, tanques o helicópteros contra infectados, corredores, brutos o bandidos, el sitio y la hora, y miras quién gana. Trae seis retos preparados.
@@ -32,6 +33,10 @@ En cualquiera de ellos, **F2** abre el modo película, que también está en el 
 Cada modo guarda su partida por separado, y las de cooperativo aparte de las tuyas. Partida rápida y Tu ciudad se guardan antes de cada horda, e Historia en cada objetivo. Si pierdes, ves los últimos segundos, por dónde entraron y por qué, y puedes reintentar desde esa misma horda.
 
 La primera vez sale un tutorial de imágenes: seis escenas del propio juego en bucle, con el gesto del ratón y dos o tres palabras. Se salta cuando quieras y se repasa desde **Cómo se juega**, en el menú. Dentro de la partida, una flecha señala dónde pulsar.
+
+## Idiomas
+
+Español e inglés, en la portada o en **Ajustes > Idioma**. El juego se escribe en español y `src/ui/idioma.js` lo traduce al vuelo con el diccionario `assets/en.json`, donde `§` es un hueco para un número o un nombre. Las voces están solo en español; en inglés salen con subtítulos y se callan las instrucciones habladas.
 
 ## Modo película
 
@@ -49,7 +54,7 @@ Todos necesitan la misma versión del juego.
 
 ## Empezar desde cero
 
-La guerra abierta arranca sin base. Un **helicóptero**, un **camión** o un **barco** deja a tres fusileros, un minero y un técnico de laboratorio (también se puede elegir la base ya montada). Ellos mismos la levantan: cuantas más manos hay en una obra, antes acaba.
+La guerra abierta arranca sin base. Un **helicóptero**, un **camión** o un **barco** deja a tres fusileros, un minero y un técnico de laboratorio (también se puede elegir la base ya montada, que es lo que sale la primera vez, con las bandejas abriéndose horda a horda). Ellos mismos la levantan: cuantas más manos hay en una obra, antes acaba.
 
 | Obra | Para qué |
 |---|---|
@@ -102,7 +107,7 @@ El Dark Eagle levanta el contenedor, un golpe de gas expulsa el misil, la tapa y
 
 ## Tácticas
 
-Los soldados caminan, trotan o corren según la prisa que lleven, con el fusil sujeto siempre con las dos manos. El arma da retroceso, el cuerpo lo absorbe y se agachan, recargan y se desploman con movimientos distintos en cada uno. Cada soldado tiene nombre, vida, arma y munición propias, y actúa según su especialidad:
+Las unidades son de dos a cuatro personas y cada soldado decide por sí mismo cuándo y adónde moverse: la escuadra solo marca la intención. Se cansan al correr, se asustan y cojean si están heridos. Caminan, trotan o corren según la prisa que lleven, con el fusil sujeto siempre con las dos manos. El arma da retroceso, el cuerpo lo absorbe y se agachan, recargan y se desploman con movimientos distintos en cada uno. Cada soldado tiene nombre, vida, arma y munición propias, y actúa según su especialidad:
 
 | Quién | Qué hace por su cuenta |
 |---|---|
@@ -110,6 +115,7 @@ Los soldados caminan, trotan o corren según la prisa que lleven, con el fusil s
 | Ametralladora | Busca un punto con campo de tiro y fija al enemigo mientras otros rodean |
 | Operadores | Asaltan edificios planta por planta: puerta, granada, dentro |
 | Tiradores | Uno observa y otro dispara; primero los blancos peligrosos |
+| Todos | A un herido grave lo llevan entre dos en camilla hasta la base, un puesto médico o un sanitario, y los demás los cubren disparando |
 | Médicos | Llegan al herido con humo, cortan la hemorragia y lo arrastran a cubierto |
 | Todos | Cumplen la orden antes que nada. Solo va uno a por un herido, y nadie si hay enemigos encima o si otro acaba de caer en el intento |
 | Zapadores | Detectan y desactivan explosivos, levantan parapetos y hunden túneles |
@@ -154,13 +160,17 @@ Los bandidos se cubren, flanquean y se retiran; colocan explosivos caseros en la
 - Desde la segunda horda una parte llega **bajo tierra**: el suelo tiembla unos segundos y salen dentro de tus líneas. La artillería puede sepultarlos antes.
 - Los brutos arrancan escombros y los lanzan contra vehículos, torretas y edificios ocupados.
 
+### Mordiscos y caídos
+
+Los infectados agarran a los soldados. Quien no se suelta acaba mordido y tiene poco más de un minuto para llegar a un médico o a la base. Quien muere a manos de ellos se levanta al cabo de unos segundos con su ropa puesta, salvo que un compañero se quede junto al cuerpo sin enemigos encima o que el cuerpo arda.
+
 ### El contagio
 
 En Tu ciudad y en Horda hay casas y escondites con gente. Si los infectados llegan a la puerta, entran, y al cabo de unos segundos salen todos convertidos y la mitad va a por la casa siguiente. Un aro rojo y un aviso señalan dónde. Llevar tropa a la puerta lo frena.
 
 ### La plaga aprende
 
-Entre horda y horda, la plaga saca conclusiones de cómo, dónde y a manos de quién murieron los suyos. No gana vida ni daño: cambia de táctica.
+Entre horda y horda, la plaga saca conclusiones de cómo, dónde y a manos de quién murieron los suyos. Cambia de táctica:
 
 | Si tú… | Ella… |
 |---|---|
@@ -170,6 +180,8 @@ Entre horda y horda, la plaga saca conclusiones de cómo, dónde y a manos de qu
 | dependes de una escuadra | va a por ella |
 | matas desde lejos | carga a la carrera |
 | te encierras tras la muralla | busca el tramo dañado o cava por debajo |
+
+Además, cada grupo de la horda es un plan (de qué lado viene y cómo ataca) y se le pone nota según el daño que hace y lo cerca que llega. Unas redes neuronales pequeñas, que se cruzan y mutan de una horda a otra ([NEAT](https://en.wikipedia.org/wiki/Neuroevolution_of_augmenting_topologies)), eligen los planes siguientes. Las tres primeras hordas solo tantean. Si las rechazas con facilidad sube la presión: primero vienen más y, cuando ya no caben más, aguantan y pegan más. `tools/mente/` entrena la población de partida.
 
 Lo que dejas de usar, lo olvida. Destruir un nido le borra parte de la memoria y, si los aulladores mueren sin gritar, aprende la mitad. Haz clic en **Plaga**, arriba a la izquierda, para ver qué sabe y cómo responder.
 
@@ -269,6 +281,24 @@ node tests/auditoria.cjs
 ```
 
 `auditoria.cjs` vigila que no vuelvan los fallos arreglados en la 3.7.
+
+```bash
+node tests/caidos.cjs
+```
+
+`caidos.cjs` comprueba el agarre, el mordisco y su cura, los caídos que se levantan, la camilla y la horda final.
+
+```bash
+node tests/reto.cjs
+```
+
+`reto.cjs` juega el reto semanal con una sala de verdad en este ordenador; `marcas.cjs` pone a prueba el marcador.
+
+```bash
+node tests/idioma.cjs
+```
+
+`idioma.cjs` recorre el juego en inglés y enseña lo que siga en español.
 
 ```bash
 node tests/barrio.cjs

@@ -35,7 +35,7 @@ export class Guia {
   comun(g) {
     const a = this.app, casa = () => { if (!this.casa?.alive) { const s = this.propias(g).find((q) => !q.veh) || g.hq; this.casa = g.map.buildings.filter((b) => b.alive && b.slots && !b.seg && !b.campo).sort((p, q) => hyp(p.x - s.x, p.z - s.z) - hyp(q.x - s.x, q.z - s.z))[0]; } return this.casa; };
     return [
-      { g: ':E+der', t: 'Ocupa un edificio', v: 'g_edificio', at: casa, ok: () => this.gar, max: 45 }, { g: ':N', t: 'Abre la industria', v: 'g_industria', el: () => a.hud.pw.ind, ok: () => a.hud.factory.open, max: 25 },
+      { g: ':E+der', t: 'Ocupa un edificio', v: 'g_edificio', at: casa, ok: () => this.gar, max: 45 }, { ok: () => !a.hud.pw.ind.hidden, max: 420 }, { g: ':N', t: 'Abre la industria', v: 'g_industria', el: () => a.hud.pw.ind, ok: () => a.hud.factory.open, max: 25 },
       { g: 'izq', t: 'Más armas', v: 'g_armas', el: () => a.hud.tabs.querySelector('[data-tab="2"]'), ok: () => a.hud.abierta && a.hud.ti > 0 && this.t > 2, max: 18 }, { g: ':M', t: 'Abre el mapa', v: 'g_mapa', ok: () => !a.hud.mapa.big.hidden, max: 18 },
     ];
   }

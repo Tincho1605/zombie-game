@@ -24,7 +24,8 @@ const Reto = {
   spawnPack(x, z, n, r, o = {}) { const k = this.hay('enjambre') ? 2 : this.hay('duros') ? 0.5 : this.hay('rico') ? 1.4 : 1; return Game.prototype.spawnPack.call(this, x, z, Math.max(1, Math.round(n * k)), r, this.hay('carrera') ? { ...o, mix: ['runner'] } : o); },
   zed(t, x, z, h) { const q = Rapida.zed.call(this, t, x, z, h); if (!q) return q; const k = this.hay('enjambre') ? 0.5 : this.hay('duros') ? 3 : 1; q.hp = q.max *= k; if (t === 'brute' && this.hay('brutos') && !this.reto.copia) { this.reto.copia = true; for (let i = 0; i < 2; i++) this.zed(t, x + 3 - i * 6, z + 3, h); this.reto.copia = false; } return q; },
   cost(t) { return Math.round(Rapida.cost.call(this, t) * (this.hay('pobre') ? 1.4 : this.hay('rico') ? 0.5 : 1) / 5) * 5; },
-  abierta(t) { if ((this.hay('sintanque') && /technical|tank|apache/.test(t)) || (this.hay('sintorre') && t === 'turret')) return false; return Rapida.abierta.call(this, t); },
+  vetada(t) { return (this.hay('sintanque') && /technical|tank|apache/.test(t)) || (this.hay('sintorre') && t === 'turret'); },
+  abierta(t) { if (this.vetada(t)) return false; return Rapida.abierta.call(this, t); },
   espera(id) { return this.hay('silencio') ? 1 : Rapida.espera.call(this, id); }, power(id, x, z) { return this.hay('silencio') ? false : Rapida.power.call(this, id, x, z); }, misil(x, z) { return this.hay('silencio') ? false : Rapida.misil.call(this, x, z); },
 };
 /** Pone las reglas del reto sobre una Partida rápida ya montada. */
