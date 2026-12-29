@@ -5,7 +5,7 @@ export class Guia {
   /** cual: «base» (base montada), «cero» (desembarco) o «rapida». */
   constructor(app, cual = 'base') {
     this.app = app; this.cual = cual; this.i = 0; this.t = 0; this.vistos = {}; const g = this.g = app.game; g.listen('garrison', () => { this.gar = 1; }); g.listen('obra', (o) => { if (o.def.campo) this.campo = 1; });
-    this.steps = cual === 'rapida' ? this.rapida(g) : [...(cual === 'cero' ? this.cero(g) : this.base(g)), ...this.comun(g)]; this.sueltos = cual === 'rapida' ? [] : this.avisos(g);
+    this.steps = cual === 'tren' ? this.tren(g) : cual === 'rapida' ? this.rapida(g) : [...(cual === 'cero' ? this.cero(g) : this.base(g)), ...this.comun(g)]; this.sueltos = cual === 'tren' ? this.avisosTren(g) : cual === 'rapida' ? [] : this.avisos(g);
   }
   /** La tarjeta, si su bandeja está abierta; si no, el botón que la abre. */
   carta(t) { const H = this.app.hud, e = H.cards[t]; if (!e) return null; const k = TABS.findIndex((q) => q.list.includes(t)); return H.abierta && H.ti === k ? e : H.tabs.querySelector(`[data-tab="${k}"]`); }
@@ -47,6 +47,23 @@ export class Guia {
       { k: 'plaga', g: 'izq', t: 'Mira qué aprenden', v: 'g_plaga', si: () => Object.values(g.memo || {}).some(Boolean), el: () => document.querySelector('#evbox'), ok: () => this.app.hud.factory.open && this.app.hud.factory.tab === 'plaga', max: 9 },
     ];
   }
+  /** Primer tramo del modo tren: enganchar un vagón, salir, liberar la estación y volver a subir. */
+  tren(g) {
+    const a = this.app, U = a.tui, T = g.tren, n0 = T.cars.length, S = () => T.est === 'estacion' && !T.tot, q = (s) => U.el.querySelector(s), at = () => { const O = T.obj; return O && (O.nido || O.gr?.find((s) => s.alive && s.espera) || O.banda?.men.find((m) => !m.dead) || O.at); };
+    return [
+      { g: 'izq', t: 'Abre el taller', v: 't_taller', el: () => U.q.tal, ok: () => U.abierto || !S(), max: 40 }, { g: 'izq', t: 'Engancha un vagón', v: 't_vagon', el: () => q('[data-buy="torre"]'), ok: () => T.cars.length > n0 || !U.abierto || g.supply < 60, max: 40 },
+      { g: 'izq', t: 'En marcha', v: 't_sal', el: () => (U.abierto ? q('.big[data-a="sal"]') : U.vb[2]), ok: () => !S() }, { i: 'rifle', t: 'Disparan solos', v: 't_solos', ok: () => this.t > 6 }, { ok: () => T.est === 'combate', max: 260 },
+      { g: 'izq', t: 'Elige una escuadra', v: 't_elige', el: () => U.q.esc.firstElementChild, ok: () => a.ctl.sel.length > 0 || T.est !== 'combate', max: 30 }, { g: 'der', t: 'Mándala al sitio', v: 't_manda', at, ok: () => g.fuera().length > 0 || T.est !== 'combate', max: 40 },
+      { ok: () => T.est !== 'combate', max: 400 }, { g: 'izq', t: 'Todos a bordo', v: 't_sube', el: () => U.q.sube, ok: () => !g.fuera().length || T.est !== 'estacion', max: 40 },
+    ];
+  }
+  avisosTren(g) {
+    const U = this.app.tui, T = g.tren, ev = (f) => T.ev.find((E) => E.pasos[E.n0] && f(E.pasos[E.n0], E));
+    return [
+      { k: 'ev', g: 'izq', t: 'Envía un equipo', v: 't_ev', si: () => ev((p) => p.k !== 'elige' && p.k !== 'pasa'), el: () => U.q.ev.querySelector('.go'), ok: () => !T.ev.length || T.ev.some((E) => E.sq || E.manda), max: 12 },
+      { k: 'elige', g: 'izq', t: 'Tú decides', v: 't_decide', si: () => ev((p) => p.k === 'elige'), el: () => U.q.ev.querySelector('.ops'), ok: () => !ev((p) => p.k === 'elige'), max: 12 },
+    ];
+  }
   rapida(g) {
     const a = this.app, R = g.rap, b = (id) => a.rui.b[id], n0 = g.stats.built, P = () => g.squads.filter((s) => !s.d.fixed && !s.d.arty), cerca = () => { let q = null, d = 1e9; for (const z of g.zeds) { const D = hyp(z.x - g.hq.x, z.z - g.hq.z); if (!z.dead && D < d && D > 24) { d = D; q = z; } } return q; };
     const frente = () => { const L = R.lados[0]; return { x: g.hq.x + Math.sin(L.a) * 36, z: g.hq.z + Math.cos(L.a) * 36 }; };
@@ -59,7 +76,7 @@ export class Guia {
   update(dt) {
     const a = this.app, on = a.ctl.enabled && a.state === 'play' && !a.ctl.follow; this.t += dt; let s = this.aviso;
     if (s) { s.T += dt; if (s.ok?.() || s.T > s.max) s = this.aviso = null; } else if (on) { s = this.sueltos.find((q) => !this.vistos[q.k] && q.si()); if (s) { this.vistos[s.k] = 1; this.aviso = s; s.T = 0; } }
-    if (!s) { s = this.steps[this.i]; if (s && (s.ok() || (s.max && this.t > s.max))) { this.i++; this.t = 0; s = this.steps[this.i]; } if (!s && !this.hecho) { this.hecho = true; if (this.cual === 'rapida') { a.save.rap.guia = true; this.done = true; } else a.save.tut = true; a.store(); } }
+    if (!s) { s = this.steps[this.i]; if (s && (s.ok() || (s.max && this.t > s.max))) { this.i++; this.t = 0; s = this.steps[this.i]; } if (!s && !this.hecho) { this.hecho = true; if (this.cual === 'rapida') { a.save.rap.guia = true; this.done = true; } else if (this.cual === 'tren') a.save.guiaT = true; else a.save.tut = true; a.store(); } }
     // terminados los pasos, los avisos sueltos siguen atentos un rato y luego se apaga
     if (this.hecho && !this.aviso) { this.fin = (this.fin || 0) + dt; if (this.fin > 420 || this.sueltos.every((q) => this.vistos[q.k])) this.done = true; } const v = on && s?.t ? s : null; this.at = v?.at?.() || null; if (v !== this.dicho) { if (v && v.v !== this.dijo) { this.dijo = v.v; a.audio.dice(v.v); } this.dicho = v; } a.hud.hint(v, v?.el?.());
   }

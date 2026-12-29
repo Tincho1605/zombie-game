@@ -97,9 +97,15 @@ export const Tren = {
     const T = this.tren; let vm = T.mando ? this.vmax(T.mando) : 0, d = 1e9, q = null; const mira = (s, o) => { const e = hasta(T.s, s); if (e < LARGO / 2 && e < d) { d = e; q = o; } else if (LARGO - e < 3) { d = 0; q = o; } };
     if (T.est === 'marcha') mira(PARADAS[T.sig][1] + ADELANTE, 'est'); for (const e of T.topes) if (!e.fin) mira(e.s - 11, e); vm = Math.min(vm, Math.sqrt(3.6 * Math.max(0, d - 0.25))); T.v = T.v < vm ? Math.min(vm, T.v + dt * 1.15) : Math.max(vm, T.v - dt * 2.7); if (T.v < 0.02 && !vm) T.v = 0; const av = Math.min(T.v * dt, Math.max(0, d)); T.s = (T.s + av) % LARGO; T.km += av;
     if (T.v > 0.05) { if (T.nv) this.fueraNav(false); T.fuel = Math.max(0, T.fuel - av * (0.022 + 0.0034 * T.peso)); if (!T.fuel && !T.seco) { T.seco = 1; this.emit('seco'); } } else if (!T.nv && (T.qt = (T.qt || 0) + dt) > 0.4) { T.qt = 0; this.fueraNav(true); } if (T.fuel > 5) T.seco = 0;
+    this.suenaTren(dt, vm);
     const c = T.cars[0], S = Math.sin(c.s.yaw), K = Math.cos(c.s.yaw); if ((T.hu = (T.hu || 0) - dt) <= 0) { T.hu = T.v > 0.5 ? 0.16 : 0.7; this.fx.puff(c.s.x + S * 2.2, 4.3, c.s.z + K * 2.2, { r: 0.2, g: 0.19, b: 0.18, s0: 0.7, s1: 3.4 + T.v * 0.25, life: 1.7, al: T.v < vm - 0.5 ? 0.62 : 0.34, vy: 3.2, vx: S * T.v * 0.35, vz: K * T.v * 0.35, drag: 0.8 }); if (T.v > 4 && rnd() < 0.5) { const w = pick(T.cars).s; this.fx.dust(w.x, w.z, 1, 1.1); } }
     if (q && d < 0.6 && T.v < 0.4) { T.v = 0; if (q === 'est') this.llega(); else { T.mando = 0; if (!q.visto) { q.visto = 1; this.emit('tope', q); } } }
     if (T.espera && !this.fuera().length) { T.mando = T.espera; T.espera = 0; this.parte(); }
+  },
+  /** Motor en la locomotora, ruedas en el vagón que más cerca se oye y chirrido al frenar de verdad. */
+  suenaTren(dt, vm) {
+    const T = this.tren; if ((T.so = (T.so || 0) - dt) > 0) return; T.so = 0.25; const l = T.cars[0].s, v = T.v / 9.6, o = this.stage?.target || l; this.sfx('tren_motor', l.x, l.z, { v: 0.45 + v * 0.55, r: 0.78 + v * 0.3 });
+    if (T.v > 0.4) { let c = l, d = 1e9; for (const q of T.cars) { const e = hyp(q.s.x - o.x, q.s.z - o.z); if (e < d) { d = e; c = q.s; } } this.sfx('tren_rueda', c.x, c.z, { v: Math.min(1, 0.25 + v * 0.8), r: 0.55 + v * 0.5 }); } if (T.v > 3 && vm < T.v - 1.2 && !T.chirria) { T.chirria = 1; this.sfx('tren_freno', l.x, l.z); } else if (T.v < 0.3 || vm > 4) T.chirria = 0;
   },
   /** Los que están en tierra y tienen que subir antes de salir. */
   fuera() { return this.mias.filter((s) => !s.garrison?.car && !s.carril); },
@@ -108,7 +114,7 @@ export const Tren = {
     const T = this.tren; if (this.over) return false; if (!m) { T.mando = 0; T.espera = 0; return true; } if (T.est === 'combate') return this.emit('deny', 'Libera antes la estación'), false; if (T.v < 0.3 && T.cars.some((c) => c.sl)) return this.emit('deny', 'Engancha antes la cola'), false; const F = this.fuera();
     if (F.length && !T.espera && T.v < 0.3) { T.espera = m; this.todosArriba(); this.emit('suben', F.length); return true; } T.espera = 0; T.mando = m; this.parte(); return true;
   },
-  parte() { const T = this.tren; if (T.est === 'estacion') { T.est = 'marcha'; T.sig = (T.en + 1) % PARADAS.length; if (!T.sig && T.lib.every(Boolean)) { T.vuelta++; T.lib = PARADAS.map(() => 0); this.calculaTren(); } T.evT = 9 + rnd() * 6; T.nEv = 0; T.dir = 7; T.poblada = 0; this.emit('parte', T.sig); } if (T.v < 0.5) this.sfx('horn', this.tren.cars[0].s.x, this.tren.cars[0].s.z, { v: 0.8 }); },
+  parte() { const T = this.tren; if (T.est === 'estacion') { T.est = 'marcha'; T.sig = (T.en + 1) % PARADAS.length; if (!T.sig && T.lib.every(Boolean)) { T.vuelta++; T.lib = PARADAS.map(() => 0); this.calculaTren(); } T.evT = 9 + rnd() * 6; T.nEv = 0; T.dir = 7; T.poblada = 0; this.emit('parte', T.sig); } if (T.v < 0.5) this.sfx('tren_pita', this.tren.cars[0].s.x, this.tren.cars[0].s.z, { far: 1 }); },
   llega() {
     const T = this.tren, e = T.sig; T.en = e; T.mando = 0; T.seco = 0; this.vuelvenRezagados(); if (T.lib[e]) { T.est = 'estacion'; return this.emit('anden', e); }
     if (!T.obj) this.puebla(e); T.est = 'combate'; this.emit('llega', e, T.obj);
@@ -208,7 +214,7 @@ export const Tren = {
   /** Metal contra uñas: los infectados corrientes le hacen poco al acero; los brutos y las balas, más. */
   golpeaVagon(c, k, q) { const T = this.tren, B = T.B; if (B?.estalla && this.t > (c.rea || 0) && q) { c.rea = this.t + 9; this.mia = 1; this.explode(q.x, q.z, 3.6, 170, { small: 0.5, ff: 0, by: c.s }); this.mia = 0; } if (B?.espina && q) this.hitZed(q, 34, c.s); this.hurtSquad(c.s, null, k * (q && !q.d.heavy ? RED_VEH : 0.8)); },
   strike(q, T) {
-    const c = T.g?.car || T.s?.tren; if (!c) return G.strike.call(this, q, T); const k = q.d.dmg * (q.fza || 1) * (0.8 + rnd() * 0.4); this.sfx('thud', q.x, q.z, { v: 0.35 }); if (q.d.heavy) { this.stage.shake += this.ve(q.x, q.z) ? 0.12 : 0; this.sfx('slam', q.x, q.z); } this.golpeaVagon(c, k, q); if (q.dead || q.d.heavy || q.crawl || q.d.gas) return; const B = this.tren.B; let n = 0; for (const o of this.zeds) if (o.monta && !o.dead) n++; if (n < 8 + this.wave && c.k !== 'pinchos' && c.k !== 'fuego' && rnd() < 0.3 * (B?.trepa ?? 1.15)) { const [u, v] = this.enEd(c.b, q.x, q.z); if (Math.abs(u) > 0.9) q.monta = { ts: c.off - cl(v, -5, 5), tu: u < 0 ? -1.75 : 1.75, sube: 1, cd: 0.6 }; }
+    const c = T.g?.car || T.s?.tren; if (!c) return G.strike.call(this, q, T); const k = q.d.dmg * (q.fza || 1) * (0.8 + rnd() * 0.4); this.sfx('thud', q.x, q.z, { v: 0.35 }); if (q.d.heavy) { this.stage.shake += this.ve(q.x, q.z) ? 0.12 : 0; this.sfx('slam', q.x, q.z); } this.golpeaVagon(c, k, q); if (q.dead || q.d.heavy || q.crawl || q.d.gas) return; const B = this.tren.B; let n = 0; for (const o of this.zeds) if (o.monta && !o.dead) n++; if (n < 8 + this.wave && c.k !== 'pinchos' && c.k !== 'fuego' && rnd() < 0.3 * (B?.trepa ?? 1.15)) { const [u, v] = this.enEd(c.b, q.x, q.z); if (Math.abs(u) > 0.9) { q.monta = { ts: c.off - cl(v, -5, 5), tu: u < 0 ? -1.75 : 1.75, sube: 1, cd: 0.6 }; this.emit('monta', c); } }
   },
   damageBuilding(b, k, o) { if (b.car) return this.golpeaVagon(b.car, k * 0.5, null); return G.damageBuilding.call(this, b, k, o); },
   hurtSquad(s, m, d, e) { if (this.mia && (s.tren || s.garrison?.car || s.carril)) return; if (this.mia) d *= 0.3; if (s.tren) { const B = this.tren.B; d *= 1 - (B?.red || 0); if (s.tren.k === 'loco') d *= 0.7; if (this.dificil) d *= this.dificil; } else if (!s.d.npc) d *= s.garrison?.car ? 0.55 : 0.72; G.hurtSquad.call(this, s, m, d, e); },
@@ -257,7 +263,7 @@ export const Tren = {
   precio(k) { const n = this.tren.cars.filter((c) => c.k === k).length; return Math.round(VAGONES[k].c * (1 + 0.35 * n) / 5) * 5; },
   precioNivel(c) { return c.k === 'loco' ? this.precioMotor() : c.n > 2 ? 0 : Math.round(VAGONES[c.k].c * SUBIR[c.n] / 5) * 5; },
   /** Por qué no se puede comprar un vagón, o vacío si se puede. */
-  pega(k) { const T = this.tren, D = VAGONES[k]; if (T.tot < D.e) return `Libera ${D.e} estaciones`; if (T.cars.filter((c) => c.k === k).length >= D.max) return 'Ya llevas el máximo'; if (T.cars.length - 1 >= T.tira) return 'La locomotora no puede con más'; if (this.supply < this.precio(k)) return 'Falta chatarra'; return ''; },
+  pega(k) { const T = this.tren, D = VAGONES[k]; if (T.tot < D.e) return D.e > 1 ? `Libera ${D.e} estaciones` : 'Libera una estación'; if (T.cars.filter((c) => c.k === k).length >= D.max) return 'Ya llevas el máximo'; if (T.cars.length - 1 >= T.tira) return 'La locomotora no puede con más'; if (this.supply < this.precio(k)) return 'Falta chatarra'; return ''; },
   compra(k) { const e = this.pega(k); if (e) return this.emit('deny', e), false; this.supply -= this.precio(k); this.engancha(k); this.sfx('build', this.tren.cars.at(-1).s.x, this.tren.cars.at(-1).s.z); this.emit('compra', k); return true; },
   mejora(i) { const c = this.tren.cars[i], p = this.precioNivel(c); if (!p) return false; if (this.supply < p) return this.emit('deny', 'Falta chatarra'), false; this.supply -= p; c.n++; this.calculaTren(); this.viste(c); c.s.hp = c.s.maxHp; this.sfx('build', c.s.x, c.s.z); this.emit('compra', c.k, c.n); return true; },
   mueve(i, d) { const C = this.tren.cars, j = i + d; if (i < 1 || j < 1 || j >= C.length) return false; [C[i], C[j]] = [C[j], C[i]]; this.recoloca(); return true; },

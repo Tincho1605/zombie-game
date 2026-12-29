@@ -1,0 +1,20 @@
+// Dibujos del modo tren (vagones, locomotora y blindajes) y la imagen de su tarjeta, montados con los modelos del juego.
+// Uso: PUERTO=8080 node tools/fotos_tren.cjs carpeta [parte de cuántas] [id…]
+const nav = require('../tests/navegador.cjs'), [out, parte = '0/1', ...solo] = process.argv.slice(2), [k, n] = parte.split('/').map(Number);
+(async () => {
+  const p = await nav({ width: 480, height: 300 }), monta = (cars, arm, s, tropa) => p.evaluate(([cars, arm, s, tropa]) => {
+    app.manual = true; app.save.guiaT = true; app.playTren(); const g = app.game, T = g.tren, st = app.stage; app.ctl.enabled = false; app.overlay.hide = true; if (!document.querySelector('#solo')) { const q = document.createElement('style'); q.id = 'solo'; q.textContent = 'body *:not(canvas):not(:has(canvas)){visibility:hidden!important}'; document.head.append(q); } g.supply = 1e6; T.tot = 14; T.cars[0].n = 5; for (const c of T.cars) for (const q of [...c.b.squads]) g.leave(q); const quita = T.cars.length - 1; while (T.cars.length > 2) g.vende(1); g.compra(cars[0] === T.cars[1].k ? 'taller' : cars[0]); g.vende(1); if (T.cars[1].k !== cars[0]) { g.compra(cars[0]); g.vende(1); } for (const v of cars.slice(1)) g.compra(v); void quita; if (arm) { T.armas = [arm]; T.arm = arm; for (const c of T.cars) g.viste(c); }
+    for (const q of [...g.squads]) if (!q.tren && !q.carril && !tropa) { g.squads.splice(g.squads.indexOf(q), 1); q.alive = false; if (q.obj) g.scene.remove(q.obj); } T.est = 'marcha'; T.sig = 1; T.s = s; T.evT = 1e9; T.dir = 1e9; T.mando = 0; g.calculaTren(); if (tropa) { for (let i = 0; i < 4; i++) g.contrata(['rifle', 'mg'][i % 2]); let j = 0; for (const q of g.mias) for (let k = 0; k < 9; k++) { const c = T.cars[1 + (j++ % (T.cars.length - 1))]; if (g.libres(c) > 0) { g.embarca(q, c.b); break; } } }
+    st.minZoom = 1; st.cerco = null; app.ctl.follow = null; app.primero = true; app.mira = (x, z, zoom) => { st.zoom = st.zoomGoal = zoom; st.goal.set(x, 0, z); st.target.copy(st.goal); st.shake = 0; g.slow = 0; }; for (let i = 0; i < 20; i++) app.tick(1 / 30); for (const c of T.cars) if (c.s.turret && !tropa) c.s.tyaw = 0.35; app.tick(1 / 60);
+  }, [cars, arm, s, tropa]);
+  const foto = async (i, zoom, f, dx = 0) => { await p.evaluate(([i, zoom, dx]) => { const c = app.game.tren.cars[i].s; app.mira(c.x + dx, c.z + dx, zoom); app.tick(1 / 60); app.mira(c.x + dx, c.z + dx, zoom); app.stage.update(0); app.stage.render(); }, [i, zoom, dx]); await p.screenshot({ path: `${out}/${f}.png` }); };
+  const V = ['tropa', 'torre', 'carga', 'cisterna', 'cocina', 'huerto', 'taller', 'medico', 'litera', 'agua', 'armas', 'fuego', 'grua', 'mando', 'genera', 'canon', 'plana', 'casa', 'polvorin', 'drones', 'pinchos', 'cram', 'cohetes'], quiere = (q) => !solo.length || solo.includes(q);
+  if (k === 0) for (let i = 0; i < V.length; i += 8) { const L = V.slice(i, i + 8); if (!L.some(quiere) && !quiere('loco')) continue; await monta(L, 0, 330); for (const [j, v] of L.entries()) if (quiere(v)) await foto(j + 1, 5.4, v, -0.7); if (!i && quiere('loco')) await foto(0, 6.2, 'loco', -0.9); }
+  if (k === 1 % n) { for (let b = 1; b <= 10; b++) if (quiere('b' + b)) { await monta(['litera'], b, 330); await foto(1, 5.4, 'b' + b, -0.7); } }
+  if (k === 2 % n && quiere('modo')) {
+    await p.setViewportSize({ width: 900, height: 468 }); await monta(['torre', 'tropa', 'canon', 'plana', 'mando', 'cram'], 5, 520, true);
+    await p.evaluate(() => { const g = app.game, T = g.tren; T.v = 8; T.mando = 2; for (let i = 0; i < 95; i++) { const c = T.cars[i % 7].s, a = i * 2.4, d = 13 + (i % 13) * 1.9, z = g.zed(['man', 'woman', 'runner'][i % 3], c.x + Math.cos(a) * d, c.z + Math.sin(a) * d, true); if (z) z.t0 = 0; } });
+    for (let i = 0; i < 8; i++) { await p.evaluate(() => { const g = app.game; let c; for (let i = 0; i < 12; i++) { c = g.tren.cars[2].s; app.mira(c.x + 1, c.z + 1, 10.5); app.tick(1 / 30); } c = g.tren.cars[2].s; app.mira(c.x + 1, c.z + 1, 10.5); app.stage.update(0); app.stage.render(); }); await p.screenshot({ path: `${out}/modo_${i}.png` }); }
+  }
+  await p.b.close();
+})();
