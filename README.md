@@ -264,6 +264,33 @@ Lo que dejas de usar, lo olvida. Destruir un nido le borra parte de la memoria y
 | Grabar y parar | R |
 | Salir | Escape o F2 |
 
+### Mando
+
+Basta con tocarlo: aparece un cursor propio y desaparece al volver a mover el ratón. La guía está en Ajustes › Controles.
+
+| Mando | Qué hace |
+|---|---|
+| Stick izquierdo | Mover la cámara · conducir |
+| Stick derecho | Mover el cursor |
+| A | Elegir o pulsar; mantenido, marcar un recuadro |
+| X | Dar la orden en el cursor |
+| B | Soltar, cancelar o volver |
+| Y | Toda la tropa |
+| Gatillos | Acercar y alejar · disparar al conducir |
+| LB · RB | Bandeja anterior y siguiente |
+| Cruceta | Saltar de botón en botón |
+| Menú · Vista | Pausa · mapa grande |
+| Pulsar stick izquierdo | Pausa táctica |
+| Pulsar stick derecho | Conducir tú un vehículo |
+
+### Cambiar teclas y colores
+
+En Ajustes › Controles se cambia cualquier tecla: se pulsa la acción y después la tecla nueva. Si ya estaba ocupada, se intercambian. En Ajustes también se eligen los colores para quien no distingue bien el rojo y el verde o el azul y el amarillo.
+
+## Logros
+
+Hay 26. Se ven en el botón «Logros» del menú y valen en cualquier versión; en la de Steam también se marcan en la cuenta. Están en `src/game/logros.js`.
+
 ## Estructura
 
 - `tools/blender/`: genera modelos, atlas, mallas de los personajes, cráteres y suelo. Requiere `pip install bpy numpy pillow`.
@@ -277,7 +304,7 @@ Lo que dejas de usar, lo olvida. Destruir un nido le borra parte de la memoria y
 - `tools/lod.cjs`: prepara las versiones ligeras de los modelos y las guarda en `assets/lod.json`. Hay que repetirlo si cambia algún modelo.
 - `tools/fotos_rapida.cjs`: hace los dibujos de los botones y cartas de Partida rápida con los modelos del juego.
 - `tools/audio/synth.py`: sintetiza los efectos básicos. Requiere `numpy scipy lameenc`.
-- `tools/audio/importar.py`: recorta y trata las voces y efectos generados con ElevenLabs. Requiere `numpy scipy` y `ffmpeg`.
+- `tools/audio/golpes.py`: la caja que cae, la tropa que se despliega y los martillazos, mezclados con grabaciones libres del propio juego.
 - `tools/audio/musica.py`: la música. Toca una partitura propia con las muestras de [VSCO 2 CE](https://github.com/sgossner/VSCO-2-CE): `VSCO=carpeta python tools/audio/musica.py salida`. Requiere `numpy scipy soundfile` y `ffmpeg`.
 - `tools/audio/armas.py`: hace los disparos con grabaciones reales de armas (varias tomas de cerca y de lejos por arma). Requiere `numpy scipy`, `ffmpeg` y [la biblioteca](https://opengameart.org/content/the-free-firearm-sound-library) descomprimida.
 - `tools/audio/{ambiente,efectos,pasos,iguala}.py`: fondos, efectos y pisadas a partir de las grabaciones de [`docs/SONIDOS.md`](docs/SONIDOS.md), y su volumen.
@@ -539,6 +566,10 @@ node tests/partida.cjs normal 1500 prueba 5 100
 
 La última juega una partida completa con un jugador automático que decide cada 5 segundos, durante 100 segundos reales como mucho, e imprime el resultado.
 
+## Steam
+
+La guía para publicarlo, los textos de la tienda, las imágenes y la compilación están en [`docs/STEAM.md`](docs/STEAM.md).
+
 ## Publicar una versión
 
 1. Cambia `version` en `package.json` y las novedades en `docs/VERSION.md`.
@@ -551,9 +582,8 @@ La sala de encuentro está en Render (plan gratuito) y se actualiza sola cuando 
 Todo lo que se oye sale de grabaciones o de voces, no de pitidos:
 
 - **Ambiente, pisadas, radio y efectos**: grabaciones reales CC0 o de dominio público. La lista, con autores y enlaces, está en [`docs/SONIDOS.md`](docs/SONIDOS.md). Los guiones de `tools/audio/` las recortan, mezclan e igualan: `ambiente.py` (fondos por zona y hora), `efectos.py`, `pasos.py` (pisadas) e `iguala.py` (volumen).
-- **Voces de Mando, Salas, Dávila, Ibarra, el narrador y las primeras instrucciones**: generadas con [ElevenLabs](https://elevenlabs.io), con un plan gratuito. Ese plan solo permite usos no comerciales y pide citar a ElevenLabs. Antes de vender o monetizar el juego hace falta un plan de pago o cambiar esas voces.
 - **Música**: compuesta para el juego en `tools/audio/musica.py` y tocada con las muestras de orquesta de [VSCO 2 Community Edition](https://versilian-studios.com/vsco-community/) (CC0, uso comercial permitido). Son cinco capas que suenan a la vez y se suman con el peligro.
-- **Voces de la tropa y del resto de personajes**: 504 frases hechas con [VoxCPM2](https://huggingface.co/openbmb/VoxCPM2) (Apache 2.0), un modelo libre que permite uso comercial. Son voces inventadas a partir de una descripción.
+- **Voces de todos los personajes, el narrador y las instrucciones**: hechas con [VoxCPM2](https://huggingface.co/openbmb/VoxCPM2) (Apache 2.0), un modelo libre que permite uso comercial. Son voces inventadas a partir de una descripción; ninguna imita a una persona real.
 
 Las conversaciones por radio, los gritos y los personajes de las misiones son 596 frases en `assets/radio/`. Los avisos sueltos están en `assets/sfx/v_*.mp3` y su texto, en `src/ui/avisos.js`. Las instrucciones habladas están en `assets/guia/`.
 

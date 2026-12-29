@@ -1,0 +1,14 @@
+// Portadas de la tienda y de la biblioteca, a la medida exacta que pide Steam. Uso: node tools/steam/portadas.cjs ancha.png [alta.png] [hero.png]
+const path = require('path'), fs = require('fs'), { chromium } = require('playwright'), R = path.join(__dirname, '../..'), out = path.join(R, 'docs/steam/imagenes'), D = (f, m = 'image/png') => `data:${m};base64,${fs.readFileSync(f).toString('base64')}`, [, , ancha, alta = ancha, hero = ancha] = process.argv;
+const letra = `@font-face{font-family:B;font-weight:700;src:url(${D(path.join(R, 'assets/fonts/barlow-condensed-latin-700-normal.woff2'), 'font/woff2')})}`;
+// nombre, ancho, alto, imagen, encuadre, tamaño del rótulo, sitio (abajo, arriba, solo, nada), en dos líneas
+const L = [['cabecera', 920, 430, ancha, '50% 60%', 138, 'abajo'], ['pequena', 462, 174, ancha, '50% 45%', 92, 'centro'], ['principal', 1232, 706, ancha, '50% 60%', 190, 'abajo'], ['vertical', 748, 896, alta, '62% 6%', 196, 'arriba', 1], ['biblioteca', 600, 900, alta, '62% 50%', 212, 'arriba', 1], ['biblioteca_cabecera', 920, 430, ancha, '50% 60%', 138, 'abajo'], ['biblioteca_fondo', 3840, 1240, hero, '50% 62%', 0, 'nada'], ['biblioteca_logo', 1280, 320, null, '', 268, 'solo'], ['fondo_pagina', 1438, 810, ancha, '50% 50%', 0, 'fondo']];
+(async () => {
+  fs.mkdirSync(out, { recursive: true }); const b = await chromium.launch(), p = await b.newPage();
+  for (const [n, w, h, img, pos, t, sitio, dos] of L) {
+    const sombra = { abajo: 'linear-gradient(0deg,rgba(16,9,5,.92),rgba(16,9,5,.42) 30%,transparent 52%)', arriba: 'linear-gradient(180deg,rgba(20,11,6,.9),rgba(20,11,6,.5) 36%,transparent 58%)', centro: 'linear-gradient(0deg,rgba(16,9,5,.45),rgba(16,9,5,.45))', fondo: 'linear-gradient(0deg,rgba(14,10,8,.8),rgba(14,10,8,.55))' }[sitio] || 'none';
+    await p.setViewportSize({ width: w, height: h }); await p.setContent(`<style>${letra}*{margin:0;box-sizing:border-box}html{background:transparent}body{width:${w}px;height:${h}px;overflow:hidden;position:relative}i,u{position:absolute;inset:0}i{${img ? `background:url(${D(img)}) ${pos}/cover;filter:contrast(1.1) saturate(1.22) brightness(1.08)` : ''}}u{background:${sombra}}h1{position:absolute;left:0;right:0;text-align:center;font:700 ${t}px/.8 B;color:#f7efdd;${{ abajo: `bottom:${h * 0.075}px`, arriba: `top:${h * 0.05}px`, centro: `top:50%;transform:translateY(-52%)`, solo: `top:50%;transform:translateY(-52%)` }[sitio] || ''};text-shadow:0 ${t * 0.02}px ${t * 0.09}px #000b,0 0 ${t * 0.02}px #0009;white-space:nowrap}em{font-style:normal;color:#ff9a2e;${dos ? 'display:block' : ''}}</style><i></i><u></u>${t ? '<h1>HORDA <em>CERO</em></h1>' : ''}`); await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(100);
+    const jpg = w > 3000 || sitio === 'fondo'; await p.screenshot({ path: path.join(out, `${n}.${jpg ? 'jpg' : 'png'}`), ...(jpg ? { type: 'jpeg', quality: 90 } : { omitBackground: !img }) }); console.log(n, w, h);
+  }
+  await b.close();
+})();

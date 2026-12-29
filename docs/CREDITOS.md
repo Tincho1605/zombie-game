@@ -62,9 +62,8 @@ Calles, edificios, parques y agua: © [colaboradores de OpenStreetMap](https://w
 
 - **The Free Firearm Sound Library**, de Ben Jaszczak, Brian Nelson, Kevin Heras y Matthew Nanney: <https://opengameart.org/content/the-free-firearm-sound-library>. CC0.
 - Ambientes, pisadas, radio y efectos: grabaciones reales de **[Freesound](https://freesound.org)**, **[BigSoundBank](https://bigsoundbank.com)** (Joseph Sardin), el **Servicio de Parques Nacionales de Estados Unidos** y **[OpenGameArt](https://opengameart.org)**. Todas CC0 o de dominio público. La lista completa, con todos sus autores, está en [`SONIDOS.md`](SONIDOS.md).
-- Voces de Mando, Salas, Dávila, Ibarra, el narrador y las primeras instrucciones: generadas con **[ElevenLabs](https://elevenlabs.io)**.
 - **Música**: compuesta para el juego y tocada con las muestras de orquesta de **[VSCO 2 Community Edition](https://versilian-studios.com/vsco-community/)**, de Versilian Studios (Sam Gossner) con grabaciones de Ivy Audio (Simon Dalzell). CC0. Gracias.
-- Voces de la tropa, los pilotos, los conductores, los bandidos, los supervivientes, el maquinista del tren y las instrucciones de los tutoriales nuevos: generadas con **[VoxCPM2](https://huggingface.co/openbmb/VoxCPM2)**, de OpenBMB. Licencia Apache 2.0. Ninguna imita a una persona real.
+- Todas las voces (Mando, Salas, Dávila, Ibarra, el narrador, la tropa, los pilotos, los conductores, los bandidos, los supervivientes, el maquinista del tren y las instrucciones): generadas con **[VoxCPM2](https://huggingface.co/openbmb/VoxCPM2)**, de OpenBMB. Licencia Apache 2.0. Ninguna imita a una persona real.
 
 El resto de las fuentes y consultas está en [`DISENO.md`](DISENO.md) y en el [`README`](../README.md).
 
