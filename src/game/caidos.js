@@ -39,7 +39,7 @@ export const Caidos = {
     if (!this.podridos.length) return;
     this.podridos = this.podridos.filter((c) => {
       const q = c.q; if (q.t > 140 || q.char || (q.mask & 0x8)) return false; const X = c.x, Z = c.z;
-      if (this.count(X, Z, 11) === 0) { let j = false; for (const s of this.squads) { if (s.veh || s.d.npc || hyp(s.x - X, s.z - Z) > 26) continue; if (s.type === 'medic' && hyp(s.x - X, s.z - Z) < 14) { j = true; break; } if (!s.d.civil && s.members.some((m) => m.st === 'ok' && hyp(m.x - X, m.z - Z) < 5)) { j = true; break; } } if (j && (c.seg = (c.seg || 0) + k) > 2.2) { this.stats.asegurados++; this.emit('asegurado', c); return false; } if (!j) c.seg = 0; }
+      if (this.count(X, Z, 11) === 0) { let j = false; for (const s of this.squads) { if (s.veh || s.d.npc || hyp(s.x - X, s.z - Z) > 26) continue; if (s.type === 'medic' && hyp(s.x - X, s.z - Z) < 14) { j = true; break; } if (!s.d.civil && s.members.some((m) => m.st === 'ok' && hyp(m.x - X, m.z - Z) < 7.5)) { j = true; break; } } if (j && (c.seg = (c.seg || 0) + k) > 2.2) { this.stats.asegurados++; this.emit('asegurado', c); return false; } if (!j) c.seg = 0; }
       if ((c.t -= k) > 0) return true; this.resucita(c); return false;
     });
   },

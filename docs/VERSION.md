@@ -6,6 +6,19 @@ Versión de escritorio de Horda Cero, con siete formas de jugar y cooperativo. A
 - **Linux**: `HordaCero-Linux.AppImage`. Dale permiso de ejecución y ábrelo.
 - **Mac**: `HordaCero-Mac.dmg`. Puede tardar un poco más en aparecer aquí. Como no está firmado, la primera vez el Mac lo bloquea: intenta abrirlo, ve a **Ajustes del Sistema > Privacidad y seguridad** y pulsa **Abrir igualmente**. En versiones antiguas de macOS basta con clic derecho y **Abrir**.
 
+## Novedades de la 4.3
+
+**Gráficos nuevos**
+
+- **Materiales de verdad**: cada modelo sabe ahora qué partes son pintura, tela, piedra, goma, acero o cristal. El metal brilla, los cantos gastados asoman y los tornillos y juntas tienen relieve.
+- **Reflejos**: charcos en las calles que reflejan edificios, coches e infectados; barro y surcos con agua cuando llueve; agua, cristales y chapa que reflejan el cielo y las nubes.
+- **La lluvia moja**: el suelo se oscurece y se encharca en medio minuto, las gotas hacen ondas y después se seca.
+- **Luces con brillo**: faros, farolas, focos y pilotos deslumbran con su halo. De noche quedan ventanas encendidas en la ciudad, y alguna farola parpadea.
+- **Luz en el aire**: el sol y los focos se ven atravesar el polvo, la lluvia y la niebla.
+- **Color**: cada bioma, la noche y el atardecer tienen su propia corrección de color.
+
+En **Ajustes > Pantalla** hay dos opciones nuevas: **Brillo** y **Color** (Natural, Cine, Vivo o Sin retocar). Si tu equipo va justo, la calidad automática baja sola; en Baja no se calculan los reflejos de la escena ni la luz en el aire.
+
 ## Novedades de la 4.2
 
 **Mucho más difícil, poco a poco**

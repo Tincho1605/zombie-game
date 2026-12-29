@@ -1,6 +1,6 @@
 {
   "name": "horda-cero",
-  "version": "4.2.0",
+  "version": "4.3.0",
   "private": true,
   "type": "module",
   "description": "Juego de zombis: partida rápida, tu ciudad, historia, horda y batalla libre. Cooperativo de 2 a 8 jugadores",

@@ -36,9 +36,10 @@ const nav = require('./navegador.cjs'), parte = process.argv[2] || 'todo'; let m
   }
   if (hay('tropa')) {
     console.log('TROPA');
-    let r = await ev(() => { g.zeds = []; const s = window.s = g.squad('rifle', X, Z); corre(1); const q = pies(s.members, 3); return q; }); ok('parados, los pies no se mueven', r.pie < 0.06, r);
-    r = await ev(() => { const v = s.members.map(() => 0), a = []; const q = g.nav.free(X - 30, Z + 20, 8); s.path = g.nav.path(s.x, s.z, q[0], q[1]); s.state = 'move'; let cambios = 0, antes = []; const r = pies(s.members, 4.5, (t) => { if (t < 1.2 || t > 3.5) return; s.members.forEach((m, i) => { const k = m.an.vis?.a.name; if (antes[i] && k !== antes[i]) cambios++; antes[i] = k; }); }); return { ...r, cambios, anda: s.members.filter((m) => !/idle/.test(m.an.vis.a.name)).length }; });
-    ok('en marcha, el pie apoyado aguanta en el sitio', r.n > 50 && r.pie < 1.3, r); ok('no cambian de paso a cada momento', r.cambios <= 10, r.cambios);
+    // cada cual se coloca y arranca a su tiempo (unos 3 s): se mide ya quietos y ya a la carrera
+    let r = await ev(() => { g.zeds = []; const s = window.s = g.squad('rifle', X, Z); corre(4.5); const q = pies(s.members, 3); return q; }); ok('parados, los pies no se mueven', r.pie < 0.06, r);
+    r = await ev(() => { const v = s.members.map(() => 0), a = []; const q = g.nav.free(X - 30, Z + 20, 8); s.path = g.nav.path(s.x, s.z, q[0], q[1]); s.state = 'move'; let cambios = 0, antes = []; const r = pies(s.members, 4.5, (t) => { if (t < 2.6 || t > 4.2) return; s.members.forEach((m, i) => { const k = m.an.vis?.a.name; if (antes[i] && k !== antes[i]) cambios++; antes[i] = k; }); }); return { ...r, cambios, anda: s.members.filter((m) => !/idle/.test(m.an.vis.a.name)).length }; });
+    ok('en marcha, el pie apoyado aguanta en el sitio', r.n > 50 && r.pie < 1.3, r); ok('no cambian de paso a cada momento', r.cambios <= 3, r.cambios);
     r = await ev(() => { const c = s.members[0]; for (let i = 0; i < 12; i++) g.zed('man', c.x + 14 + i % 4 * 1.5, c.z + 8 + (i >> 2) * 1.5, true).hp = 400; let culata = 0, dobla = 0; corre(5, () => { for (const m of s.members) if (m.an.vis) culata = Math.max(culata, Math.hypot(m.an.vis.gx || 0, m.an.vis.gz || 0)); for (const q of g.zeds) if (q.an.vis) dobla = Math.max(dobla, Math.hypot(q.an.vis.gx || 0, q.an.vis.gz || 0)); }); return { culata: +culata.toFixed(2), dobla: +dobla.toFixed(2), clips: [...new Set(s.members.map((m) => m.an.clip))] }; }); ok('el arma da retroceso y el impacto dobla el cuerpo', r.culata > 0.01 && r.dobla > 0.02, r);
   }
   if (hay('coste')) {

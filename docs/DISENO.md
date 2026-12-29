@@ -168,7 +168,7 @@ El mando automático acudía entero a cada alarma y perdía los sectores; ahora 
 - El campo de flujo se calcula repartido entre fotogramas y los enemigos fuera de cámara se simulan a saltos.
 - Los materiales de Blender se hornean (color, suciedad y oclusión) en un atlas por grupo; la luz del sol y las sombras son en tiempo real.
 - Los personajes se exportan con esqueleto en textura: cientos de zombis en una llamada de dibujo por tipo. El movimiento se explica en [su propia sección](#movimiento).
-- Oclusión ambiental a media resolución calculada con la profundidad, relieve del suelo a partir de su textura, brillo en metal, cristal, nieve y sangre, sombras de nubes y un filtro de nitidez con límite. El humo rebaja el canal alfa para que la oclusión no se vea a través de él. En calidad baja se desactiva la oclusión.
+- Oclusión ambiental a media resolución calculada con la profundidad, relieve del suelo a partir de su textura, brillo en metal, cristal, nieve y sangre, sombras de nubes y un filtro de nitidez con límite. El humo sube el canal alfa por encima de 1 para que ni la oclusión ni los reflejos se vean a través de él. En calidad baja se desactiva la oclusión.
 - Las explosiones salen de una simulación de fluidos propia (`tools/fluidos`): empuje del aire caliente, remolinos y chorros de tierra balísticos. Cada fotograma guarda cuánta luz de cielo y de sol recibe el humo, su temperatura y su movimiento, no un color fijo. El juego lo ilumina con el sol de ese momento y ese bioma, así que el mismo hongo sirve de día, de noche, en la nieve y en la arena.
 - Entre dos fotogramas la imagen se deforma siguiendo la velocidad del humo. Con 48 fotogramas se cubren 15 segundos sin saltos.
 - La sombra del hongo en el suelo es la que calcula la simulación, con su forma y su altura en cada instante.
@@ -324,6 +324,17 @@ Se investigó qué usa *Death Stranding*. Su motor, [Decima](https://en.wikipedi
 ## Materia de cerca
 
 Los atlas dan el dibujo de cada modelo, pero de cerca se quedan borrosos. `grano.js` añade encima doce materias fotografiadas (yeso, hormigón, pintura, óxido, roca, tela, arena, nieve, bosque, asfalto, corteza y madera), con relieve, tono y brillo, proyectadas por los tres lados para que no se estiren. Se desvanecen cuando un píxel abarca más de unos centímetros, así que de lejos no cuestan. En calidad baja no se usan.
+
+## Luz física
+
+- **De qué está hecho cada punto.** `tools/blender/pbr.py` vuelve a montar cada modelo y hornea, sobre el mismo atlas, relieve, rugosidad y materia (pintura, metal o algo que da luz). Son cuatro láminas en gris por archivo, en `assets/pbr/`. Se bajan con el menú ya abierto; en calidad media, a la mitad.
+- **Un solo sombreado.** `relief.js` amplía el material de three con brillo GGX, reflejo de Fresnel y conservación aproximada de la energía. Los materiales antiguos, que solo decían «brillo» y «concentración», se traducen a rugosidad.
+- **El cielo es el espejo.** `luz.js` guarda en un sitio el color del horizonte, del cenit y del sol; todo lo que refleja lo calcula con la misma función, con las nubes incluidas.
+- **Humedad.** Llover empapa en medio minuto y secarse cuesta un par. Con la humedad se oscurece lo poroso, brilla lo mojado y se llenan charcos cuyo sitio sale de una mancha fija del mundo. En la nieve y el desierto no hay.
+- **Reflejos de la escena.** El alfa de la imagen dice cuánto refleja cada punto (la calle deja casi cero, que significa «mira tú si aquí hay charco»). `post.js` lanza un rayo por la profundidad y suma la diferencia con el cielo que el material ya había puesto. Vista desde arriba el agua reflejaría muy poco, así que se exagera a propósito.
+- **Brillo.** La imagen se reduce hasta seis veces y se amplía sumando. Las bombillas son puntos con halo en el sitio de la lámpara, y se tapan si hay algo delante.
+- **Luz en el aire.** Se avanza por el aire preguntando al mapa de sombras del sol y, de noche, al de luces. Con la cámara normal solo se enseña la diferencia entre aire al sol y aire en sombra, para que la imagen no pierda contraste.
+- **Color.** Curva de película ACES y, encima, una gradación por bioma que se mezcla con la de la noche y la del ocaso. El jugador elige cuánto se nota.
 
 ## Conversaciones por radio
 
