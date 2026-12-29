@@ -39,7 +39,7 @@ export const Guerrilla = {
   },
   // ---------- mente de cada bandido ----------
   mind(q, dt) {
-    const T = q.tgt, b = q.band, d = q.d; if (q.tower) return; q.ct = (q.ct || 0) - 0.42; const deep = b.kind === 'tunel';
+    const T = q.tgt, b = q.band, d = q.d; if (q.tower) return; if (q.zanja && b.kind === 'guard' && this.zan.size) { q.post = q.zanja; q.cov = 0.9; return; } q.ct = (q.ct || 0) - 0.42; const deep = b.kind === 'tunel';
     if (b.kind === 'back') { q.post = null; q.cov = 0; return; } if (!T) { if (q.post && (q.idle = (q.idle || 0) + 0.42) > 5) { q.post = null; q.cov = 0; } if (deep && b.alarm && this.t - b.alarm.t < 9 && !q.post && hyp(b.alarm.x - q.x, b.alarm.z - q.z) < 46 && q.i % 3) { const p = this.nav.free(b.alarm.x + rnd() * 10 - 5, b.alarm.z + rnd() * 10 - 5, 5); q.post = { x: p[0], z: p[1], cov: 0 }; q.idle = 0; } return; }
     q.idle = 0; if (T.s) b.alarm = { x: T.x, z: T.z, t: this.t }; if (T.o) { q.cov = 0; if (T.D < 5.5) { const a = Math.atan2(q.x - T.o.x, q.z - T.o.z), p = this.nav.free(q.x + Math.sin(a) * 6, q.z + Math.cos(a) * 6, 4); q.post = { x: p[0], z: p[1], cov: 0 }; } return; }
     const S = T.s, x = S ? S.x : T.x, z = S ? S.z : T.z, P = q.post, bad = !P || P.ex === undefined || q.exposed || gap(Math.atan2(P.ex - P.x, P.ez - P.z), Math.atan2(x - P.x, z - P.z)) > 0.75; if (!bad && !(P.cov < 0.4 && q.ct <= 0)) return; if (q.ct > 0 && P) return; q.exposed = false; q.ct = 2.6 + rnd() * 1.6;
@@ -65,15 +65,16 @@ export const Guerrilla = {
     if (!q.tower && D > (q.go ? 0.5 : q.post ? 0.9 : 2.2)) { q.go = true; run = pin && D < 8 ? 3 : b.kind === 'guard' && !T ? 2 : 1; const h = this.walkTo(q, tx, tz, run === 3 ? 1.6 : run === 2 ? 2 : q.sp * (fast ? 1.25 : 1), dt); if (h === null) run = 0; else if (!(T && T.D < d.range && run === 1 && q.fire > 0)) q.yaw = turn(q.yaw, h, dt * 9); } else { q.go = false; if (q.post) q.cov = q.post.cov; }
     if (run) q.cov = Math.min(q.cov || 0, 0.15); if (J && D < 1.2) { J.t += dt; q.an.play('heal'); q.an.step(dt); if (J.t > 3.2) { this.plant(J.x, J.z); q.job = null; } return; }
     q.x += q.kx * dt; q.z += q.kz * dt; const f = Math.exp(-dt * 6); q.kx *= f; q.kz *= f; if (!q.tower && this.nav.block[this.nav.i(q.x, q.z)]) { const p = this.nav.free(q.x, q.z, 6); q.x += (p[0] - q.x) * 0.3; q.z += (p[1] - q.z) * 0.3; }
+    if (!q.tower && !d.veh && (this.campoN || q.y)) { const y = this.campoN ? this.hondo(q.x, q.z) : 0; if (y || q.y) { q.y += (y - q.y) * Math.min(1, dt * 7); if (!y && Math.abs(q.y) < 0.02) q.y = 0; } }
     let act = 0; if (T && !this.over) {
       const x = T.s ? T.s.x : T.o ? T.o.x : T.x, z = T.s ? T.s.z : T.o ? T.o.z : T.z, a = Math.atan2(x - q.x, z - q.z); if (!run) q.yaw = turn(q.yaw, a, dt * 11); act = 1;
       // cóctel incendiario contra quien no se mueve de su parapeto
       if (T.s && !T.s.alt && q.type === 'gun' && T.D > 7 && T.D < 17 && !run && this.t > (b.molT || 0) && !T.s.garrison && b.kind !== 'back') { b.molT = this.t + 8 + rnd() * 7; q.throw = 0.95; q.yaw = a; const X = x + rnd() * 3 - 1.5, Z = z + rnd() * 3 - 1.5; this.after(0.5, () => { if (q.dead) return; this.missile({ x: q.x, y: 2.3, z: q.z, tx: X, tz: Z, T: 0.5 + T.D / 24, top: 3 + T.D * 0.2, P: 'S', k: 0.45, smoke: 0.1, r: 0.1, dmg: 0, boom: 0.3, ff: 0, land: () => { this.molo.push({ x: X, z: Z, t: 7 }); this.fx.burn(X, Z, 7, 2.2, 1); this.sfx('flame', X, Z); } }); }); return; }
       if (q.cd <= 0 && !(q.load > 0) && b.kind !== 'back' && (!run || (run === 1 && !d.rocket && !d.snipe && !d.still)) && !(q.sup > 0.85 && rnd() < 0.7)) {
-        q.cd = (1 / d.rate) * (0.7 + rnd() * 0.6) * (run ? 1.7 : 1) * (1 + (q.sup || 0) * 0.8); q.fire = 0.6; q.an.rec = d.rocket || d.snipe ? 3.4 : 1.6; if (d.rocket) { this.banditRocket(q, x, z, T.s?.alt > 3 ? T.s : null); q.exposed = true; q.ct = 0; } else { this.banditShot(q, T, q.x, q.y + 1.7, q.z, d.snipe ? 0.2 : 0.12); if (CLIP[q.type]) { q.mag = (q.mag ?? CLIP[q.type]) - 1; if (q.mag <= 0) q.load = LOAD[q.type]; } if (d.snipe && rnd() < 0.5) { q.exposed = true; q.ct = 0; } }
+        q.cd = (1 / d.rate) * (0.7 + rnd() * 0.6) * (run ? 1.7 : 1) * (1 + (q.sup || 0) * 0.8); q.fire = 0.6; q.an.rec = d.rocket || d.snipe ? 3.4 : 1.6; if (d.rocket) { this.banditRocket(q, x, z, T.s?.alt > 3 ? T.s : null); q.exposed = true; q.ct = 0; } else { this.banditShot(q, T, q.x, q.y + (q.y < -0.5 ? 2 : 1.7), q.z, d.snipe ? 0.2 : 0.12); if (CLIP[q.type]) { q.mag = (q.mag ?? CLIP[q.type]) - 1; if (q.mag <= 0) q.load = LOAD[q.type]; } if (d.snipe && rnd() < 0.5) { q.exposed = true; q.ct = 0; } }
       }
     }
-    const C = q.an.c, A = run === 3 ? 'crawl' : run === 2 ? 'march' : run ? 'run' : q.load > 0 ? 'reload' : act ? (q.cov > 0.4 && !q.tower ? (q.fire > 0 ? 'kneel' : 'low') : q.fire > 0 ? (q.i % 2 && !q.tower ? 'kneel' : 'fire') : 'idle') : 'idle'; q.an.carga(C[A] ? A : 'idle', q.load, q.cov > 0.4 ? 0 : 1); q.an.step(dt);
+    const C = q.an.c, A = run === 3 ? 'crawl' : run === 2 ? 'march' : run ? 'run' : q.load > 0 ? 'reload' : act ? (q.y < -0.5 ? (q.sup > 0.6 && q.fire <= 0 ? 'low' : 'fire') : q.cov > 0.4 && !q.tower ? (q.fire > 0 ? 'kneel' : 'low') : q.fire > 0 ? (q.i % 2 && !q.tower ? 'kneel' : 'fire') : 'idle') : 'idle'; q.an.carga(C[A] ? A : 'idle', q.load, q.cov > 0.4 ? 0 : 1); q.an.step(dt);
   },
   /** Camioneta teledirigida cargada de explosivos: va a por la base o el blindado más cercano. */
   stepBomb(q, dt) {
