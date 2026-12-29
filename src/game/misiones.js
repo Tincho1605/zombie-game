@@ -85,12 +85,12 @@ export const missionOf = (id) => MISSIONS.find((m) => m.id === id);
 /** Una misión se abre al completar la anterior. */
 export const isOpen = (save, i) => i === 0 || !!save.hist?.[MISSIONS[i - 1].id] || !!save.hist?.[MISSIONS[i].id];
 export const PROLOGO = [
-  { t: 0, x: -92, z: -1062, zoom: 40, z1: 24, hour: 200, sub: [[0, 'Todo empezó bajo el hielo.'], [2.3, 'Una perforación en el norte rompió una bolsa sellada desde hacía cien mil años.'], [7.7, 'Dentro había algo vivo.'], [10, 'Lo llamaron… la Raíz.']] },
-  { t: 12, x: 1236, z: -299, zoom: 44, z1: 28, hour: 30, sub: [[12.4, 'Una sola criatura hecha de millones. Reparaba tejidos muertos.'], [17.4, 'En la ciudad la convirtieron en una medicina: Renacer.'], [21.2, 'Curaba casi todo. Dos millones de personas la tomaron.']], act: 'gente' },
-  { t: 25.2, x: 1022, z: -12, zoom: 25, z1: 18, hour: 171, sub: [[25.6, 'La primera noche de octubre, todos los tratados murieron a la vez.'], [29.8, 'Y, a la vez… se levantaron.']], act: 'alzados' },
-  { t: 32.1, x: 700, z: 16, zoom: 36, z1: 28, dx: -90, hour: 173, sub: [[32.5, 'Cuarenta horas. Eso tardó en caer la ciudad.'], [35.9, 'Las rutas se llenaron de coches, y los coches, de muertos.'], [40, 'El ejército se replegó al desierto… y dejó gente atrás.']], act: 'huida' },
-  { t: 43.7, x: 0, z: 0, zoom: 24, z1: 18, hour: 30, sub: [[44.1, 'Los abandonados aprendieron a vivir bajo tierra.'], [46.7, 'Fabrican sus armas, cavan sus túneles y no perdonan.']], act: 'tunel' },
-  { t: 50.3, x: -150, z: -490, zoom: 40, z1: 26, hour: 196, sub: [[50.7, 'La Raíz creció en cuatro madres, una en cada extremo del mundo.'], [54.9, 'La doctora Vera Salas cree que puede matarla:'], [57.8, 'cuatro muestras, un antígeno, y un cohete que lo reparta desde el cielo.']], act: 'madre' },
-  { t: 61.9, x: 104, z: 104, zoom: 24, z1: 40, hour: 8, sub: [[62.3, 'Queda una base en pie. Base Cero.'], [65.3, 'Desde hoy… la mandas tú.']], act: 'base' },
+  { t: 0, x: -92, z: -1062, zoom: 40, z1: 24, hour: 200, sub: [[0, 'Todo empezó bajo el hielo.'], [2.4, 'Una perforación en el norte rompió una bolsa sellada desde hacía cien mil años.'], [8.2, 'Dentro había algo vivo.'], [10.4, 'Lo llamaron… la Raíz.']] },
+  { t: 13.2, x: 1236, z: -299, zoom: 44, z1: 28, hour: 30, sub: [[13.6, 'Una sola criatura hecha de millones. Reparaba tejidos muertos.'], [19, 'En la ciudad la convirtieron en una medicina: Renacer.'], [24.4, 'Curaba casi todo. Dos millones de personas la tomaron.']], act: 'gente' },
+  { t: 28, x: 1022, z: -12, zoom: 25, z1: 18, hour: 171, sub: [[28.4, 'La primera noche de octubre, todos los tratados murieron a la vez.'], [34.4, 'Y, a la vez… se levantaron.']], act: 'alzados' },
+  { t: 37.8, x: 700, z: 16, zoom: 36, z1: 28, dx: -90, hour: 173, sub: [[38.2, 'Cuarenta horas. Eso tardó en caer la ciudad.'], [42.7, 'Las rutas se llenaron de coches, y los coches, de muertos.'], [48.3, 'El ejército se replegó al desierto… y dejó gente atrás.']], act: 'huida' },
+  { t: 53.1, x: 0, z: 0, zoom: 24, z1: 18, hour: 30, sub: [[53.5, 'Los abandonados aprendieron a vivir bajo tierra.'], [57.1, 'Fabrican sus armas, cavan sus túneles y no perdonan.']], act: 'tunel' },
+  { t: 61.5, x: -150, z: -490, zoom: 40, z1: 26, hour: 196, sub: [[61.9, 'La Raíz creció en cuatro madres, una en cada extremo del mundo.'], [67.7, 'La doctora Vera Salas cree que puede matarla:'], [71.8, 'cuatro muestras, un antígeno, y un cohete que lo reparta desde el cielo.']], act: 'madre' },
+  { t: 77.1, x: 104, z: 104, zoom: 24, z1: 40, hour: 8, sub: [[77.5, 'Queda una base en pie. Base Cero.'], [80.7, 'Desde hoy… la mandas tú.']], act: 'base' },
 ];
-export const PROLOGO_END = 69.5;
+export const PROLOGO_END = 85.2;
