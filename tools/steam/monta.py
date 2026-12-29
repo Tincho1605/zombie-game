@@ -5,7 +5,7 @@ R = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../..'); E, V, sal
 # escena, segundo de entrada, segundos, rótulo
 GUION = [
   ('llegan', 0.3, 4.4, None), ('linea', 1.2, 3.4, ('AGUANTAD', 'HOLD THE LINE')), ('base', 0.5, 4.4, ('LEVANTAD UNA BASE', 'BUILD A BASE')), ('rapida', 0.4, 3.2, ('O UNA PARTIDA DE DIEZ MINUTOS', 'OR PLAY A TEN-MINUTE MATCH')),
-  ('misil', 0.3, 2.6, None), ('misil', 4.5, 3.9, ('UN BOTÓN LO CAMBIA TODO', 'ONE BUTTON CHANGES EVERYTHING')), ('tren', 0.4, 4.2, ('ARMAD UN TREN', 'ARM A TRAIN')), ('ciudad', 0.3, 3.8, ('DEFENDED VUESTRA CIUDAD', 'DEFEND YOUR CITY')), ('caza', 0.4, 4.0, ('EN SOLITARIO O HASTA OCHO', 'SOLO OR UP TO EIGHT')), ('noche', 0.3, 3.6, None), ('grito', 0.2, 2.8, None)]
+  ('misil', 0.3, 2.6, None), ('misil', 6.2, 4.1, ('UN BOTÓN LO CAMBIA TODO', 'ONE BUTTON CHANGES EVERYTHING')), ('tren', 0.4, 4.2, ('ARMAD UN TREN', 'ARM A TRAIN')), ('ciudad', 0.3, 3.8, ('DEFENDED VUESTRA CIUDAD', 'DEFEND YOUR CITY')), ('caza', 1.5, 3.8, ('PEDID APOYO AÉREO', 'CALL IN AIR SUPPORT')), ('noche', 0.3, 3.6, None), ('grito', 0.2, 2.8, None)]
 FINAL = 4.6; T = []; t = 0
 for g in GUION: T.append(t); t += g[2]
 total = t + FINAL; fuente = os.path.join(os.path.dirname(os.path.abspath(sal)), 'barlow.ttf')
@@ -19,7 +19,7 @@ for i, (n, a, d, r) in enumerate(GUION):
         s = r[1 if en else 0]; ap = f"if(lt(t\\,0.35)\\,0\\,if(lt(t\\,0.6)\\,(t-0.35)/0.25\\,if(gt(t\\,{d - 0.3})\\,max(0\\,({d}-t)/0.3)\\,1)))"
         q += f",drawtext=fontfile={fuente}:text='{s}':fontsize={104 * Z:.0f}:fontcolor=0xf7efdd:shadowcolor=black@0.75:shadowx=0:shadowy=5:borderw=3:bordercolor=black@0.35:x=(w-text_w)/2:y=h*0.70:alpha='{ap}'"
     fil.append(q + f'[v{i}]'); vs.append(f'[v{i}]'); fil.append(f'[{i}:a]aresample=48000,volume=0.9,afade=t=in:d=0.04,afade=t=out:st={d - 0.12}:d=0.12,adelay={int(T[i] * 1000)}:all=1[a{i}]'); au.append(f'[a{i}]')
-k = len(GUION); lema = 'Añádelo a tu lista de deseados' if not en else 'Wishlist it now'
+k = len(GUION); lema = 'En solitario o hasta ocho en cooperativo  ·  Añádelo a tu lista de deseados' if not en else 'Solo or co-op for up to eight  ·  Wishlist it now'
 ent += ['-f', 'lavfi', '-t', str(FINAL), '-i', f'color=0x120c08:s={W}x{H}:r={F}', '-loop', '1', '-t', str(FINAL), '-i', f'{R}/docs/steam/imagenes/biblioteca_logo.png']
 fil.append(f"[{k + 1}:v]format=rgba,scale=iw*{Z}:-1,fade=t=in:st=0.15:d=0.35:alpha=1[lg];[{k}:v][lg]overlay=(W-w)/2:H*0.33:shortest=1,drawtext=fontfile={fuente}:text='{lema}':fontsize={62 * Z:.0f}:fontcolor=0xb9ae99:x=(w-text_w)/2:y=h*0.66:alpha='min(1\\,max(0\\,(t-1.1)/0.4))',fade=t=out:st={FINAL - 0.6}:d=0.6,setsar=1,settb=AVTB[vf]"); vs.append('[vf]'); fil.append(''.join(vs) + f'concat=n={len(vs)}:v=1:a=0,format=yuv420p[v]')
 # música: las mismas capas del juego, sumadas con la tensión
