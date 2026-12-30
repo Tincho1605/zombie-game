@@ -21,7 +21,8 @@ const mias = {
 // Desde qué segundo se rueda cada una (lo de antes pasa a oscuras) y cuánto dura
 const TOMAS = { menu: [0, 4.6], refuerzos: [0.5, 3.8], reto: [0.9, 5.2], lugar: [0, 7.2], casas: [1, 4.6], historia: [0, 4.8], mision: [0, 4], taller: [0.2, 5.6], batalla: [1.2, 6.2], biomas: [0, 5], sala: [0.6, 4.4], desembarco: [0, 3.6], obra: [0.6, 4.2], mineros: [2.6, 3], fabrica: [1, 4], convoy: [1.6, 3.8], rescata: [0.8, 4.2], trinchera: [0.6, 5], excava: [0.9, 4.4], alambre: [1.8, 3.6], minas: [2, 3.2], torreta: [1.3, 3.8], ocupa: [0.8, 4.6], pausa: [0.6, 5], solos: [0.7, 4.4], camilla: [0.4, 4.6], volante: [0.8, 5.4], embarca: [2.7, 3.4], apache: [0.7, 3.6], canonero: [1.6, 4], cohetes: [0.6, 5.2], piloto: [0.4, 4.6], tunel: [2.6, 3.8], asalto: [1, 6], aprenden: [0.6, 4.4], suelo: [1.6, 4.6], levanta: [1.2, 4.8], derrumba: [0.8, 5], vuelve: [0.4, 6.4], ajustes: [0, 5.8], logros: [0, 3.4] };
 T.batalla = { ...T.batalla, guion: T.batalla.guion.map((q) => (q.js ? { ...q, js: q.js.replace('i < 235', 'i < 285') } : q)) };
-T.torreta = { ...T.torreta, monta: T.torreta.monta.replace(/ \}$/, ' window.cam = () => { if (g.squads.some((s) => s.type === "turret" && s.alive) && !app.ctl.mode) mira(P[0] - 9, P[1] - 7, 15); }; }') };
+T.torreta = { ...T.torreta, monta: T.torreta.monta.replace(/ \}$/, ' const d = Math.hypot(P[0] - g.hq.x, P[1] - g.hq.z); window.D = [(P[0] - g.hq.x) / d, (P[1] - g.hq.z) / d]; mira(P[0] + D[0] * 5, P[1] + D[1] * 5, 10); }'),
+  guion: T.torreta.guion.map((q) => q.js ? { ...q, js: `for (let i = 0; i < 26; i++) { const a = 13 + (i / 7 | 0) * 1.7, b = (i % 7 - 3) * 1.7, q = g.zed(['man', 'woman', 'runner'][i % 3], P[0] + D[0] * a - D[1] * b, P[1] + D[1] * a + D[0] * b, true); if (q) q.sp *= 0.9; } document.querySelector('#tks').innerHTML = ''; app.ctl.mode = null;` } : q) };
 module.exports = {};
 for (const [k, [desde, dura]] of Object.entries(TOMAS)) {
   const S = mias[k] || T[k]; let va;
