@@ -10,6 +10,7 @@ export class Mesa {
   constructor(c, de, a) { this.c = c; this.q = Object.fromEntries(Object.entries(CUPO).map(([k, [, n]]) => [k, n])); this.t = c.currentTime; this.alto = 0; this.ta = 0; this.carga = 0; this.racha = 0; this.tb = -9; this.arm = {}; this.g = c.createGain(); this.v = c.createGain(); de.connect(this.g).connect(this.v).connect(a); }
   /** ¿Suena? Devuelve con cuánta fuerza (0: no). `g` es el volumen con que llegaría. */
   pasa(n, g, grupo = GRUPO[n]) {
+    if (!(g > 0)) return 0; // un volumen imposible no puede estropear la mezcla entera
     const t = this.c.currentTime, d = t - this.t; if (d > 0) { this.t = t; for (const k in CUPO) this.q[k] = Math.min(CUPO[k][1], this.q[k] + d * CUPO[k][0]); }
     // lo que quedaría tapado por algo más fuerte ni se reproduce
     const tapa = this.alto * Math.exp(-(t - this.ta) / 0.4); if (grupo && g < tapa * (TAPA[grupo] || 0.14)) return 0;

@@ -26,6 +26,7 @@ Versión de escritorio de Horda Cero, con ocho formas de jugar y cooperativo. Ah
 
 - Buscar una ciudad es más fiable: los mapas pasan por el servidor del juego.
 - De noche, con la cámara a ras de suelo, los focos ya no queman la imagen.
+- En el Modo tren, subir gente con el tren en marcha ya no puede dejar la partida sin sonido ni a saltos.
 - Sonidos nuevos al construir, al ocupar un edificio y al recoger suministros.
 
 ## Novedades de la 4.5
