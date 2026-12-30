@@ -70,7 +70,7 @@ export const Gore = {
   burrowSpot() {
     const own = this.sectors.filter((s) => s.own); for (let i = 0; i < 40; i++) { const c = own.length && rnd() < 0.45 ? pick(own) : HQ, a = rnd() * TAU, D = c === HQ ? 25 + Math.max(0, 6 - this.wave) * 4 + rnd() * 24 : 15 + rnd() * 14, x = c.x + Math.cos(a) * D, z = c.z + Math.sin(a) * D; if (this.diggable(x, z) && this.nav.flow[this.nav.i(x, z)] < 1e8) return [x, z]; } return null;
   },
-  diggable(x, z) { return Math.abs(x) < HALF - 14 && Math.abs(z) < HALF - 14 && !this.nav.isBlocked(x, z) && this.rectDist(this.hq, x, z) > 16 && ![...this.sites, this.map.pad].some((b) => this.rectDist(b, x, z) < 6) && !this.map.buildings.some((b) => b.alive && Math.abs(b.x - x) < 24 && Math.abs(b.z - z) < 24 && this.rectDist(b, x, z) < 1.5); },
+  diggable(x, z) { return Math.abs(x) < HALF - 14 && Math.abs(z) < HALF - 14 && !this.nav.isBlocked(x, z) && this.rectDist(this.hq, x, z) > 16 && ![...this.sites, this.map.pad].filter(Boolean).some((b) => this.rectDist(b, x, z) < 6) && !this.map.buildings.some((b) => b.alive && Math.abs(b.x - x) < 24 && Math.abs(b.z - z) < 24 && this.rectDist(b, x, z) < 1.5); },
   /** Parte de la horda no viene andando: sale del suelo dentro de tus líneas. */
   undermine(size) { const w = this.wave; if (w < 2) return 0; const k = Math.min(0.55, (0.05 + w * 0.024) * (1 + (this.memo.tunel || 0) * 0.45)), n = Math.min(4, 1 + (w / 4 | 0)), each = Math.min(24, size * k / n); for (let i = 0; i < n; i++) this.after(6 + i * 7 + rnd() * 5, () => { const p = this.burrowSpot(); if (p) this.burrow(p[0], p[1], each, { siege: true, brute: w >= 6 && i === 0 && w % 3 === 0 }); }); return each * n / size; },
   /** Emboscadas subterráneas a las escuadras que se alejan de la base. */

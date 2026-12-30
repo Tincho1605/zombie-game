@@ -173,7 +173,7 @@ def hace(z, sal):
     for nm, g in nota:
         if B.contains(g.centroid) and (nm not in notas or notas[nm][3] < g.area): c = g.centroid; notas[nm] = [nm, *rel(c.x, c.y), round(g.area)]
     tira = lambda L: base64.b64encode(gzip.compress(np.array([u for q in L for u in q], '<i2').tobytes(), 9, mtime=0)).decode()
-    J = dict(v=2, n=n, barrio=z['barrio'], m=M, ne=len(out), e=tira(out), nc=len(vias), c=tira(vias), cn=noms, a=tira(arb), f=tira(pts('lu')), p=tira(pts('bu')), k=pts('ki'), via=ferro, pl=plazas, no=list(notas.values()), s=base64.b64encode(bio.getvalue()).decode(), mar=round(float(Mar.mean()), 3))
+    J = dict(v=2, n=n, barrio=z['barrio'], o=[z['x'], z['y']], m=M, ne=len(out), e=tira(out), nc=len(vias), c=tira(vias), cn=noms, a=tira(arb), f=tira(pts('lu')), p=tira(pts('bu')), k=pts('ki'), via=ferro, pl=plazas, no=list(notas.values()), s=base64.b64encode(bio.getvalue()).decode(), mar=round(float(Mar.mean()), 3))
     os.makedirs(sal, exist_ok=True); txt = json.dumps(J, ensure_ascii=False, separators=(',', ':')); open(f'{sal}/{n}.json', 'w').write(txt)
     # foto: se atenúan las sombras largas y se deja en gris liso lo que tapan calles y mar, que el juego dibuja aparte
     # las copas que tapan el suelo se cambian por el césped o el pavimento de alrededor: encima irán árboles de verdad

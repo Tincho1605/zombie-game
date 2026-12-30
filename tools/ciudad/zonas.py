@@ -6,7 +6,7 @@ from shapely import contains_xy
 D = sys.argv[1]; L = 1200   # lado en metros reales
 def capa(n): return [f for t in gzip.open(f'{D}/wfs/{n}.json.gz').read().split(b'\n{"type":"FeatureCollection"') for f in json.loads(t if t.startswith(b'{') else b'{"type":"FeatureCollection"'+t)['features'] if f['geometry']]
 # centro elegido a mano donde la zona con más carácter no es la más edificada (metros UTM 21S)
-FIJO = {'CIUDAD VIEJA': (572620, 6137050), 'CENTRO': (574350, 6136700)}
+FIJO = {'CIUDAD VIEJA': (572700, 6137050), 'CENTRO': (574350, 6136700), 'AGUADA': (574100, 6138450), 'CERRO': (567950, 6138600), 'PQUE BATLLE VILLA DOLORES': (577620, 6138250)}
 if __name__ == '__main__':
     P = 20; x0, y0 = 552000, 6134000; nx, ny = 1900, 1900; den = np.zeros((ny, nx), 'f4')
     def suma(x, y, v):
