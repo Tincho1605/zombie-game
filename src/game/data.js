@@ -40,7 +40,7 @@ export const TABS = [
   { id: 'veh', name: 'Vehículos', icon: 'tank', list: ['technical', 'apc', 'bradley', 'tank', 'blackhawk', 'apache', 'mlrs', 'paladin', 'tel', 'excava', 'logi'] },
   { id: 'def', name: 'Defensas', icon: 'shield', list: ['turret', 'alambre', 'zanja', 'nido', 'wall', 'claymore', 'torre', 'cram', 'saco', 'gavion', 'erizo', 'foso', 'bengala'] },
   { id: 'obra', name: 'Construir', icon: 'wrench', list: ['puesto', 'refugio', 'cuartel', 'lab', 'fundicion', 'taller', 'medico', 'helipuerto', 'plataforma', 'polvorin', 'cisterna', 'hq', 'personal'] },
-  { id: 'apoyo', name: 'Apoyo', icon: 'plane', list: ['mortar', 'air', 'a10', 'caza', 'ac130', 'reaper', 'convoy'] },
+  { id: 'apoyo', name: 'Apoyo', icon: 'plane', list: ['mortar', 'air', 'a10', 'caza', 'ac130', 'reaper', 'nuke', 'convoy'] },
 ];
 /** Lo que se pide desde la barra y no es ni tropa, ni edificio, ni apoyo aéreo. */
 export const OTROS = {
@@ -79,6 +79,7 @@ export const POWERS = {
   caza: { name: 'Pasada de caza', corto: 'Caza', icon: 'caza', cd: 48, radius: 9, req: 'radio', desc: 'Un reactor a ras de suelo. No tira nada: tumba a los que tiene debajo y el estruendo se lleva detrás a los demás.' },
   ac130: { name: 'AC-130', icon: 'ac130', cd: 190, radius: 30, dur: 26, req: 'control', desc: 'Cañonero que da vueltas 26 s sobre la zona con 25, 40 y 105 mm.' },
   reaper: { name: 'Reaper', icon: 'reaper', cd: 120, radius: 34, dur: 34, req: 'cuartel', desc: 'Dron MQ-9 que vigila la zona 34 s y lanza misiles Hellfire a brutos, camionetas y grupos.' },
+  nuke: { name: 'Bomba nuclear', corto: 'Nuclear', icon: 'nuclear', cd: 900, radius: 40, req: 'control', desc: 'Borra todo en 40 m y tumba lo que haya en 120. Donde cae no se puede volver a vivir: la radiación mata a tu tropa y endurece a los infectados que la cruzan.' },
 };
 export const HQ_LEVELS = [{ cost: 260, text: 'Más resistencia, 2 de mando y una ametralladora extra' }, { cost: 480, text: 'Más resistencia, 3 de mando y recarga de artillería un 20 % más rápida' }];
 

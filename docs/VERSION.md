@@ -6,6 +6,29 @@ Versión de escritorio de Horda Cero, con nueve formas de jugar y cooperativo. E
 - **Linux**: `HordaCero-Linux.AppImage`. Dale permiso de ejecución y ábrelo.
 - **Mac**: `HordaCero-Mac.dmg`. Puede tardar un poco más en aparecer aquí. Como no está firmado, la primera vez el Mac lo bloquea: intenta abrirlo, ve a **Ajustes del Sistema > Privacidad y seguridad** y pulsa **Abrir igualmente**. En versiones antiguas de macOS basta con clic derecho y **Abrir**.
 
+## Novedades de la 5.1
+
+**Bomba nuclear**
+
+- **Una bomba por partida** en Partida rápida, Tu ciudad y Montevideo, desde la horda 4 (tecla V). En Horda es el último poder de Apoyo.
+- **Seis segundos de sirena** para apartar a tu gente. Después, el destello, la onda expansiva que avanza y tumba lo que encuentra, y un hongo de humo simulado que crece durante medio minuto.
+- **Donde cae ya no se puede vivir**: queda un cráter radiactivo hasta el final de la partida. Hiere a tu tropa, no deja construir y endurece a los infectados que lo cruzan.
+
+**Zonas tóxicas**
+
+- Charcos y nubes de residuos en Partida rápida, Horda, Tu ciudad y Montevideo. Crecen con cada horda. La tropa los rodea sola.
+
+**Mucho más difícil**
+
+- **Casi el triple de infectados en la primera horda** de Partida rápida.
+- **Las ciudades están llenas**: unos 11.000 infectados repartidos por cada barrio de Montevideo y unos 4.000 en Tu ciudad, además de los de la horda.
+- **Aguantan más balas**, y algunos **se hacen los muertos** y vuelven a levantarse.
+- Cada baja da menos dinero.
+
+**Mejoras**
+
+- Cuatro lecciones nuevas en «Cómo se juega».
+
 ## Novedades de la 5.0
 
 **Montevideo entero, barrio a barrio**

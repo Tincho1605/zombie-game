@@ -22,6 +22,11 @@ export const Gore = {
   },
   /** Sin una pierna sigue adelante a rastras: más lento y con menos fuerza, pero cuesta más verlo venir. */
   cripple(q) { if (q.crawl || !q.an.c.crawl) return; q.crawl = true; q.sp = 0.85 + rnd() * 0.5; q.busy = 0.35; q.an.play('crawl', true); },
+  /** Se desploma como si estuviera muerto y, cuando ya nadie le apunta, se levanta. Una sola vez; contra el fuego, las explosiones, la cabeza rota o un tirador de precisión no hay truco. */
+  finge(q, s) {
+    if (q.finta || q.crawl || q.d.heavy || q.d.bandit || q.d.gas || q.burn > 0 || q.mask || q.down || q.rising || this.blast || this.bat || s?.type === 'sniper' || !q.an.c?.getup) return false; const w = this.wave, p = (this.mission ? 0.1 : 0.14 + Math.min(0.2, w * 0.025)) * (this.diff.finge ?? 1); if (rnd() > p) return false;
+    q.finta = 1; const t = 2 + rnd() * 2.6; this.topple(q, t); if (!q.down) return false; q.fing = this.t + t - 0.5; q.hp = q.max * (0.45 + rnd() * 0.25); q.tgt = null; this.ground.blood(q.x, q.z, 0.9); if (rnd() < 0.25) this.sfx('z_die', q.x, q.z, { v: 0.4 }); return true;
+  },
   /** Lo tira al suelo una onda expansiva; luego se levanta. */
   topple(q, t = 0.9) { if (q.crawl || q.d.heavy || q.d.bandit || q.down || !q.an.c.getup) return; q.down = 1; q.an.play('fall', true); q.an.speed = 1.1; q.busy = Math.max(q.an.cur.dur / 1.1, t + rnd() * 0.8); },
   /** Se incorpora desde la postura exacta en que quedó tirado: el personaje pasa a estar donde ha caído el cuerpo. */

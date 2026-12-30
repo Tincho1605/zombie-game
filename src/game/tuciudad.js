@@ -3,7 +3,8 @@
 import { rnd } from './azar.js'; import { Game } from './game.js'; import { Rapida } from './rapida.js'; import { HQ } from './map.js';
 const hyp = Math.hypot, TAU = Math.PI * 2, PASO = 4;
 export const TuCiudad = {
-  monta(o) { this.D = o.D; Rapida.monta.call(this, o); this.rap.t = 24; this.rap.lim = [190, 260]; this.rap.k *= 0.9; this.vecinos = { total: 0, perdidos: 0 }; if (o.sv) this.repuebla(o.sv.casas); else this.pobla(); },
+  monta(o) { this.D = o.D; Rapida.monta.call(this, o); this.rap.t = 24; this.rap.lim = [190, 260]; this.rap.k *= 0.9; this.vecinos = { total: 0, perdidos: 0 }; this.gentioCalles(this.map.calles, this.map.lim); if (o.sv) this.repuebla(o.sv.casas); else this.pobla(); },
+  siembra() { const L = [], m = this.map.lim, F = m ? 1 : 0; for (const v of this.map.calles) for (let i = 3; i < v.P.length; i += 5) { const [x, z] = v.P[i], d = hyp(x - HQ.x, z - HQ.z); if (d > 52 && d < (F ? 520 : 165) && !this.nav.isBlocked(x, z)) L.push([x + rnd() * 10 - 5, z + rnd() * 10 - 5]); } this.siembraTox(L, F ? 11 : 4, 9, 15, F ? 60 : 26); },
   /** Las casas con gente de una partida guardada. */
   repuebla(L) { for (const [id, n, cae] of L) { const b = this.map.buildings.find((q) => q.id === id); if (!b) continue; const c = this.habita(b, n); if (cae || !b.alive) { c.est = 'caida'; this.vecinos.perdidos += n; } } },
   /** Reparte vecinos por casas cercanas a las calles por las que puede venir la horda. */

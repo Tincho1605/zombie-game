@@ -86,6 +86,8 @@ async function loadChar(name, base) {
   return contactos({ ...de, V, F, idx, pos, nor, col, skin, bones, clips, alt, J: m.J, palmas: m.palmas, soft: m.soft, height: m.height, mat, zombie: name[0] === 'z', bicho: m.bicho, bando: name[0] });
 }
 
+/** El hongo nuclear pesa mucho: solo se baja cuando alguien puede llegar a verlo. */
+let nuke = null; export const cargaNuke = () => nuke ||= Promise.all(['fx_nuke', 'fx_nuke_m', 'fx_nuke_s'].map(async (t) => { A.tex[t] = await loadTex(t, false, true, null); })).catch(() => { nuke = null; });
 const SUELO = new Set(['g_sand', 'g_macro', 'g_snow', 'g_jungle', 'g_valley']); let ligeros = null, nv = 0, ns = 0, nc = 0;
 /**
  * Cuánto detalle se dibuja: 0 entero, 1 y 2 las versiones ligeras de tools/lod.cjs, 3 la de la vista aérea. La cámara de juego es ortográfica, así que todo se ve al mismo tamaño y vale un nivel para todos.

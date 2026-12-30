@@ -199,7 +199,7 @@ kbd{position:absolute;left:5px;top:3px;font:600 13px "Barlow Condensed",sans-ser
 /* qué se ve en cada momento */
 .inmenu #hud,.incine :is(#hud,#banner,#tip),.encine :is(#hud,#banner,#tip,#sub,#skip,#bigmap,#factory,#bars){display:none!important}
 body:has(#modal:not([hidden])) :is(#combo,#banner,#hint,#toasts,#deny,#flecha,#leccion,#consejo){visibility:hidden}
-.chase #chase{opacity:1}.chase :is(#izq,#arriba,#der,#mini,#pie,#sel){opacity:0;transition:opacity .25s}.chase #hud button{pointer-events:none}
+.chase #chase{opacity:1}.chase :is(#izq,#arriba,#der,#mini,#pie,#sel,.r-tropa,.r-ataq,.r-ya){opacity:0;transition:opacity .25s}.chase #hud button{pointer-events:none}
 .nobase :is(#bar,#res,#nests,#mats){display:none!important}.mision #nests{display:none!important}.enred #time{display:none}
 body:has(#factory:not([hidden])) :is(#sel,#leccion,#combo){display:none!important}body:has(#factory:not([hidden])) #der{right:calc(min(620px,100% - 380px) + 26px);max-width:min(300px,20%)}body:has(#factory:not([hidden])) #arriba{display:none}body:has(#factory:not([hidden])) #banner{visibility:hidden}body:has(#bigmap:not([hidden])) #leccion{display:none}
 .rapida :is(#izq,#wavebox,#convoy,#oferta,#talk,#minimap,#charla,#bar,#consejo,#sel,#toasts,#time,#leccion){display:none!important}.rapida #arriba{top:104px}.rapida #pie{bottom:calc(176px + var(--sb))}.rapida #banner{top:23%}.rapida #mini{bottom:18px}

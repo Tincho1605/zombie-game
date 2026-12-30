@@ -41,7 +41,7 @@ export const Focos = {
   /** La partida empieza a la hora que marca el parte: de día, al caer la tarde o ya de noche. */
   get reloj() { return (this.con?.hora || 0) + this.t * 0.52; },
   puesto(x, z) { return this.nests.some((n) => !n.alive && hyp(n.x - x, n.z - z) < 38); },
-  canPlace(x, z) { return this.puesto(x, z) ? !this.nav.isBlocked(x, z) && !this.squads.some((s) => hyp(s.x - x, s.z - z) < (s.veh ? s.d.radius + 2 : 2.4)) : Rapida.canPlace.call(this, x, z); },
+  canPlace(x, z) { return this.puesto(x, z) ? !this.nav.isBlocked(x, z) && !this.enZona(x, z, 1) && !this.squads.some((s) => hyp(s.x - x, s.z - z) < (s.veh ? s.d.radius + 2 : 2.4)) : Rapida.canPlace.call(this, x, z); },
   /** En un nido tomado también se curan y reponen bajas. */
   acogida(s) { return this.puesto(s.x, s.z) || Rapida.acogida.call(this, s); },
   /** La tropa que seguirá contigo: primero, la más curtida. */

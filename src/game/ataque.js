@@ -6,7 +6,7 @@ const hyp = Math.hypot, TAU = Math.PI * 2, cl = (v, a, b) => Math.max(a, Math.mi
 const PESO = { hq: 1, m: 2.2, veh: 1.2, g: 0.8, w: 0.25 };
 export const rumbo = (x, z) => ((Math.round(Math.atan2(x - HQ.x, z - HQ.z) / (TAU / 8)) % 8) + 8) % 8;
 /** Infectados de la horda w antes de contar la dificultad y la presión: casi nada al principio y cada vez más deprisa. */
-export const marea = (w) => 8 + 6 * w + 0.9 * w ** 2.35;
+export const marea = (w) => 58 + 17 * w + 1.25 * w ** 2.35;
 export const Ataque = {
   initAtaque() { this.mente = new Mente(); this.presion = this.vigor = 1; this.grupos = []; this.antes = null; },
   /** ¿Cómo le fue a la defensa en la última horda? 0 ni se enteró, 1 estuvo a punto de caer. */
@@ -30,15 +30,15 @@ export const Ataque = {
   },
   /** Una horda de verdad: la mente reparte, y a quien defiende se le dice lo que se ve venir (que puede ser una finta). */
   oleadaMente() {
-    this.apunta(); this.aprende(); this.juzga(); this.wave++; const w = this.wave, vivos = this.nests.filter((n) => n.alive); if (!vivos.length) { this.wave--; this.nextWave = this.t + 60; return; }
-    const M = marea(w) * (1 + this.evo * 0.4) * (1 + 0.2 * (this.nk || 0)) * this.diff.horde * this.presion * (w < 4 ? 0.8 : 1), n = Math.min(980, M) * this.porGente(0.35), cava = this.nivel('tunel') ? this.undermine(n) : 0; this.puntosR = new Map(); this.foto(); this.vigor = Math.max(1, M / 980);
+    this.apunta(); this.aprende(); this.juzga(); this.wave++; this.creceTox(); const w = this.wave, vivos = this.nests.filter((n) => n.alive); if (!vivos.length) { this.wave--; this.nextWave = this.t + 60; return; }
+    const M = marea(w) * (1 + this.evo * 0.4) * (1 + 0.2 * (this.nk || 0)) * this.diff.horde * this.presion , n = Math.min(1500, M) * this.porGente(0.35), cava = this.nivel('tunel') ? this.undermine(n) : 0; this.puntosR = new Map(); this.foto(); this.vigor = Math.max(1, M / 1500);
     const G = this.mente.planea(w, n * (1 - cava), (r) => !!this.acceso(r)); for (const g of G) { g.v = 0; g.salen = 0; g.x = 0; const p = this.acceso(g.r) || this.nav.free(vivos[0].x, vivos[0].z, 20); [g.x, g.z] = p; this.after(g.t * (1 + this.nivel('finta') * 0.15), () => { if (this.over) return; g.fuera = true; if (g.papel === 'golpe' && w >= 6) this.emit('flanco', g.x, g.z); this.tropel(g, g.x, g.z); }); } this.grupos = G;
     const visto = G.filter((g) => (w < 6 ? g.papel !== 'tanteo' || w <= 3 : g.papel === 'finta')), S = (visto.length ? visto : G.slice(0, 1)).map((g) => ({ name: RUMBOS[g.r], x: g.x, z: g.z, r: g.r })); this.nextWave = this.t + Math.max(72, 122 - w * 2.6) * this.diff.gap; this.sfx('horn', undefined, undefined, { v: 0.9 }); this.emit('wave', w, Math.round(n), S, w <= 3 ? 'tanteo' : 'ataque');
   },
   /** La horda final: sale de los ocho lados a la vez, con todo lo que ha aprendido, y crece hasta el último segundo. */
   startTide() {
     this.phase = 'tide'; const id = this.tideId = this.uid++, w = Math.max(12, this.wave), F = 16; this.tideEnd = this.t + LAUNCH; this.nextWave = 1e9; this.puntosR = new Map(); this.grupos = []; const R = [...Array(8).keys()].filter((r) => this.acceso(r)); if (!R.length) R.push(0);
-    const N = Math.min(3400, (this.mission ? 1150 : 1700 + w * 60) * this.diff.horde * (this.mission ? 1 : 0.75 + this.presion * 0.25)) * this.porGente(0.35), T = 26, sabe = R.map((r) => [this.mente.gana(r), r]).sort((a, b) => b[0] - a[0]).map((q) => q[1]); this.finalN = Math.round(N); this.emit('tide', this.finalN); this.sfx('horn');
+    const N = Math.min(4200, (this.mission ? 1150 : 2300 + w * 80) * this.diff.horde * (this.mission ? 1 : 0.75 + this.presion * 0.25)) * this.porGente(0.35), T = 26, sabe = R.map((r) => [this.mente.gana(r), r]).sort((a, b) => b[0] - a[0]).map((q) => q[1]); this.finalN = Math.round(N); this.emit('tide', this.finalN); this.sfx('horn');
     let suma = 0; for (let k = 0; k < T; k++) suma += 0.45 + k / T; for (let k = 0; k < T; k++) this.after(F + k * (LAUNCH - F - 18) / T, () => {
       if (this.tideId !== id || this.over) return; const n = N * (0.45 + k / T) / suma, L = k % 5 === 4 ? R : [sabe[k % Math.min(3, sabe.length)], R[(k * 3) % R.length]]; if (k % 5 === 4) this.sfx('horn', undefined, undefined, { v: 0.8 });
       for (const r of L) { const p = this.acceso(r) || [HQ.x, HQ.z - 120], m = this.mente.forma(r, w, 1); this.spawnPack(p[0], p[1], Math.round(n / L.length), 11, { mix: k % 2 ? MODOS[m].mix : null }); if (k > 3 && k % 2) this.zed('brute', p[0], p[1]); }

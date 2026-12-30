@@ -39,7 +39,7 @@ export const Tactics = {
   },
   acquire(s, r, L) {
     const T = [], g = s.garrison?.id ?? -1, sx = s.x, sz = s.z, d = s.d, V = this.nav; const w = (q, D) => D * (d.elite ? (q.d.scream ? 0.05 : q.d.rocket || q.d.nade ? 0.06 : q.d.heavy ? 0.1 : q.d.gas ? 0.25 : 1) : d.anti && (q.d.heavy || q.d.scream) ? 0.1 : q.type === 'runner' ? 0.7 : q.d.bandit ? 0.8 : 1);
-    this.near(sx, sz, r, (q, D) => { if (q.dentro && s.garrison !== q.dentro && (s.garrison || D > 7)) return; const p = w(q, D) * (s.arc && D > 9 && gap(Math.atan2(q.x - sx, q.z - sz), s.arc.a) > s.arc.w ? 4 : 1); if (T.length < 9 || p < T[T.length - 1][1]) { T.push([q, p]); T.sort((a, b) => a[1] - b[1]); if (T.length > 9) T.pop(); } });
+    this.near(sx, sz, r, (q, D) => { if (q.fing > this.t) return; if (q.dentro && s.garrison !== q.dentro && (s.garrison || D > 7)) return; const p = w(q, D) * (s.arc && D > 9 && gap(Math.atan2(q.x - sx, q.z - sz), s.arc.a) > s.arc.w ? 4 : 1); if (T.length < 9 || p < T[T.length - 1][1]) { T.push([q, p]); T.sort((a, b) => a[1] - b[1]); if (T.length > 9) T.pop(); } });
     const out = []; if (s.stance === 'sigilo' && !(this.t - (s.shotT ?? -9) < 4) && !(T.length && hyp(T[0][0].x - sx, T[0][0].z - sz) < 9)) return out;
     for (const [q] of T) if (V.los(sx, sz, q.x, q.z, g) || (L && !s.garrison && L.length && V.los(L[(this.fr + q.seed * 9 | 0) % L.length].x, L[(this.fr + q.seed * 9 | 0) % L.length].z, q.x, q.z, g))) { out.push(q); if (out.length >= 6) break; }
     if (!out.length) for (const n of this.nests) if (n.alive && hyp(n.x - sx, n.z - sz) < r + 3) out.push(n); return out;

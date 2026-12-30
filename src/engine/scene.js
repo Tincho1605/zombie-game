@@ -198,7 +198,7 @@ export class Stage {
   comun(dt, { k: tan, t }) {
     const c = this.cam, z = this.zoom, per = !!this.per; if (per) this.v3.copy(this.target);
     for (const l of this.flashes) { const u = l.userData; if (u.life > 0) { u.life -= dt; l.intensity = Math.max(0, u.life / u.max) ** 2 * u.k; } else l.intensity = 0; }
-    const f = this.final.uniforms; f.flash.value *= Math.exp(-dt * 4.6); if (this.glare) { this.v3.set(this.glare.x, 6, this.glare.z).project(this.cam); f.fc.value.set(this.v3.x / 2 + 0.5, this.v3.y / 2 + 0.5); } f.hurt.value *= Math.exp(-dt * 2.2); f.time.value = t % 10;
+    const f = this.final.uniforms; f.flash.value *= Math.exp(-dt * (this.cegado > 0 ? 2.4 : 4.6)); if (this.cegado > 0) this.cegado -= dt; if (this.glare) { this.v3.set(this.glare.x, 6, this.glare.z).project(this.cam); f.fc.value.set(this.v3.x / 2 + 0.5, this.v3.y / 2 + 0.5); } f.hurt.value *= Math.exp(-dt * 2.2); f.time.value = t % 10;
     this.shocks = this.shocks.filter((q) => (q.t += dt) < q.T); f.sh.value.forEach((u, i) => { const q = this.shocks[i]; if (!q) return u.set(0, 0, 1, 0); this.v3.set(q.x, 0, q.z).project(c); const k = q.t / q.T, r = q.R * (0.08 + 0.92 * (1 - (1 - k) ** 1.5)); if (per && this.v3.z > 1) return u.set(0, 0, 1, 0); u.set(this.v3.x / 2 + 0.5, this.v3.y / 2 + 0.5, r / (2 * (per ? tan * Math.max(3, V1.set(q.x, 0, q.z).distanceTo(c.position)) : z)), q.k * (1 - k) ** 1.3); }); if (!per) this.v3.copy(c.position).addScaledVector(CAM, -this.lejos);
     // la cámara es ortográfica: el punto del suelo bajo cada píxel es una función lineal de la pantalla
     f.fog.value = this.fogTex; f.fogOn.value = per ? 0 : this.fog; f.alt.value = this.alto = per || this.bounds || !this.world ? 0 : rampa(95, 300, z); f.alt2.value = per ? 0 : rampa(170, 400, z); if (this.fogTex.image.width > 1) f.cel.value = 0.62 / this.fogTex.image.width; if (this.world) { const W = this.world, a = z * this.aspect * Math.SQRT1_2 / W, b = z / Math.sin(PITCH) * Math.SQRT1_2 / W; f.fA.value.set(a, -a, -b, -b); f.fO.value.set(this.v3.x / W + 0.5, this.v3.z / W + 0.5); }
@@ -228,7 +228,7 @@ export class Stage {
   /** Destello que ciega desde un punto del suelo. */
   blind(x, z, k) { const f = this.final.uniforms.flash; this.glare = { x, z }; f.value = Math.max(f.value, this.softFlash ? k * 0.18 : k); }
   /** Onda de choque visible: crece hasta R metros y se desvanece. */
-  shock(x, z, R, k = 1) { if (this.q === 'low' && k < 0.8) return; if (this.shocks.length > 2) this.shocks.sort((a, b) => b.k - a.k).length = 2; this.shocks.push({ x, z, R, k, t: 0, T: 0.26 + R / 170 }); }
+  shock(x, z, R, k = 1, T = 0.26 + R / 170) { if (this.q === 'low' && k < 0.8) return; if (this.shocks.length > 2) this.shocks.sort((a, b) => b.k - a.k).length = 2; this.shocks.push({ x, z, R, k, t: 0, T }); }
   flash(x, y, z, k = 900, life = 0.3, col = 0xffa24a, dist = 60) {
     const l = this.flashes.reduce((a, b) => (a.userData.life < b.userData.life ? a : b)); l.position.set(x, y, z); l.color.set(col); l.distance = dist; l.userData = { life, max: life, k };
   }

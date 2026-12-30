@@ -78,13 +78,13 @@ export class Nav {
   astar(sx, sz, tx, tz, wide = false) {
     [sx, sz] = this.free(sx, sz, 6); const [gx, gz] = this.free(tx, tz, 14, wide), S = this.i(sx, sz), T = this.i(gx, gz); if (S === T) return [{ x: gx, z: gz }];
     // en trayectos largos se tolera un camino algo peor a cambio de explorar muchas menos celdas
-    const id = ++this.sid, { g, par, stamp, block, near, dos, dn, campo } = this, tc = T % N, tr = (T / N) | 0, far = Math.hypot(S % N - tc, ((S / N) | 0) - tr) > 60 ? (Math.hypot(S % N - tc, ((S / N) | 0) - tr) > 170 ? 1.7 : 1.25) : 1, h = (i) => { const a = Math.abs(i % N - tc), b = Math.abs(((i / N) | 0) - tr); return ((a + b) * 10 - 6 * Math.min(a, b)) * far; };
+    const id = ++this.sid, { g, par, stamp, block, near, dos, dn, campo, zona } = this, tc = T % N, tr = (T / N) | 0, far = Math.hypot(S % N - tc, ((S / N) | 0) - tr) > 60 ? (Math.hypot(S % N - tc, ((S / N) | 0) - tr) > 170 ? 1.7 : 1.25) : 1, h = (i) => { const a = Math.abs(i % N - tc), b = Math.abs(((i / N) | 0) - tr); return ((a + b) * 10 - 6 * Math.min(a, b)) * far; };
     this.hn = 0; g[S] = 0; par[S] = -1; stamp[S] = id; this.push(h(S), S); let best = S, bh = h(S);
     // si el destino está cerrado, sin este tope se recorrería el mapa entero y la partida daría un tirón: se va hasta lo más cerca que se haya encontrado
     let tope = 50000 + 400 * Math.hypot(S % N - tc, ((S / N) | 0) - tr);
     while (this.hn && tope-- > 0) {
       const i = this.pop(); if (dn[i] === id) continue; dn[i] = id; if (i === T) { best = T; break; } const c = i % N, r = (i / N) | 0;
-      for (let q = 0; q < 8; q++) { const a = D8[q][0], b = D8[q][1], u = c + a, v = r + b; if (u < 0 || v < 0 || u >= N || v >= N) continue; const j = i + OFF[q]; if (block[j] || (q > 3 && (block[r * N + u] || block[v * N + c]))) continue; const cj = campo[j]; if (wide && cj && cj !== 2) continue; const n = g[i] + D8[q][2] + (wide ? near[j] * (this.angosto(j) ? 660 : 60) + dos[j] * 10 : near[j] * 3) + PASO[cj]; if (stamp[j] !== id || n < g[j]) { stamp[j] = id; g[j] = n; par[j] = i; const w = h(j); if (w < bh) { bh = w; best = j; } this.push(n + w, j); } }
+      for (let q = 0; q < 8; q++) { const a = D8[q][0], b = D8[q][1], u = c + a, v = r + b; if (u < 0 || v < 0 || u >= N || v >= N) continue; const j = i + OFF[q]; if (block[j] || (q > 3 && (block[r * N + u] || block[v * N + c]))) continue; const cj = campo[j]; if (wide && cj && cj !== 2) continue; const n = g[i] + D8[q][2] + (wide ? near[j] * (this.angosto(j) ? 660 : 60) + dos[j] * 10 : near[j] * 3) + PASO[cj] + (zona ? zona[j] : 0); if (stamp[j] !== id || n < g[j]) { stamp[j] = id; g[j] = n; par[j] = i; const w = h(j); if (w < bh) { bh = w; best = j; } this.push(n + w, j); } }
     }
     const P = []; for (let i = best; i >= 0; i = par[i]) P.push({ x: this.wx(i % N), z: this.wx((i / N) | 0) }); P.reverse(); if (best === T) P[P.length - 1] = { x: gx, z: gz }; P[0] = { x: sx, z: sz };
     if (wide) return this.estira(P); const out = []; let i = 0; while (i < P.length - 1) { let j = i + 1; for (const s of [32, 16, 8, 4, 2, 1]) while (j + s < P.length && this.walk(P[i], P[j + s])) j += s; out.push(P[j]); i = j; } return out;
@@ -95,7 +95,7 @@ export class Nav {
     const vale = (a, b) => { const r = this.anda(P[a].x, P[a].z, P[b].x, P[b].z); return r === 0 || (r === 1 && this.roce <= ac[b] - ac[a] + 1.7); }; const out = []; let i = 0;
     while (i < n - 1) { let j = i + 1; for (const s of [32, 16, 8, 4, 2, 1]) while (j + s < n && vale(i, j + s)) j += s; out.push(P[j]); i = j; } return out;
   }
-  walk(a, b, ojo = true) { const d = Math.hypot(b.x - a.x, b.z - a.z), n = Math.ceil(d / 0.8); for (let k = 1; k <= n; k++) { const t = k / n, i = this.i(a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t); if (this.block[i] || this.near[i] || (ojo && this.campo[i])) return false; } return true; }
+  walk(a, b, ojo = true) { const d = Math.hypot(b.x - a.x, b.z - a.z), n = Math.ceil(d / 0.8); for (let k = 1; k <= n; k++) { const t = k / n, i = this.i(a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t); if (this.block[i] || this.near[i] || (ojo && (this.campo[i] || (this.zona && this.zona[i] && !this.zona[this.i(a.x, a.z)])))) return false; } return true; }
   /** Encarga un campo de flujo nuevo; el anterior sigue en uso hasta que el nuevo está completo. Con `firma`, si nada ha cambiado desde el último (ni los orígenes ni los obstáculos) no se rehace. */
   request(name, src, firma) {
     if (!src.length) return; if (firma) { let h = this.ver | 0; for (const s of src) h = Math.imul(h ^ s.i, 16777619) ^ Math.imul(s.cost | 0, 40503); const K = this.fir ||= {}; if (K[name] === h && (this.rep = (this.rep || 0) + 1) % 12) return; K[name] = h; }

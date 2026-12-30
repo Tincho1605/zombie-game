@@ -161,6 +161,10 @@ Licencia CC0.
 - [Zombie Moans 01](https://opengameart.org/content/zombie-moans-01-by-emopreben), de EmoPreben.
 - [Zombie / Skeleton / Monster Voice Effects](https://opengameart.org/content/zombie-skeleton-monster-voice-effects), de ArcadeParty.
 
+## Bomba nuclear
+
+La sirena y el contador Geiger están calculados con `tools/audio/nuclear.py`. El estallido se monta con las explosiones que ya aparecen en esta lista, bajadas de tono y repartidas en quince segundos.
+
 ## Música
 
 La música es propia y está tocada con las muestras de [VSCO 2 Community Edition](https://versilian-studios.com/vsco-community/), de Versilian Studios (Sam Gossner) e Ivy Audio (Simon Dalzell). Licencia CC0 1.0.

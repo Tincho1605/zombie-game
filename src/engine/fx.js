@@ -1,6 +1,6 @@
 // Efectos: humo y fuego simulados (tools/fluidos), trazadoras, cascotes, estelas, cúpula de choque y sombra de las columnas.
 import * as THREE from 'three';
-import { A, Pool } from './assets.js'; import { FXT } from './fx_table.js';
+import { A, Pool, cargaNuke } from './assets.js'; import { FXT } from './fx_table.js';
 import { Disparos } from './disparo.js'; import { Sangre } from './sangre.js'; import { SKYC, SUN, SUNC } from './scene.js'; import { OJO, MIRA, BRUMA, LEJOS } from './libre.js'; import { biomeAt } from '../game/biomes.js';
 
 
@@ -100,8 +100,8 @@ export class FX {
     // cascotes
     this.chunks = new Pool(s, 'chunk', 340); for (let i = 0; i < 340; i++) this.chunks.hide(this.chunks.m.count++); this.ch = Array.from({ length: 340 }, () => ({ on: false })); this.ci = 0;
     // sombra proyectada por la columna de humo
-    { const D = FXT.big; this.shadowMat = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, uniforms: { t: { value: A.tex.fx_big_s }, f: { value: new THREE.Vector3() }, a: { value: 0 } }, vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-      fragmentShader: `uniform sampler2D t; uniform vec3 f; uniform float a; varying vec2 u; float g(float i){ return texture2D(t, vec2((mod(i,${D.cols}.)+u.x)/${D.cols}., 1.-(floor(i/${D.cols}.)+1.-u.y)/${D.rows}.)).r; } void main(){ vec2 e = smoothstep(vec2(0.),vec2(.06),u)*smoothstep(vec2(0.),vec2(.06),1.-u); float s = mix(g(f.x), g(f.y), f.z)*a*e.x*e.y; gl_FragColor = vec4(mix(vec3(1.), vec3(.30,.34,.42), s), 1.); }` }); }
+    this.shadowMat = (n = 'big') => { const D = FXT[n]; return new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, uniforms: { t: { value: A.tex[`fx_${n}_s`] }, f: { value: new THREE.Vector3() }, a: { value: 0 } }, vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+      fragmentShader: `uniform sampler2D t; uniform vec3 f; uniform float a; varying vec2 u; float g(float i){ return texture2D(t, vec2((mod(i,${D.cols}.)+u.x)/${D.cols}., 1.-(floor(i/${D.cols}.)+1.-u.y)/${D.rows}.)).r; } void main(){ vec2 e = smoothstep(vec2(0.),vec2(.06),u)*smoothstep(vec2(0.),vec2(.06),1.-u); float s = mix(g(f.x), g(f.y), f.z)*a*e.x*e.y; gl_FragColor = vec4(mix(vec3(1.), vec3(.30,.34,.42), s), 1.); }` }); };
     this.shadows = [];
     this.emit = [];   // focos persistentes: incendios y humo
     this.wind = new THREE.Vector3(0.9, 0, -0.35);
@@ -133,11 +133,29 @@ export class FX {
   /** Cascotes que dejan un hilo de humo oscuro. */
   streamers(x, z, n, k = 1) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, v = (7 + Math.random() * 13) * k; this.chunk(x, 0.8, z, (0.25 + Math.random() * 0.4) * k, Math.cos(a) * v, (12 + Math.random() * 14) * k, Math.sin(a) * v); this.ch[(this.ci - 1) % 340].sm = 0.7 + Math.random() * 0.9; } }
   dome(x, z, R) { const m = this.domes.reduce((a, b) => (a.userData.t > b.userData.t ? a : b)); m.position.set(x, 0, z); m.userData = { t: 0, R }; m.visible = true; }
+  /** Sombra de una columna de humo sobre el suelo, larga y en dirección contraria al sol. real: a qué velocidad corre la simulación. */
+  sombraHongo(n, x, z, s, life, real = 1) {
+    const [L0, L1, W] = FXT[n].shadow.map((v) => v * s), g = new THREE.PlaneGeometry(1, 1), dir = new THREE.Vector3(-SUN.x, 0, -SUN.z).normalize(), P = g.attributes.position; for (let i = 0; i < 4; i++) { const a = P.getX(i) * W, b = L0 + (L1 - L0) * (0.5 - P.getY(i)); P.setXYZ(i, dir.x * b + dir.z * a, 0.06, dir.z * b - dir.x * a); }
+    const me = new THREE.Mesh(g, this.shadowMat(n)); me.position.set(x, 0, z); me.renderOrder = 5; me.frustumCulled = false; this.scene.add(me); this.shadows.push({ me, t: 0, life, T: FXT[n].T, real });
+  }
+  /** Prepara el hongo nuclear durante la cuenta atrás, para que al estallar ya esté en la memoria gráfica. */
+  nukeLista() { return this.nukeP ||= cargaNuke().then(() => { if (!A.tex.fx_nuke || !FXT.nuke || this.stage.scene !== this.scene) return; const F = this.nuke = new Flip(this.scene, 'nuke', 3, 12), r = this.stage.r; for (const t of ['fx_nuke', 'fx_nuke_m', 'fx_nuke_s']) r.initTexture(A.tex[t]); F.tone = (o) => mixc([0.36, 0.31, 0.275], [0.76, 0.70, 0.63], Math.min(1, o.t / 13) ** 0.9); }); }
+  /** Bomba nuclear: luz que lo borra todo, bola de fuego, hongo, muro de polvo que avanza con la onda y aire que vuelve hacia el centro. */
+  nuclear(x, z) {
+    const st = this.stage, bio = biomeAt(x, z), s = 1.5, life = 27, real = 0.44, en = () => { this.nuke.add({ ...base, x, y: 0, z, life, real, s0: s, s1: s * 1.14, fout: 0.62, push: 52 * s, dirt: EARTH[bio], heat: 1.35 }); this.sombraHongo('nuke', x, z, s, life, real); }; if (this.nuke) en(); else this.nukeLista().then(() => this.nuke && this.onda && en());
+    st.cegado = 1.5; st.blind(x, z, 3.4); st.flash(x, 26, z, 70000, 1.6, 0xffd9b0, 420); st.flash(x, 34, z, 15000, 13, 0xff7a2c, 330); st.shock(x, z, 124, 1, 2.6); this.dome(x, z, 34); this.debris(x, z, 80, 2.4); this.streamers(x, z, 34, 2.3); this.onda = { x, z, t: 0, cd: 0 };
+    for (let i = 0; i < 26; i++) { const a = Math.random() * 6.28, d = 8 + Math.random() * 62; this.emit.push({ x: x + Math.cos(a) * d, y: 0.2, z: z + Math.sin(a) * d, t: 22 + Math.random() * 40, cd: 1 + d / 40, rate: i % 3 ? 0.3 : 0.1, kind: i % 3 ? 'smoke' : 'fire', s: 1.5 + Math.random(), c: 0.24 }); }
+  }
+  stepNuclear(dt) {
+    const o = this.onda; if (!o) return; o.t += dt; const T = 2.6, R = 122, [r, g, b] = DUST[biomeAt(o.x, o.z)], low = this.stage.q === 'low';
+    if (o.t < T) { o.cd -= dt; if (o.cd <= 0) { o.cd = 0.045; const k = o.t / T, d = R * (0.08 + 0.92 * (1 - (1 - k) ** 1.5)), v = R * 0.92 * 1.5 * Math.sqrt(1 - k) / T, n = low ? 10 : 20, h = 1 - 0.55 * k; for (let i = 0; i < n; i++) { const a = (i + Math.random()) / n * 6.283, c = Math.cos(a), q = Math.sin(a); this.puff(o.x + c * d, 1.6 + Math.random() * 3 * h, o.z + q * d, { r: r * 0.86, g: g * 0.83, b: b * 0.78, al: 0.46 * (1 - 0.6 * k), s0: ((6 + 5 * k) * h + 3) * (0.7 + Math.random() * 0.6), s1: (22 + 14 * k) * h + 5, life: 2.6 + Math.random() * 2, vx: c * v * 0.8, vz: q * v * 0.8, vy: 1.2 * h, drag: 1.7, fout: 0.15 }); } } }
+    // el aire que falta en el centro lo arrastra todo de vuelta y sube por el tallo
+    else if (o.t < 12) { o.cd -= dt; if (o.cd <= 0) { o.cd = low ? 0.16 : 0.07; const a = Math.random() * 6.283, c = Math.cos(a), q = Math.sin(a), d = 34 + Math.random() * 34, v = 13 + Math.random() * 8; this.puff(o.x + c * d, 1.2, o.z + q * d, { r: r * 0.55, g: g * 0.52, b: b * 0.49, al: 0.26, s0: 3.5, s1: 11, life: 1.9, vx: -c * v, vz: -q * v, vy: 1.1, drag: 0.35, fin: 0.2, fout: 0.45 }); } } else this.onda = null;
+  }
   /** Impacto del misil: destello, cúpula blanca, onda de choque, hongo simulado, tierra lanzada y sombra. */
   huge(x, z, s = 1) {
-    const life = 16, bio = biomeAt(x, z), D = FXT.big; this.big.add({ ...base, x, y: 0, z, life, real: 1, s0: s, s1: s, fout: 0.72, push: 34 * s, dirt: EARTH[bio], heat: 1.15 });
-    const [L0, L1, W] = D.shadow.map((v) => v * s), g = new THREE.PlaneGeometry(1, 1), dir = new THREE.Vector3(-SUN.x, 0, -SUN.z).normalize(), P = g.attributes.position; for (let i = 0; i < 4; i++) { const a = P.getX(i) * W, b = L0 + (L1 - L0) * (0.5 - P.getY(i)); P.setXYZ(i, dir.x * b + dir.z * a, 0.06, dir.z * b - dir.x * a); }
-    const me = new THREE.Mesh(g, this.shadowMat()); me.position.set(x, 0, z); me.renderOrder = 5; me.frustumCulled = false; this.scene.add(me); this.shadows.push({ me, t: 0, life });
+    const life = 16, bio = biomeAt(x, z); this.big.add({ ...base, x, y: 0, z, life, real: 1, s0: s, s1: s, fout: 0.72, push: 34 * s, dirt: EARTH[bio], heat: 1.15 });
+    this.sombraHongo('big', x, z, s, life);
     this.dome(x, z, 17 * s); this.stage.shock(x, z, 105 * s, 1); this.debris(x, z, 90, 1.9 * s); this.streamers(x, z, 26 * s | 0, 1.5 * s); this.stage.flash(x, 14, z, 30000 * s, 1.8, 0xffa860, 210); this.stage.blind(x, z, Math.min(1.5, 0.3 + 1.2 * s));
     const [r, gg, b] = DUST[bio]; for (let i = 0; i < 54; i++) { const a = (i + Math.random()) / 54 * 6.28, v = (30 + Math.random() * 12) * s; this.puff(x + Math.cos(a) * 7 * s, 1.0, z + Math.sin(a) * 7 * s, { r, g: gg, b, al: 0.42, s0: 4 * s, s1: 13 * s, life: 2.8 + Math.random() * 1.4, vx: Math.cos(a) * v, vz: Math.sin(a) * v, vy: 0.5, drag: 1.55, fout: 0.1 }); }
     for (let i = 0; i < 9; i++) { const a = Math.random() * 6.28, d = Math.random() * 12 * s; this.emit.push({ x: x + Math.cos(a) * d, y: 0.2, z: z + Math.sin(a) * d, t: 14 + Math.random() * 18, cd: 0, rate: i < 4 ? 0.09 : 0.3, kind: i < 4 ? 'fire' : 'smoke', s: 1.7, c: 0.28 }); } this.ground.ejecta(x, z, 27 * s);
@@ -154,7 +172,7 @@ export class FX {
       if (e.kind === 'fire') { this.flame(e.x + (Math.random() - 0.5) * j, e.y + 0.95 * e.s, e.z + (Math.random() - 0.5) * j, { s0: 1.7 * e.s * k, s1: 2.6 * e.s * k, life: 0.55, vy: 1.4 }); if (Math.random() < 0.3) this.puff(e.x, e.y + 2.6 * e.s, e.z, { r: e.c, g: e.c * 0.95, b: e.c * 0.9, al: 0.7 * k, s0: 1.2 * e.s, s1: 5 * e.s, life: 3.2, vx: this.wind.x, vz: this.wind.z, vy: 3, drag: 0.2 }); }
       else this.puff(e.x + (Math.random() - 0.5) * j, e.y + 0.4, e.z + (Math.random() - 0.5) * j, { r: e.c * 1.25, g: e.c * 1.12, b: e.c, al: 0.55 * k, s0: 0.8 * e.s, s1: 3.4 * e.s, life: 2.8, vx: this.wind.x, vz: this.wind.z, vy: 1.8, drag: 0.2 });
     }
-    E.length = n; for (const l of [this.big, this.mid, this.fuel, this.puffs, this.fires]) l.update(dt); for (const r of this.ribbons) { r.update(dt, this.wind); if (!r.p.length) r.busy = false; } if (plumeM) plumeM.uniforms.time.value = (plumeM.uniforms.time.value + dt) % 60;
+    E.length = n; this.stepNuclear(dt); if (this.nuke) this.nuke.update(dt); for (const l of [this.big, this.mid, this.fuel, this.puffs, this.fires]) l.update(dt); for (const r of this.ribbons) { r.update(dt, this.wind); if (!r.p.length) r.busy = false; } if (plumeM) plumeM.uniforms.time.value = (plumeM.uniforms.time.value + dt) % 60;
     for (const d of this.domes) { const u = d.userData; if (!d.visible) continue; u.t += dt; const k = Math.min(1, u.t / 0.5); d.scale.setScalar(u.R * (0.25 + 0.75 * (1 - (1 - k) ** 3))); d.material.uniforms.k.value = (1 - k) ** 1.4 * (this.stage.softFlash ? 0.35 : 1); d.visible = k < 1; }
     this.tiros.update(dt); this.sangre.update(dt);
     this.ch.forEach((c, i) => {
@@ -163,6 +181,6 @@ export class FX {
       if (c.k) return; if (!c.rest) { c.vy -= 24 * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.z += c.vz * dt; c.rx += c.w * dt; if (c.y < c.s * 0.2 && c.vy < 0) { c.y = c.s * 0.2; if (c.vy < -6) { c.vy *= -0.32; c.vx *= 0.5; c.vz *= 0.5; c.w *= 0.5; } else c.rest = true; } } else if (c.life < 1) c.y -= dt * 0.5;
       this.chunks.set(i, c.x, c.y, c.z, c.ry, c.s, c.rx);
     });
-    this.shadows = this.shadows.filter((s) => { s.t += dt; const k = s.t / s.life, u = s.me.material.uniforms, T = FXT.big.T, t = Math.min(s.t, T[T.length - 1] * 0.9999); let q = 0; while (q < T.length - 2 && T[q + 1] <= t) q++; u.f.value.set(q, q + 1, (t - T[q]) / (T[q + 1] - T[q])); u.a.value = Math.min(1, s.t * 1.4) * (k > 0.7 ? 1 - (k - 0.7) / 0.3 : 1) * (1 - 0.9 * this.stage.nite); if (k >= 1) { this.scene.remove(s.me); s.me.geometry.dispose(); s.me.material.dispose(); return false; } return true; });
+    this.shadows = this.shadows.filter((s) => { s.t += dt; const k = s.t / s.life, u = s.me.material.uniforms, T = s.T, t = Math.min(s.t * s.real, T[T.length - 1] * 0.9999); let q = 0; while (q < T.length - 2 && T[q + 1] <= t) q++; u.f.value.set(q, q + 1, (t - T[q]) / (T[q + 1] - T[q])); u.a.value = Math.min(1, s.t * 1.4) * (k > 0.7 ? 1 - (k - 0.7) / 0.3 : 1) * (1 - 0.9 * this.stage.nite); if (k >= 1) { this.scene.remove(s.me); s.me.geometry.dispose(); s.me.material.dispose(); return false; } return true; });
   }
 }

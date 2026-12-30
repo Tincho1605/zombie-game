@@ -271,12 +271,12 @@ Lo que hace creíble un disparo es que no haya dos iguales y que todo salga del 
 Para quien quiere disparar sin aprender nada antes. Usa el mismo mundo, los mismos modelos y las mismas explosiones que Horda, y le quita todo lo demás: ni obras, ni minas, ni laboratorio, ni convoyes, ni munición, ni niebla, ni noche. Las reglas están en `src/game/rapida.js` y se ponen encima de la partida solo en este modo; los otros no pasan por ahí.
 
 - **Una moneda**: dinero. Entra solo, por infectado abatido y al acabar cada horda.
-- **Seis tropas y tres ataques** en botones grandes con dibujo. El Humvee se abre en la horda 3, el tanque en la 5 y el helicóptero en la 7.
+- **Seis tropas, tres ataques y una bomba nuclear** en botones grandes con dibujo. El Humvee se abre en la horda 3, la bomba en la 4, el tanque en la 5 y el helicóptero en la 7.
 - **La tropa se coloca sola** en arco, de cara al lado por el que llega la horda, que se anuncia con galones rojos y una calavera. Quien quiera moverla lo hace con dos clics, y su orden vale hasta la horda siguiente.
-- **Los ataques propios no hieren a los tuyos** ni tiran sus muros.
+- **Los ataques propios no hieren a los tuyos** ni tiran sus muros. La bomba nuclear, sí.
 - **Una de tres cartas** entre horda y horda: dibujo, número y dos o tres palabras.
-- **Diez hordas en unos diez minutos**: de 41 a 517 infectados en el nivel 1. Las cuatro primeras son un paseo, desde la quinta llegan por dos lados y desde la novena por tres. Se puede adelantar la siguiente y cobrar por ello.
-- **Dificultad que se ajusta sola**: cada victoria abre un nivel con más infectados y más duros; cada derrota afloja un 10 % el intento siguiente, hasta un 30 %.
+- **Diez hordas en unos diez minutos**: de 172 a más de 1.300 infectados en el nivel 1. Desde la tercera llegan por dos lados y desde la séptima, por tres. Está hecho para perder la primera vez: los bots que ganaban siempre con la 5.0 ahora caen entre la sexta y la décima. Se puede adelantar la siguiente y cobrar por ello.
+- **Dificultad que se ajusta sola**: cada victoria abre un nivel con más infectados y más duros; cada derrota afloja un 10 % el intento siguiente, hasta un 20 %.
 
 ## Tu ciudad
 
@@ -406,6 +406,23 @@ El tutorial, la guía, los modos y las tarjetas de «lo nuevo» dicen en voz alt
 ## Vecinos infectados
 
 La ciudad tiene más de diez mil vecinos, muchos más de los que se pueden simular. Cada uno es una fórmula: su sitio en un momento dado sale de su número y del reloj, así que solo cuesta dibujarlo. Cuando alguien se acerca o hace ruido se convierten en infectados de verdad, y si los pierden de vista vuelven a su ronda. De lejos se dibujan con mallas mucho más ligeras.
+
+## Bomba nuclear y zonas contaminadas
+
+El hongo es una simulación de humo en tres dimensiones (`tools/fluidos/efectos.py nuke`): una bola de fuego que sube, un anillo de aire que gira alrededor del sombrero y lo abre, y un tallo que chupa el polvo del suelo. Se dibujan 36 momentos de los primeros ocho segundos y el juego los pasa a cámara lenta, inventando los intermedios. Solo se descarga cuando alguien prepara la bomba.
+
+La onda no es un dibujo: `src/game/nuclear.js` lleva su radio y cada cosa recibe el golpe cuando la alcanza. A menos de 40 m no queda nada; hasta 122 m tumba infectados, hiere tropa y daña edificios. Los derrumbes se reparten en el tiempo para no atascar el ordenador.
+
+| Zona | Tropa | Infectado que la cruza |
+| --- | --- | --- |
+| Radiactiva | 15 de vida por segundo | 45 % más de vida |
+| Tóxica | 8 de vida por segundo | 25 % más de vida |
+
+Para la tropa, cruzar una zona cuesta mucho más que rodearla, así que la esquiva sin que se lo digan. Las tóxicas crecen un metro por horda y nunca llegan a la base.
+
+## Calles llenas
+
+Los vecinos infectados siguen recorriendo su calle. Son miles y cuestan muy poco, porque su sitio es una función del reloj (`src/game/gentio.js`): solo se vuelven infectados de verdad, con vida y hambre, cuando hay alguien cerca o les cae algo encima. En un barrio real se reparten según lo ancha que es cada calle, con corrillos en los cruces, y hay el triple alrededor de la base, que es donde se mira.
 
 ## Cuerpos que ocupan sitio
 

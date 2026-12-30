@@ -20,7 +20,7 @@ npm start
 
 ## Modos de juego
 
-- **Partida rápida**: para jugar sin leer. La base ya está montada, solo hay dinero, seis tropas y tres ataques, y todo se hace con el ratón. Diez hordas; entre una y otra eliges una de tres cartas. Cada victoria abre un nivel más difícil. En solitario.
+- **Partida rápida**: para jugar sin leer. La base ya está montada, solo hay dinero, seis tropas, tres ataques y una bomba nuclear, y todo se hace con el ratón. Diez hordas; entre una y otra eliges una de tres cartas. Cada victoria abre un nivel más difícil. En solitario.
 - **Reto semanal**: una Partida rápida con dos reglas que cambian cada lunes, las mismas para todos, y un marcador. Solo se publica tu marca si escribes un apodo. El marcador vive en la memoria de la sala de encuentro: si se reinicia, se rehace con las marcas que cada jugador guarda en su ordenador.
 - **Tu ciudad**: escribes un lugar del mundo y lo defiendes con las reglas de Partida rápida. Sus calles, casas, parques y ríos salen de [OpenStreetMap](https://www.openstreetmap.org/copyright). Catorce ciudades vienen listas y se juegan sin conexión; lo que busques se envía a OpenStreetMap y queda guardado en tu ordenador.
 - **Montevideo**: una campaña por los 62 barrios reales de la ciudad. En cada uno hay que destruir los nidos; al liberarlo se abren los vecinos, y la plaga vuelve a por los que dejes sin guardia. La tropa y las mejoras pasan de un barrio a otro. Plantas, alturas, calles, árboles y farolas salen de los [datos abiertos de la Intendencia de Montevideo](https://ckan.montevideo.gub.uy). Sin conexión y en solitario.
