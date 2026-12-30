@@ -1,6 +1,6 @@
 // Un barrio de la ciudad real: pone en el mapa lo que levanta engine/urbe.js (casillas que se pisan, edificios que se toman y se derriban,
 // calles, árboles, farolas y coches) y busca un sitio despejado para la base. Se mezcla con GameMap.
-import * as THREE from 'three'; import { A, FieldPool } from '../engine/assets.js'; import { ESPECIES } from '../engine/arboles.js'; import { Urbe, ESC, alza, Malla, plantas } from '../engine/urbe.js'; import { HQ, CAMPS } from './map.js'; import { CELL } from './nav.js'; import { grid } from './biomes.js'; import { densa } from './osm.js';
+import * as THREE from 'three'; import { A, FieldPool } from '../engine/assets.js'; import { ESPECIES } from '../engine/arboles.js'; import { Urbe, ESC, alza, Malla, plantas } from '../engine/urbe.js'; import { HQ, CAMPS } from './map.js'; import { CELL } from './nav.js'; import { grid } from './biomes.js'; import { densa } from './osm.js'; import { materialAgua } from './barrio.js'; import { relief } from '../engine/relief.js';
 const hyp = Math.hypot, H = Math.PI / 2, NOMBRE = ['Casa antigua', 'Edificio', 'Casa', 'Edificio de apartamentos', 'Edificio de apartamentos', 'Bloque de viviendas', 'Torre de oficinas', 'Oficinas', 'Edificio público', 'Nave', 'Casa'];
 /** Rectángulo de menos área que contiene un contorno: centro, giro y lados. */
 function caja(P) {
@@ -40,11 +40,12 @@ export const Urbano = {
       this.towers2.push(b); this.buildings.push(b); this.casa.set(id, b); nav.pon(id, pisa[i].map((p) => [...W(p), 1, true]));
     });
     for (const [nm, x, z] of nota) { let M = null; for (const b of this.towers2) if (hyp(b.x - x, b.z - z) < b.rad + 4 && aPlanta(b, x, z) < 1 && (!M || b.rad > M.rad)) M = b; if (M) { M.name = nm; M.noble = true; } }
-    if (mar.length) this.orilla(mar.map(W));
+    if (mar.length) this.orilla(mar.map(W), D.d.L);
     // --- calles ---
-    const V = this.calles = d.c.map((v) => { const an = v.h, ac = Math.max(1.2, Math.min(4.6, an * 0.84)), pea = v.t === 2; return { k: pea ? 0 : 1, w: Math.max(3, (an - (pea ? 0.6 : ac)) * 2 * ESC), an: an * ESC, n: v.n, P: densa(v.P.map(([x, z]) => [x * ESC + cx, z * ESC + cz]), 5) }; });
+    const mide = (P, w) => { const Q = densa(P, 4).map(([x, z]) => d.suelo(x, z)[0]).filter((q) => q > 0.8).sort((a, b) => a - b); return Q.length ? Math.max(w, Math.min(26, Q[Q.length >> 1] * 2 + 0.4)) : w; };
+    const V = this.calles = d.c.map((v) => { const an = v.h, ac = Math.max(1.2, Math.min(4.6, an * 0.84)), pea = v.t === 2; return { k: pea ? 0 : 1, w: Math.max(3, mide(v.P, (an - (pea ? 0.6 : ac)) * 2) * ESC), an: an * ESC, n: v.n, P: densa(v.P.map(([x, z]) => [x * ESC + cx, z * ESC + cz]), 5) }; });
     for (const v of V) { this.addWay(densa(v.P, 3), Math.max(2, v.w - 2), true); this.roads.push({ pts: v.P, w: v.w / 1.5, city: true, pea: !v.k, name: v.n }); } this.way = V.filter((v) => v.k).flatMap((v) => v.P);
-    this.base(D);
+    this.pinta(V); this.base(D);
     // --- árboles del censo, farolas, quioscos ---
     const lejos = (x, z, r = 24) => hyp(x - HQ.x, z - HQ.z) > r, libre = (x, z) => !nav.isBlocked(x, z), alto = (k) => (alto[k] ||= (A.geo[k].boundingBox || (A.geo[k].computeBoundingBox(), A.geo[k].boundingBox)).max.y);
     for (const [x, y, e, h] of d.a) { const X = x * ESC + cx, Z = y * ESC + cz; if (!lejos(X, Z) || !libre(X, Z)) continue; const L = ESPECIES[e] || ESPECIES[2], H = h / 10 * ESC, k = L.length > 1 && Math.abs(H - alto(L[1])) < Math.abs(H - alto(L[0])) !== R() < 0.25 ? L[1] : L[0]; this.pool[k] ||= new FieldPool(this.scene, k, 400); this.addTree(k, X, Z, R() * 6.28, Math.max(0.45, Math.min(1.9, H / alto(k)))); }
@@ -57,5 +58,25 @@ export const Urbano = {
     this.helis(); g.flush(); g.aparta();
   },
   /** Mar y arroyos de verdad: nadie los cruza a pie. */
-  orilla(L) { this.nav.pon(40000, L.map(([x, z]) => [x, z, 1, false])); },
+  orilla(L, l) {
+    this.nav.pon(40000, L.map(([x, z]) => [x, z, 1, false])); const uT = this.uAgua = { value: 0 }, u = this.urbe, o = new THREE.Mesh(new THREE.PlaneGeometry(l * 1.6, l * 1.6).rotateX(-H), materialAgua(uT, { tSd: { value: u.sdf }, uFo: { value: new THREE.Vector4(u.cx, u.cz, 1 / l, 0) } })); o.position.set(u.cx, -0.4, u.cz); o.updateMatrix(); o.matrixAutoUpdate = false; o.receiveShadow = true; this.scene.add(o);
+  },
+  /** Marcas de la calzada: eje, carriles y pasos de cebra en los cruces, todo gastado. */
+  pinta(V) {
+    const d = this.urbe.D, { cx, cz } = this.urbe, P = [], C = [], I = [], nudo = new Map(), k = (p) => Math.round(p[0] / 3) + ',' + Math.round(p[1] / 3), asf = (x, z) => d.suelo((x - cx) / ESC, (z - cz) / ESC)[0];
+    const tira = (x, z, ux, uz, l, w, c) => { const t = P.length / 3; for (const [a, b] of [[-l, -w], [l, -w], [l, w], [-l, w]]) { P.push(x + ux * a / 2 - uz * b / 2, 0.012, z + uz * a / 2 + ux * b / 2); C.push(...c); } I.push(t, t + 2, t + 1, t, t + 3, t + 2); }, BL = [0.60, 0.59, 0.56], AM = [0.62, 0.43, 0.10];
+    for (const v of V) if (v.k) for (const p of [v.P[0], v.P[v.P.length - 1]]) { const q = nudo.get(k(p)) || { n: 0, w: 0 }; q.n++; q.w = Math.max(q.w, v.w); nudo.set(k(p), q); }
+    for (const v of V) {
+      if (!v.k || v.w < 6) continue; const L = densa(v.P, 1), T = L.length, fin = [v.P[0], v.P[v.P.length - 1]].map((p) => { const q = nudo.get(k(p)); return q && q.n > 2 ? q.w / 2 + 3.4 : 0; }); let s = 0; const S = L.map((p, i) => (s += i ? hyp(p[0] - L[i - 1][0], p[1] - L[i - 1][1]) : 0)), l = s; if (l < 14) continue;
+      const en = (t) => { let i = 1; while (i < T - 1 && S[i] < t) i++; const a = L[i - 1], b = L[i], q = S[i] - S[i - 1] || 1, f = (t - S[i - 1]) / q; return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, (b[0] - a[0]) / q, (b[1] - a[1]) / q]; };
+      const cebra = l > fin[0] + fin[1] + 12 && v.w > 7.4; if (cebra) fin.forEach((f, e) => { if (!f) return; const [x, z, ux, uz] = en(e ? l - f : f); for (let o = -v.w / 2 + 0.6; o < v.w / 2 - 0.2; o += 1.15) { const X = x - uz * o, Z = z + ux * o; if (asf(X, Z) > 0.25) tira(X, Z, ux, uz, 3.4, 0.56, BL); } const g = e ? -3 : 3, [a, b, c, h] = en(Math.max(0, Math.min(l, (e ? l - f : f) + g))); tira(a - h * v.w / 4 * (e ? 1 : -1), b + c * v.w / 4 * (e ? 1 : -1), -h, c, v.w / 2 - 0.8, 0.45, BL); });
+      const a = fin[0] ? fin[0] + 4 : 1, b = l - (fin[1] ? fin[1] + 4 : 1), gorda = v.w > 15; for (let t = a; t < b - 1.5; t += gorda ? 2 : 6) { const [x, z, ux, uz] = en(t + 1); if (asf(x, z) < 1) continue; if (gorda) { tira(x - uz * 0.16, z + ux * 0.16, ux, uz, 2.02, 0.15, AM); tira(x + uz * 0.16, z - ux * 0.16, ux, uz, 2.02, 0.15, AM); if ((t - a) % 6 < 2) for (const o of [-v.w / 4, v.w / 4]) if (asf(x - uz * o, z + ux * o) > 1) tira(x - uz * o, z + ux * o, ux, uz, 2.4, 0.15, BL); } else tira(x, z, ux, uz, 2.6, 0.16, BL); }
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(P.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); g.setIndex(I);
+    const m = new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }); m.onBeforeCompile = (s) => {
+      s.uniforms.tM = { value: A.tex.g_macro }; s.uniforms.tS = { value: A.tex.g_sand }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 wp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nwp = (modelMatrix*vec4(position,1.)).xz;');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 wp; uniform sampler2D tM,tS;').replace('#include <color_fragment>', '#include <color_fragment>\n{ float d = dot(texture2D(tS, wp/4.3).rgb, vec3(.33)), a = texture2D(tM, wp/9.).r*.5+texture2D(tM, wp.yx/2.3).g*.5+(texture2D(tM, wp/43.).b-.5)*.7; if (a+d*.25 > .72) discard; diffuseColor.rgb *= (.42+d*.9)*mix(1., .62, smoothstep(.35,.70,a)); }');
+      relief(s, { bump: 0, spec: 0.05, gloss: 16, rim: 0.04 }); }; m.customProgramCacheKey = () => 'marcas-urbe';
+    const o = this.marcas = new THREE.Mesh(g, m); o.receiveShadow = true; o.matrixAutoUpdate = false; this.scene.add(o);
+  },
 };
