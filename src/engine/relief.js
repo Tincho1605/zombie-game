@@ -35,7 +35,7 @@ export function relief(s, { bump = 0.02, spec = 0.1, gloss = 22, rim = 0.12, tra
 const GLASS = 'float gl = smoothstep(.004,.02,diffuseColor.b-diffuseColor.r)*smoothstep(.16,.05,diffuseColor.b); gl = max(gl, step(0.,gR)*step(gR,.13)*step(gM+gE,.2)); gS += gl*.45; gG = mix(gG,400.,gl); gB *= 1.-gl; gV = gl;';
 /** Puntos que nunca deben quedar tapados (escuadras y cursor): x, z y radio. Lo alto que los oculta se dibuja en trama. `cut` corta todo por encima de esa altura. */
 export const SEE = { pts: { value: Array.from({ length: 14 }, () => new THREE.Vector4(0, 0, 0, 0)) }, n: { value: 0 }, cut: { value: 999 }, cam: { value: new THREE.Vector2(1, 1) } };
-function veil(s) {
+export function veil(s) {
   Object.assign(s.uniforms, { uSee: SEE.pts, uSeeN: SEE.n, uCut: SEE.cut, uSl: SEE.cam });
   s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSee;').replace('#include <project_vertex>', `#include <project_vertex>
     { vec4 q = vec4(transformed,1.);\n#ifdef USE_INSTANCING\nq = instanceMatrix*q;\n#endif\nvSee = (modelMatrix*q).xyz; }`);
