@@ -16,12 +16,12 @@ export const TuCiudad = {
   stepMission(dt) {
     Rapida.stepMission.call(this, dt); if (this.map.uAgua) this.map.uAgua.value = this.t; if ((this.enT = (this.enT || 0) - dt) > 0) return; this.enT = 1;
     // quien acabe donde no hay camino a la base (un patio, la orilla de enfrente) vuelve a la calle a los pocos segundos
-    for (const q of this.zeds) { if (q.dead || q.rising || q.ruta || this.nav.flow[this.nav.i(q.x, q.z)] < 1e8) { q.encerrado = 0; continue; } if ((q.encerrado = (q.encerrado || 0) + 1) > 6 && !this.ve(q.x, q.z) || q.encerrado > 20) this.alCamino(q, q.x, q.z); }
+    for (const q of this.zeds) { if (q.dead || q.guarda || q.rising || q.ruta || this.nav.flow[this.nav.i(q.x, q.z)] < 1e8) { q.encerrado = 0; continue; } if ((q.encerrado = (q.encerrado || 0) + 1) > 6 && !this.ve(q.x, q.z) || q.encerrado > 20) this.alCamino(q, q.x, q.z); }
   },
   /** Lleva a un infectado al tramo de calle más cercano a un punto desde el que se puede llegar a la base. */
   alCamino(q, x, z) { let B = null, D = 1e9; for (const s of this.rap.sitios) for (let i = 18; i < s.C.length; i++) { const c = s.C[i], d = hyp(c[0] - x, c[1] - z); if (d < D && this.nav.flow[this.nav.i(...c)] < 1e8) { D = d; B = c; } } if (!B) return; const p = this.nav.free(B[0] + rnd() * 5 - 2.5, B[1] + rnd() * 5 - 2.5, 5), ok = this.nav.flow[this.nav.i(...p)] < 1e8; [q.x, q.z] = ok ? p : B; q.encerrado = 0; },
   /** Los vecinos que siguen a salvo ayudan: algo de dinero por cada uno al acabar la horda. */
-  gana() { const v = this.casas.reduce((a, c) => a + (c.est === 'bien' ? c.n : 0), 0); if (this.wave < 10 && v) { this.supply += v; this.emit('vecinos', v); } Rapida.gana.call(this); },
+  gana() { const v = this.casas.reduce((a, c) => a + (c.est === 'bien' ? c.n : 0), 0); if (this.wave < this.hordas && v) { this.supply += v; this.emit('vecinos', v); } Rapida.gana.call(this); },
   /** Puntos de las calles de verdad a unos 130 m, uno por cada rumbo, con el camino que seguirá la horda hasta la base. */
   sitios() {
     const B = new Map(); for (const v of this.map.calles) for (const [x, z] of v.P) { const d = hyp(x - HQ.x, z - HQ.z); if (d < 95 || d > 175 || Math.max(Math.abs(x - HQ.x), Math.abs(z - HQ.z)) > 205 || this.nav.isBlocked(x, z)) continue; const b = Math.floor((Math.atan2(x - HQ.x, z - HQ.z) / TAU + 1) * 16) % 16, L = B.get(b) || []; L.push([Math.abs(d - 135) - v.w * 1.6, x, z]); B.set(b, L); }
@@ -35,7 +35,7 @@ export const TuCiudad = {
   },
   /** Reparte a quien no tenga órdenes por las calles que va a usar la horda: blindados delante, infantería detrás, y todos viendo la calle. */
   forma(ya) {
-    const R = this.rap, S = R.lados, w = this.wave + (R.est === 'espera' ? 1 : 0), L = this.squads.filter((s) => s.alive && !s.d.fixed && !s.d.arty && s.fijo !== w), key = `${w}:${L.map((s) => s.id).join()}`; if (!S.length || (key === R.key && !ya)) return; R.key = key; const T = [];
+    const R = this.rap, S = R.lados, w = this.wave + (R.est === 'espera' ? 1 : 0), L = this.squads.filter((s) => s.alive && !s.d.fixed && !s.d.arty && s.fijo !== w && !s.fuera), key = `${w}:${L.map((s) => s.id).join()}`; if (!S.length || (key === R.key && !ya)) return; R.key = key; const T = [];
     S.forEach((D, j) => { const Q = L.filter((s, i) => i % S.length === j), fila = [Q.filter((s) => s.d.air), Q.filter((s) => s.veh && !s.d.air), Q.filter((s) => !s.veh)]; fila.forEach((F, f) => F.forEach((s, i) => {
       const n = [3, 2, 3][f], k = [4, 4, 2][f] + Math.floor(i / n) * 2, m = Math.min(D.C.length - 1, k), c = D.C[m], q = D.C[Math.min(D.C.length - 1, m + 2)], l = hyp(q[0] - c[0], q[1] - c[1]) || 1, nx = -(q[1] - c[1]) / l, nz = (q[0] - c[0]) / l, lej = D.C[Math.min(D.C.length - 1, m + 7)]; let B = null;
       for (const o of [0, 5, -5, 9, -9, 13, -13]) for (const r of [0, 1, 2]) { const e = D.C[Math.min(D.C.length - 1, m + r)], x = e[0] + nx * o, z = e[1] + nz * o; if (s.d.air) { B ||= [0, [x + i * 6, z]]; continue; } if (this.nav.isBlocked(x, z) || T.some((t) => hyp(t[0] - x, t[1] - z) < (s.veh ? 6.5 : 4.4))) continue; const v = Math.abs(o) * 0.1 + r * 0.4 + (this.nav.los(x, z, lej[0], lej[1]) ? 0 : 5); if (!B || v < B[0]) B = [v, [x, z]]; }

@@ -67,19 +67,20 @@ export const Rapida = {
     this.sfx('horn', undefined, undefined, { v: 0.9 }); this.emit('oleada', this.wave, R.tot, S);
   },
   /** Cuántos quedan de la horda en curso, contando los que aún no han aparecido. */
-  get quedan() { let n = this.rap.sale; for (const q of this.zeds) if (!q.dead) n++; return n; },
+  get quedan() { let n = this.rap.sale; for (const q of this.zeds) if (!q.dead && !q.guarda) n++; return n; },
   stepMission(dt) {
     const R = this.rap; if (!R || this.over) return; R.t += R.est === 'horda' ? dt : -dt; if ((R.f = (R.f || 0) - dt) <= 0) { R.f = 0.6; this.forma(); }
     if (R.est === 'espera') { if (R.t <= 0) this.oleada(); return; }
-    if (R.sale > 0) return; const q = this.quedan, fin = this.wave >= HORDAS; if (q <= 2 || (R.t > R.lim[fin ? 1 : 0] && q < R.tot * 0.12)) { for (const z of [...this.zeds]) if (!z.dead) this.killZed(z); this.gana(); }
+    if (R.sale > 0) return; const q = this.quedan, fin = this.wave >= this.hordas; if (q <= 2 || (R.t > R.lim[fin ? 1 : 0] && q < R.tot * 0.12)) { for (const z of [...this.zeds]) if (!z.dead && !z.guarda) this.killZed(z); this.gana(); }
   },
   /** Se acabó la horda: dinero, tropa y muros como nuevos, y a elegir carta. */
   gana() {
-    const R = this.rap, w = this.wave; if (w >= HORDAS) return this.finish(true); this.juzga(); const p = 50 + w * 18; this.supply += p; this.repon(); this.hq.hp = Math.min(this.hq.maxHp, this.hq.hp + this.hq.maxHp * 0.12); for (const m of this.map.walls) if (m.alive && m.firm) m.hp = m.maxHp;
+    const R = this.rap, w = this.wave; if (w >= this.hordas) return this.finish(true); this.juzga(); const p = 50 + w * 18; this.supply += p; this.repon(); this.hq.hp = Math.min(this.hq.maxHp, this.hq.hp + this.hq.maxHp * 0.12); for (const m of this.map.walls) if (m.alive && m.firm) m.hp = m.maxHp;
     R.est = 'espera'; R.t = 15; R.carta = true; this.elige(); this.emit('ronda', w, p, TROPA.filter((t) => t.h === w + 1)); this.after(1.3, () => { if (!this.over) this.pending = 1; });
   },
   /** Que venga ya la siguiente: cada segundo que se adelanta se paga. */
-  adelanta() { const R = this.rap; if (R.est !== 'espera' || this.over || this.pending) return 0; const p = Math.max(0, Math.floor(R.t) * 3); this.supply += p; R.t = 0; return p; },
+  adelanta() { const R = this.rap; if (R.est !== 'espera' || this.over || this.pending) return 0; const p = this.prisa; this.supply += p; R.t = 0; return p; },
+  get prisa() { return Math.max(0, Math.floor(Math.min(this.rap.tope || 99, this.rap.t)) * 3); }, get hordas() { return this.rap?.H || HORDAS; },
   // ---------- dinero y tropa ----------
   get popCap() { return 99; },
   abierta(t) { return TROPA.find((q) => q.id === t).h <= this.wave + (this.rap.est === 'espera' ? 1 : 0); }, unlocked() { return true; }, falta() { return ''; },
@@ -104,7 +105,8 @@ export const Rapida = {
   /** Cura y completa a toda la tropa. */
   repon() { for (const s of this.squads) if (!s.veh) while (s.members.length < s.d.n) { const U = new Set(s.members.map((m) => m.i)); let i = 0; while (U.has(i)) i++; this.addMember(s, i); } this.healAll(); },
   /** Cerca de la base se curan y reponen bajas en cuanto dejan de pegarles. */
-  reinforce(s, dt) { s.safe = true; if (hyp(s.x - HQ.x, s.z - HQ.z) > this.alcance + 10) return; for (const m of s.members) m.hp = Math.min(m.maxHp, m.hp + 5 * dt); if (s.members.length >= s.d.n || s.hurt > 0) { s.regen = 0; return; } s.regen += dt / 3.2; if (s.regen >= 1) { s.regen = 0; const U = new Set(s.members.map((m) => m.i)); let i = 0; while (U.has(i)) i++; this.addMember(s, i); } },
+  reinforce(s, dt) { s.safe = true; if (!this.acogida(s)) return; for (const m of s.members) m.hp = Math.min(m.maxHp, m.hp + 5 * dt); if (s.members.length >= s.d.n || s.hurt > 0) { s.regen = 0; return; } s.regen += dt / 3.2; if (s.regen >= 1) { s.regen = 0; const U = new Set(s.members.map((m) => m.i)); let i = 0; while (U.has(i)) i++; this.addMember(s, i); } },
+  acogida(s) { return hyp(s.x - HQ.x, s.z - HQ.z) <= this.alcance + 10; },
   /** Las órdenes de quien juega valen hasta que cambia el lado por el que llega la horda. */
   override(L) { for (const s of L) s.fijo = this.wave + (this.rap.est === 'espera' ? 1 : 0); },
   /** Reparte en arco, de cara a la horda, a quien no tenga órdenes: blindados delante, infantería detrás. */

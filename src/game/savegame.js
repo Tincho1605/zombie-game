@@ -1,7 +1,7 @@
 // Guardado de la partida en curso: se serializa lo que define la partida, no cada zombi suelto.
 import { TECHS } from './industry.js'; import { CARDS } from './data.js'; import { disco } from '../engine/disco.js';
 /** Una partida guardada por modo. */
-export const RANURA = { horda: 'horda-cero-partida', 'red-horda': 'horda-cero-equipo-horda', rapida: 'horda-cero-rapida', barrio: 'horda-cero-barrio', tren: 'horda-cero-tren', historia: 'horda-cero-mision' };
+export const RANURA = { horda: 'horda-cero-partida', 'red-horda': 'horda-cero-equipo-horda', rapida: 'horda-cero-rapida', barrio: 'horda-cero-barrio', mvd: 'horda-cero-mvd', tren: 'horda-cero-tren', historia: 'horda-cero-mision' };
 const V = 4, r1 = (v) => Math.round(v * 10) / 10, r2 = (v) => Math.round(v * 100) / 100;
 const pack = (a) => { let s = '', n = 0, c = a[0] > 0; for (const v of a) { if ((v > 0) === c) n++; else { s += n + ','; n = 1; c = v > 0; } } return (a[0] > 0 ? 1 : 0) + ';' + s + n; };
 const unpack = (t, a) => { const [f, l] = t.split(';'); let c = +f, i = 0; for (const n of l.split(',')) { if (c) a.fill(255, i, i + +n); i += +n; c = !c; } };
