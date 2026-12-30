@@ -745,6 +745,10 @@
 ["q_derrota", "h", "La base ha caído.", "voz clara, cercana y segura, ritmo tranquilo"],
 ["g_industria", "h", "Abre la industria. Pulsa la ene.", "voz clara, cercana y segura, ritmo tranquilo"],
 ["g_mapa", "h", "Abre el mapa. Pulsa la eme.", "voz clara, cercana y segura, ritmo tranquilo"],
-["v_m_nest0", "M", "Nido destruido. Esta noche dormirá más gente.", "tono sereno, firme y cercano, ritmo natural de conversación por radio"]
+["v_m_nest0", "M", "Nido destruido. Esta noche dormirá más gente.", "tono sereno, firme y cercano, ritmo natural de conversación por radio"],
+["i_mvmapa", "h", "Libera un barrio y se abrirán los de alrededor.", "voz clara, cercana y segura, ritmo tranquilo"],
+["i_mvnido", "h", "Destruye los nidos. De ellos salen las hordas.", "voz clara, cercana y segura, ritmo tranquilo"],
+["i_mvguardia", "h", "Deja una guardia. Aguantará el próximo ataque.", "voz clara, cercana y segura, ritmo tranquilo"],
+["i_mvmejora", "h", "Compra mejoras. Te duran toda la campaña.", "voz clara, cercana y segura, ritmo tranquilo"]
 ]
 }

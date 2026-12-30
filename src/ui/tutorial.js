@@ -13,10 +13,11 @@ export const ESCENAS = {
   nuevo: [['camilla', 'i:medic', 'Cubre la camilla'], ['levanta', 'i:skull', 'No los dejes solos'], ['aprenden', ':N', 'Mira qué aprenden'], ['reto', 'izq', 'Juega el reto']],
   frente: [['piloto', 'der', 'Rescata al piloto'], ['volante', ':Intro', 'Conduce tú'], ['asalto', 'der', 'Asalta la trinchera'], ['excava', 'arrastra', 'Cava con la excavadora'], ['caza', 'izq', 'Llama al caza']],
   modos: [['lugar', 'izq', 'Defiende tu ciudad'], ['casas', 'der', 'Protege las casas'], ['vuelve', 'izq', 'Vuelve a intentarlo'], ['batalla', 'izq', 'Monta tu batalla']],
+  mvd: [['mvmapa', 'izq', 'Elige un barrio'], ['mvnido', 'der', 'Destruye los nidos'], ['mvguardia', 'izq', 'Deja una guardia'], ['mvmejora', 'izq', 'Compra mejoras']],
   amigos: [['sala', 'izq', 'Crea una sala'], ['juntos', 'i:people', 'Jugad juntos']],
 };
 /** Temas de «Cómo se juega», en el orden en que se enseñan: icono y nombre. */
-const TEMAS = { mando: ['target', 'Lo básico'], base: ['hq', 'Tu base'], defensa: ['shield', 'Defensa'], tropa: ['rifle', 'Tropa'], cielo: ['apache', 'Desde el cielo'], tuneles: ['dig', 'Túneles'], plaga: ['skull', 'La plaga'], nuevo: ['star', 'La horda aprende'], frente: ['excava', 'En el frente'], modos: ['city', 'Otros modos'], amigos: ['people', 'Con amigos'] };
+const TEMAS = { mando: ['target', 'Lo básico'], base: ['hq', 'Tu base'], defensa: ['shield', 'Defensa'], tropa: ['rifle', 'Tropa'], cielo: ['apache', 'Desde el cielo'], tuneles: ['dig', 'Túneles'], plaga: ['skull', 'La plaga'], nuevo: ['star', 'La horda aprende'], frente: ['excava', 'En el frente'], mvd: ['flag', 'Montevideo'], modos: ['city', 'Otros modos'], amigos: ['people', 'Con amigos'] };
 export const ruta = (e, x) => `assets/tuto/${e}.${x}`, dibujo = (g) => (g.startsWith('i:') ? svg(g.slice(2)) : gesto(g));
 /** Baja la escena entera antes de ponerla: así el bucle no depende de que el servidor sepa saltar dentro del archivo. */
 export const baja = (e) => fetch(ruta(e, 'webm')).then((r) => (r.ok ? r.blob() : null)).then((b) => b && URL.createObjectURL(new Blob([b], { type: 'video/webm' }))).catch(() => null);

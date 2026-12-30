@@ -26,6 +26,9 @@ export const ENCLAVES = {
 export const MARGEN = 3, GUARDIA = 3, DIF = [['recluta', 'Recluta', 0.78], ['normal', 'Normal', 1], ['veterano', 'Veterano', 1.22]];
 /** Una campaña nueva: el barrio de origen es el primero que hay que liberar. */
 export const nueva = (dif = 'normal') => ({ v: 1, dif, o: 0, dia: 1, f: 0, b: {}, am: {}, m: {}, t: [], gan: 0, per: 0, intentos: {}, fin: 0 });
+/** El tiempo que hará al entrar en un barrio ese día: hora del reloj y cielo. El primer combate, de día y despejado. */
+export const TIEMPO = { sol: 'Despejado', nubes: 'Niebla', lluvia: 'Lluvia', tarde: 'Al atardecer', noche: 'De noche', nochell: 'De noche y con lluvia' };
+export function tiempo(C, n) { if (!libres(C).length) return { k: 'sol', hora: 0 }; const h = ((C.dia * 73 + n * 37 + C.dia * n * 11) % 97 + 97) % 97, k = h < 38 ? 'sol' : h < 50 ? 'nubes' : h < 66 ? 'lluvia' : h < 80 ? 'tarde' : h < 92 ? 'noche' : 'nochell'; return { k, hora: k === 'tarde' ? 170 : k[0] === 'n' && k !== 'nubes' ? 196 : 0, cielo: k === 'nubes' ? 'niebla' : k === 'lluvia' || k === 'nochell' ? 'lluvia' : '' }; }
 export const libre = (C, n) => !!C.b[n];
 export const libres = (C) => Object.keys(C.b).map(Number);
 const de = (P, n) => P.b.find((q) => q.n === n);

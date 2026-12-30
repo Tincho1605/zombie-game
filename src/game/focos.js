@@ -38,12 +38,14 @@ export const Focos = {
   gana() { if (this.rap.libre) return; TuCiudad.gana.call(this); if (!this.over && this.nests.length) this.rap.t = 40; },
   /** Lejos de la base, una orden vale hasta la siguiente: no se vuelven solos en mitad de un asalto. */
   order(L, x, z, o) { const f = hyp(x - HQ.x, z - HQ.z) > VER; for (const s of L) s.fuera = f; return Game.prototype.order.call(this, L, x, z, o); },
+  /** La partida empieza a la hora que marca el parte: de día, al caer la tarde o ya de noche. */
+  get reloj() { return (this.con?.hora || 0) + this.t * 0.52; },
   puesto(x, z) { return this.nests.some((n) => !n.alive && hyp(n.x - x, n.z - z) < 38); },
   canPlace(x, z) { return this.puesto(x, z) ? !this.nav.isBlocked(x, z) && !this.squads.some((s) => hyp(s.x - x, s.z - z) < (s.veh ? s.d.radius + 2 : 2.4)) : Rapida.canPlace.call(this, x, z); },
   /** En un nido tomado también se curan y reponen bajas. */
   acogida(s) { return this.puesto(s.x, s.z) || Rapida.acogida.call(this, s); },
   /** La tropa que seguirá contigo: primero, la más curtida. */
   licencia() { return this.squads.filter((s) => s.alive && s !== this.rap.tel && !s.d.npc && !s.d.civil && s.type !== 'turret').sort((a, b) => b.rank - a.rank || b.kills - a.kills).map((s) => [s.type, s.rank, s.kills]); },
-  guardaRapida() { const s = Rapida.guardaRapida.call(this); s.con = { n: this.con.n, defensa: this.con.defensa ? 1 : 0, fuerza: this.con.fuerza, focos: this.con.focos }; s.focos = this.nests.map((n) => (n.alive ? Math.round(n.hp) : 0)); s.nidos = this.nests.map((n) => [n.x, n.z]); return s; },
+  guardaRapida() { const s = Rapida.guardaRapida.call(this); s.con = { n: this.con.n, defensa: this.con.defensa ? 1 : 0, fuerza: this.con.fuerza, focos: this.con.focos, hora: this.con.hora || 0, cielo: this.con.cielo || '' }; s.focos = this.nests.map((n) => (n.alive ? Math.round(n.hp) : 0)); s.nidos = this.nests.map((n) => [n.x, n.z]); return s; },
 };
 export const conFocos = (g) => Object.defineProperties(tuCiudad(g), Object.getOwnPropertyDescriptors(Focos));

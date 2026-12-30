@@ -54,4 +54,4 @@ export function anade(g, E, que) {
     misil: () => { const a = E.mira + Math.PI, p = enSuelo(g, x + Math.sin(a) * 88, z + Math.cos(a) * 88, true), s = g.squad('tel', p[0], p[1], E.mira); g.stats.built--; s.reload = 0; const tx = x + Math.sin(E.mira) * 40, tz = z + Math.cos(E.mira) * 40; g.fire(s, tx, tz); }, bombas: () => { const a = E.mira + Math.PI / 2; for (let i = 0; i < 2; i++) g.after(i * 0.9, () => g.plane(x + Math.sin(E.mira) * (30 + i * 14), z + Math.cos(E.mira) * (30 + i * 14), Math.sin(a), Math.cos(a))); } })[que]?.();
 }
 /** Luz y tiempo de la escena sobre los del bioma. Devuelve [mood, arena]. */
-export function clima(g, b) { const M = MOOD[b], c = CLIMAS[g.peli.clima]; return c ? [{ ...M, ...c[0], sun: [M.sun[0], M.sun[1], M.sun[2], M.sun[3] * c[1]], sky: M.sky }, c[2] || 0] : [M, b === 'desierto' ? g.storm || 0 : 0]; }
+export function clima(g, b) { const M = MOOD[b], c = CLIMAS[g.peli ? g.peli.clima : g.con.cielo]; return c ? [{ ...M, ...c[0], sun: [M.sun[0], M.sun[1], M.sun[2], M.sun[3] * c[1]], sky: M.sky }, c[2] || 0] : [M, b === 'desierto' ? g.storm || 0 : 0]; }

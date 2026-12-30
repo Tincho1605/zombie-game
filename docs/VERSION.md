@@ -1,10 +1,32 @@
-Versión de escritorio de Horda Cero, con ocho formas de jugar y cooperativo. Ahora también en inglés.
+Versión de escritorio de Horda Cero, con nueve formas de jugar y cooperativo. En español y en inglés.
 
 ## Qué descargar
 
 - **Windows**: `HordaCero-Windows.exe`. Como el juego aún no está firmado, Windows puede mostrar «Windows protegió su PC». Pulsa **Más información** y después **Ejecutar de todas formas**.
 - **Linux**: `HordaCero-Linux.AppImage`. Dale permiso de ejecución y ábrelo.
 - **Mac**: `HordaCero-Mac.dmg`. Puede tardar un poco más en aparecer aquí. Como no está firmado, la primera vez el Mac lo bloquea: intenta abrirlo, ve a **Ajustes del Sistema > Privacidad y seguridad** y pulsa **Abrir igualmente**. En versiones antiguas de macOS basta con clic derecho y **Abrir**.
+
+## Novedades de la 5.0
+
+**Montevideo entero, barrio a barrio**
+
+- **Una campaña con los 62 barrios reales de Montevideo**. Eliges un barrio en el mapa, destruyes los nidos y queda liberado. Entonces se abren los de alrededor.
+- **La plaga contraataca**: avisa con días de margen de qué barrio va a atacar. Puedes ir a defenderlo o dejar una guardia.
+- **La tropa y las mejoras pasan de un barrio a otro**. Hay premios especiales en los barrios con estrella.
+- **Calles, plantas y alturas de verdad**: cada mapa tiene más de un kilómetro de lado y sale de los datos abiertos de la Intendencia de Montevideo.
+- **Edificios emblemáticos** en su sitio: el Palacio Salvo, el Palacio Legislativo, la Torre de las Telecomunicaciones, el Estadio Centenario, el Obelisco y más.
+- **El tiempo cambia**: sol, niebla, lluvia, atardecer o noche. Lo ves antes de entrar.
+
+**Una ciudad más variada**
+
+- Fachadas, casas, azoteas y árboles distintos, con especies diferentes en cada calle.
+- Paradas de autobús, semáforos, bancos, contenedores, postes de luz, vallas y cabinas. Las explosiones los lanzan por los aires.
+
+**Mejoras**
+
+- Tutorial nuevo de Montevideo en «Cómo se juega».
+- De noche, las bocas de los túneles ya no queman la imagen.
+- Arreglado un fallo de las emboscadas en las ciudades reales.
 
 ## Novedades de la 4.6
 

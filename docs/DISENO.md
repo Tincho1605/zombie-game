@@ -284,6 +284,17 @@ Lo que más cuentan quienes juegan a esto es que defendieron su calle. El mapa e
 
 Solo se pregunta fuera cuando alguien pulsa Buscar, y la pantalla lo dice antes. Lo encontrado se guarda y no se vuelve a pedir.
 
+## Montevideo
+
+Una ciudad entera no cabe en una partida: ni la memoria la aguanta ni nadie la defiende a la vez. Por eso se juega por barrios, que además es como la gente piensa su ciudad. El mapa son los 62 barrios oficiales. Cada uno se juega en un cuadrado de 1,2 km de lado, el más edificado y con más sitios notables del barrio, y más allá del límite la ciudad sigue en penumbra.
+
+- **Atacar en lugar de aguantar**: el objetivo son los nidos, de los que salen las hordas. Cada nido que cae cierra el camino por el que llegaban, así que ir ganando se nota.
+- **La plaga responde**: cada pocos días señala un barrio tuyo y da tres de margen. Se puede defender en persona o pagar una guardia, que cuesta fondos pero no un día.
+- **Lo ganado se queda**: tropa veterana, siete mejoras y los premios de los barrios con estrella. Perder un barrio no borra nada de eso.
+- **El tiempo depende del día y del barrio**, y se ve antes de entrar: se puede dejar un barrio para otro día o entrar de noche a propósito.
+
+Los edificios se levantan con la planta y la altura reales y fachadas propias según altura, época y uso; las azoteas llevan la foto aérea. Doce edificios emblemáticos están modelados aparte. Los datos se preparan con `tools/ciudad` y viajan con el juego: no se consulta nada fuera. Las fuentes y sus licencias están en [`CREDITOS.md`](CREDITOS.md).
+
 ## Modo tren
 
 Código en `src/game/tren.js` (viaje, estaciones y combate), `eventos_tren.js` (problemas), `vagones.js` (catálogo), `via.js` (trazado) y `src/ui/modo_tren.js` (pantalla). Modelos en `tools/blender/tren.py`, miniaturas con `tools/fotos_tren.cjs`.
