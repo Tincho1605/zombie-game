@@ -1,6 +1,6 @@
 // Edificios de verdad que todo el mundo reconoce. Cada uno está levantado con las medidas del escaneo láser de la Intendencia de Montevideo (2024):
 // planta, giro y altura de cada cuerpo en metros reales. Usan las mismas láminas y el mismo material que el resto de la ciudad, así que se ven, se iluminan y se rompen igual.
-import * as THREE from 'three'; import FA from '../game/fachadas.json';
+import * as THREE from 'three'; import FA from '../game/fachadas.json' with { type: 'json' };
 const F = FA.n, TAU = Math.PI * 2, uno = (k) => [k, k, k, k], FOTO = 255, hyp = Math.hypot;
 const rect = (u0, v0, u1, v1) => [[u0, v0], [u1, v0], [u1, v1], [u0, v1]], reg = (u, v, r, n = 12, g = 0, rv = r) => Array.from({ length: n }, (_, i) => [u + Math.cos(g + i / n * TAU) * r, v + Math.sin(g + i / n * TAU) * rv]);
 const sector = (u, v, r0, r1, a0, a1, n) => [...Array.from({ length: n + 1 }, (_, i) => { const a = a0 + (a1 - a0) * i / n; return [u + Math.cos(a) * r1, v + Math.sin(a) * r1]; }), ...Array.from({ length: n + 1 }, (_, i) => { const a = a1 + (a0 - a1) * i / n; return [u + Math.cos(a) * r0, v + Math.sin(a) * r0]; })];

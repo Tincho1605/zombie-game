@@ -1,6 +1,6 @@
 // Ciudad real: levanta miles de edificios distintos a partir de su planta y su altura de verdad. Las fachadas se componen con vanos (ventanas, puertas, locales) que el sombreador
 // reparte casilla a casilla; cornisas, balcones, toldos, pretiles y depósitos son geometría. Azoteas, patios y plazas llevan la foto aérea real.
-import * as THREE from 'three'; import { A, bytes } from './assets.js'; import { relief, veil } from './relief.js'; import { grano, granoSuelo } from './grano.js'; import { HUE } from './huellas.js'; import { VE, RUIDO } from './vejez.js'; import FA from '../game/fachadas.json'; import { alzaEmblema, ponEmblemas } from './emblemas.js';
+import * as THREE from 'three'; import { A, bytes } from './assets.js'; import { relief, veil } from './relief.js'; import { grano, granoSuelo } from './grano.js'; import { HUE } from './huellas.js'; import { VE, RUIDO } from './vejez.js'; import FA from '../game/fachadas.json' with { type: 'json' }; import { alzaEmblema, ponEmblemas } from './emblemas.js';
 /** Unidades del juego por metro real. */
 export const ESC = 1.25; const U = ESC / 10, F = FA.n, NF = Object.keys(F).length, PX = FA.px, FOTO = 255;
 /** Lado de las parcelas en que se agrupan los edificios: lo que se dibuja o no de una vez. */
