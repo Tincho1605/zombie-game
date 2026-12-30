@@ -57,12 +57,12 @@ function interior(W, D, niveles, techo, uso, R) {
   if (uso !== 'nave') b.caja(0, techo - 0.16, 0, w, 0.22, d, HORM); const g = b.geo(); g.userData.plano = plano; return g;
 }
 
-const LAD = { res: '#7d4a36', house_a: '#8a6242', house_b: '#8a6242', hut: '#7d5736', apt_a: '#8d7a63', apt_b: '#8d7a63', esq: '#9c7a58', pan: '#8b867c', ofi: '#8f897f', vid: '#6f7276' }, cache = new Map();
+const LAD = { res: '#7d4a36', house_a: '#8a6242', house_b: '#8a6242', hut: '#7d5736', apt_a: '#8d7a63', apt_b: '#8d7a63', esq: '#9c7a58', pan: '#8b867c', ofi: '#8f897f', vid: '#6f7276', urbe: '#8b6a52' }, cache = new Map();
 const rng = (s) => () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 /** Modelo repartido en celdas; se comparte entre todos los edificios iguales. parts: [[malla, y]…]; W, D: planta; niveles: alturas de los suelos; techo: altura de la azotea. */
-export function molde(key, parts, W, D, niveles, techo, uso, dentro = [W - 1.15, D - 1.15]) {
+export function molde(key, parts, W, D, niveles, techo, uso, dentro = [W - 1.15, D - 1.15], hecha = null) {
   if (cache.has(key)) return cache.get(key);
-  const piel = parts.length === 1 && !parts[0][1] ? A.geo[parts[0][0]] : juntar(parts), g0 = A.geo[parts[0][0]], bb = piel.boundingBox || (piel.computeBoundingBox(), piel.boundingBox), sx = bb.max.x - bb.min.x, sy = Math.max(1, bb.max.y), sz = bb.max.z - bb.min.z;
+  const piel = hecha ? hecha() : parts.length === 1 && !parts[0][1] ? A.geo[parts[0][0]] : juntar(parts), g0 = hecha ? piel : A.geo[parts[0][0]], bb = piel.boundingBox || (piel.computeBoundingBox(), piel.boundingBox), sx = bb.max.x - bb.min.x, sy = Math.max(1, bb.max.y), sz = bb.max.z - bb.min.z;
   const c = Math.max(0.45, Math.min(1.1, Math.cbrt(W * D * Math.max(3, techo || sy) / 9000))), nx = Math.ceil(sx / c / 2) * 2 + 2, ny = Math.ceil(sy / c) + 1, nz = Math.ceil(sz / c) + 2, x0 = (bb.max.x + bb.min.x) / 2 - nx * c / 2, z0 = (bb.max.z + bb.min.z) / 2 - nz * c / 2, T = nx * ny * nz, top = new Float32Array(nx * nz).fill(-1), P = piel.attributes.position, I = entero(piel), nt = I.count / 3, tb = new Float32Array(nt * 6);
   // silueta vista desde arriba: hasta dónde llega cada columna de celdas; de paso, la caja de cada triángulo para poder sacar trozos
   for (let t = 0; t < nt; t++) { const a = I.getX(t * 3), b = I.getX(t * 3 + 1), e = I.getX(t * 3 + 2), ax = P.getX(a), az = P.getZ(a), bx = P.getX(b), bz = P.getZ(b), ex = P.getX(e), ez = P.getZ(e), y = Math.max(P.getY(a), P.getY(b), P.getY(e)), o = t * 6; tb[o] = Math.min(ax, bx, ex); tb[o + 1] = Math.min(P.getY(a), P.getY(b), P.getY(e)); tb[o + 2] = Math.min(az, bz, ez); tb[o + 3] = Math.max(ax, bx, ex); tb[o + 4] = y; tb[o + 5] = Math.max(az, bz, ez);
@@ -71,7 +71,7 @@ export function molde(key, parts, W, D, niveles, techo, uso, dentro = [W - 1.15,
   // las celdas vacías que rodean al edificio (balcones, antenas, toldos) siguen la suerte de la celda llena más cercana
   { const Q = [...occ], S = [1, -1, nx, -nx, nx * nz, -nx * nz]; for (let h = 0; h < Q.length; h++) { const v = Q[h], i = v % nx, k = (v / nx | 0) % nz, j = v / (nx * nz) | 0; for (let s = 0; s < 6; s++) { if ((s === 0 && i === nx - 1) || (s === 1 && !i) || (s === 2 && k === nz - 1) || (s === 3 && !k) || (s === 4 && j === ny - 1) || (s === 5 && !j)) continue; const u = v + S[s]; if (src[u] < 0) { src[u] = src[v]; Q.push(u); } } } }
   let seed = 7; for (const ch of key) seed = seed * 31 + ch.charCodeAt(0) | 0; const cap = new Int32Array(ny); for (const v of occ) cap[v / (nx * nz) | 0]++;
-  const M = { key, piel, mat: g0.userData.mat, dentro: uso ? interior(dentro[0], dentro[1], niveles, techo, uso, rng(seed)) : null, c, nx, ny, nz, T, x0, z0, src, occ: Int32Array.from(occ), N: occ.length, cap, top, tb, W, D, H: techo || sy, hueco: !!uso && uso !== 'nave', col: lin(LAD[key.split(':')[0]] || '#7d7468'), size: new THREE.Vector3(1 / (nx * c), 1 / (ny * c), 1 / (nz * c)), min: new THREE.Vector3(x0, 0, z0) }; M.plano = M.dentro?.userData.plano || null; cache.set(key, M); return M;
+  const M = { key, piel, mat: g0.userData.mat, dentro: uso ? interior(dentro[0], dentro[1], niveles, techo, uso, rng(seed)) : null, c, nx, ny, nz, T, x0, z0, src, occ: Int32Array.from(occ), N: occ.length, cap, top, tb, W, D, H: techo || sy, hueco: !!uso && uso !== 'nave', col: lin(LAD[hecha ? 'urbe' : key.split(':')[0]] || '#7d7468'), size: new THREE.Vector3(1 / (nx * c), 1 / (ny * c), 1 / (nz * c)), min: new THREE.Vector3(x0, 0, z0) }; M.plano = M.dentro?.userData.plano || null; cache.set(key, M); return M;
 }
 
 /** Textura 3D con lo que queda (rojo) y el hollín (verde), suavizada para que el borde salga mellado. */

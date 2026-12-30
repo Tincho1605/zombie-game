@@ -78,6 +78,7 @@ export class Ground {
   flush() { const w = this.wide; this.paint(w.g, this.wres, SIZE, 0, 0); w.tex.onUpdate = () => { w.cv.width = w.cv.height = 1; w.tex.onUpdate = null; }; w.tex.needsUpdate = true; }
   /** Prepara como mucho una zona por llamada, primero la más cercana al centro de la vista. `next` {x, z, r, only}: a dónde irá luego la cámara; se pinta sin prisa para que no haya tirones al llegar. Con `only` la cámara va de paso y lo que cruza se queda en baja resolución. */
   update(x, z, reach, all, next) {
+    if (this.fuera) return;
     { const st = this.stage, alto = !st.per && st.zoom > (this.todo.visible ? 205 : 220); if (alto !== this.todo.visible) { this.todo.visible = alto; for (const t of this.tiles) t.me.visible = !alto; } if (alto) return; }
     this.clock++; this.cover(x, z, reach + 26); let best = null, bd = 1e9; const near = [], st = this.stage, R = st.per || st.zoom < 70 ? this.res : this.res >> 1; // de lejos sobra con la mitad de resolución
     for (const t of this.tiles) { const d = Math.hypot(Math.max(0, Math.abs(t.x - x) - T / 2), Math.max(0, Math.abs(t.z - z) - T / 2)); if (d > reach + 26) continue; if (st.cabe(t.x, t.z, 92, 0)) t.used = this.clock; else if (d > 0 && !st.cabe(t.x, t.z, 112, 0)) continue; const q = t.tex ? (t.r < R ? 300 : -1) : 0; if (q >= 0) { near.push([d, t]); if (d + q < bd) { bd = d + q; best = t; } } }
@@ -86,6 +87,8 @@ export class Ground {
     for (const t of all ? near.map((n) => n[1]) : best ? [best] : []) { const p = this.paper(R); this.paint(p.g, R, T, t.x, t.z); t.tex?.dispose(); t.r = R; p.tex.onUpdate = () => { p.cv.width = p.cv.height = 1; p.tex.onUpdate = null; }; t.tex = p.tex; t.used = this.clock; t.m.u.tP.value = p.tex; t.m.u.uP.value.set(T, t.x, t.z); }
     const live = this.tiles.filter((t) => t.tex); if (live.length > this.keep) { const o = live.sort((a, b) => a.used - b.used)[0]; if (o.used < this.clock) { o.tex.dispose(); o.tex = null; o.m.u.tP.value = this.wide.tex; o.m.u.uP.value.set(SIZE, 0, 0); } }
   }
+  /** Un barrio de la ciudad real trae su propio suelo: el de los biomas deja de dibujarse. */
+  aparta() { this.fuera = true; for (const t of this.tiles) t.me.visible = false; this.todo.visible = false; }
   dispose() { this.huellas.dispose(); this.tHoyo.dispose(); for (const t of this.tiles) t.tex?.dispose(); this.wide.tex.dispose(); this.black.dispose(); this.bio.dispose(); this.tgeo.dispose(); }
   /** El cráter enseña la tierra de debajo: oscura en la nieve, rojiza en la selva. */
   crater(x, z, r) { this.decals.crater.add(x, z, r * 2.15, 0, Math.random() * 4 | 0, 1, SOIL[biomeAt(x, z)] || 0); }

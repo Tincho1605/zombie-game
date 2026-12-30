@@ -1,6 +1,6 @@
 // El mundo: el pueblo en el centro y, alrededor, el desierto con el cuartel, los campamentos de bandidos, aldeas y carreteras.
 import { FieldPool, mesh } from '../engine/assets.js';
-import { Nav, HALF, SOUTH } from './nav.js'; import { biomeAt, CITY } from './biomes.js'; import { Asfalto, FIRME } from '../engine/asfalto.js'; import { Ciudad, EST, PARTS, AUTOPISTAS, PUEBLOS } from './ciudad.js'; import { Barrio } from './barrio.js';
+import { Nav, HALF, SOUTH } from './nav.js'; import { biomeAt, CITY } from './biomes.js'; import { Asfalto, FIRME } from '../engine/asfalto.js'; import { Ciudad, EST, PARTS, AUTOPISTAS, PUEBLOS } from './ciudad.js'; import { Barrio } from './barrio.js'; import { Urbano } from './urbano.js';
 
 export const FOOT = {
   puesto: [6.4, 5.4, 0, 1300, 0, null], taller: [12, 9.6, 0, 2600, 0, null], polvorin: [8, 7.4, 0, 2400, 0, null], cisterna: [9.4, 7.6, 0, 1500, 0, null], torre: [4, 4, 5.55, 900, 1, null], // ancho, fondo, altura de azotea, vida, plazas
@@ -243,4 +243,4 @@ export class GameMap {
   breakWall(w) { if (!w.alive) return; w.alive = false; if (w.post) w.post.alive = false; this.pool[w.k].hide(w.i); if (w.campo) { this.pool[w.k + '_roto'].add(w.x, w.z, w.ry); this.nav.clear(w.id); return; } this.pool[w.firm ? 'ramp_broken' : 'wall_broken'].add(w.x, w.z, w.ry + (Math.random() < 0.5 ? Math.PI : 0)); this.nav.clear(w.id); }
   wallById(id) { return this.walls[id - 1000]; }
 }
-Object.assign(GameMap.prototype, Ciudad, Barrio);
+Object.assign(GameMap.prototype, Ciudad, Barrio, Urbano);

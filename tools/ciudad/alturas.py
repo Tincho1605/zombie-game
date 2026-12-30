@@ -17,7 +17,9 @@ def hoja(x):
                 if i == 3: return f'{n} FALLO {e}'
         with py7zr.SevenZipFile(t+'/a.7z') as z: z.extractall(t+'/x')
         os.remove(t+'/a.7z')
-        F = [os.path.join(a, f) for a, _, L in os.walk(t+'/x') for f in L]; w = [float(v) for v in open(next(f for f in F if f.lower().endswith(('.tfw', '.tifw', '.wld')))).read().split()]
+        F = [os.path.join(a, f) for a, _, L in os.walk(t+'/x') for f in L]
+        if not any(f.lower().endswith(('.tif', '.tiff')) for f in F): return f'{n} FALLO sin tif: {[os.path.basename(f) for f in F][:6]}'
+        w = [float(v) for v in open(next(f for f in F if f.lower().endswith(('.tfw', '.tifw', '.wld')))).read().split()]
         im = next(f for f in F if f.lower().endswith(('.tif', '.tiff')))
         try: a = tifffile.memmap(im, mode='r')
         except ValueError: a = tifffile.imread(im)      # alguna hoja viene comprimida

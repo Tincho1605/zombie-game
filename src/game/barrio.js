@@ -6,7 +6,7 @@ const TAU = Math.PI * 2, H = Math.PI / 2, hyp = Math.hypot, CM = 1.5, NM = Math.
 let tinte = false;
 export function entinta(D) {
   if (!D) { if (tinte) for (let j = 0; j < GRID; j++) for (let i = 0; i < GRID; i++) grid[j * GRID + i] = bioIndex((i + 0.5) * 8 - HALF, (j + 0.5) * 8 - HALF); tinte = false; return; }
-  tinte = true; grid.fill(4); for (const [, P] of D.z) { const Q = pares(P); let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (const [x, z] of Q) { a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, z); d = Math.max(d, z); } if ((b - a) * (d - c) < 500) continue; for (let j = Math.floor((c + HQ.z + HALF) / 8); j <= (d + HQ.z + HALF) / 8; j++) for (let i = Math.floor((a + HQ.x + HALF) / 8); i <= (b + HQ.x + HALF) / 8; i++) if (dentro(Q, (i + 0.5) * 8 - HALF - HQ.x, (j + 0.5) * 8 - HALF - HQ.z)) grid[j * GRID + i] = 3; }
+  tinte = true; grid.fill(4); if (D.v === 2) return; for (const [, P] of D.z) { const Q = pares(P); let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (const [x, z] of Q) { a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, z); d = Math.max(d, z); } if ((b - a) * (d - c) < 500) continue; for (let j = Math.floor((c + HQ.z + HALF) / 8); j <= (d + HQ.z + HALF) / 8; j++) for (let i = Math.floor((a + HQ.x + HALF) / 8); i <= (b + HQ.x + HALF) / 8; i++) if (dentro(Q, (i + 0.5) * 8 - HALF - HQ.x, (j + 0.5) * 8 - HALF - HQ.z)) grid[j * GRID + i] = 3; }
 }
 const pares = (F) => { const O = []; for (let i = 0; i < F.length; i += 2) O.push([F[i], F[i + 1]]); return O; };
 const dentro = (P, x, z) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > z) !== (P[j][1] > z) && x < (P[j][0] - P[i][0]) * (z - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; return c; };
@@ -14,6 +14,7 @@ const dentro = (P, x, z) => { let c = false; for (let i = 0, j = P.length - 1; i
 export const Barrio = {
   /** D: lo que devuelve `traza`. Todas sus medidas parten de la base. */
   barrio(D) {
+    if (D.v === 2) return this.urbano(D);
     const R = this.R, U = (a, b) => a + R() * (b - a), S = this.asf, box = this.pool, g = this.ground, nav = this.nav, X0 = HQ.x, Z0 = HQ.z; this.D = D; S.una = true; this.manzanas = []; this.farolas = []; this.fires = []; this.spots = []; this.hamlets = []; this.towers = CAMPS.map(() => []); this.deco = [];
     // --- todo el barrio va empedrado; los parques se quedan de tierra y hierba ---
     for (let i = -4; i < 4; i++) for (let j = -4; j < 4; j++) S.losa(X0 + (i + 0.5) * 80, Z0 + (j + 0.5) * 80, 80, 80, FIRME.plaza, 0.002);
@@ -70,7 +71,7 @@ export const Barrio = {
   },
   /** La base: búnker, sacos, cajas y sitio para la tropa. */
   base(D) {
-    this.hq = this.building('bunker', HQ.x, HQ.z); this.asf.losa(HQ.x, HQ.z, 34, 32, FIRME.solar, 0.016); const p = (k, x, z, r) => { if (!this.nav.isBlocked(HQ.x + x, HQ.z + z)) this.pool[k].add(HQ.x + x, HQ.z + z, r); };
+    this.hq = this.building('bunker', HQ.x, HQ.z); if (!this.urbana) this.asf.losa(HQ.x, HQ.z, 34, 32, FIRME.solar, 0.016); const p = (k, x, z, r) => { if (!this.nav.isBlocked(HQ.x + x, HQ.z + z)) this.pool[k].add(HQ.x + x, HQ.z + z, r); };
     for (const [x, z, r] of [[-18, -8, -H], [-18, 6, -H], [18, -8, H], [18, 6, H], [-8, -18, Math.PI], [8, -18, Math.PI], [-8, 18, 0], [8, 18, 0]]) p('sandbags', x, z, r); for (const [x, z] of [[13, -11], [14.4, -10], [13.4, -8.8], [-13, 11], [-11.6, 11.8]]) p('crate', x, z, this.R()); this.pool.flag.add(HQ.x - 10, HQ.z - 10);
   },
   /** Dos sitios despejados cerca de la base para los helicópteros. */

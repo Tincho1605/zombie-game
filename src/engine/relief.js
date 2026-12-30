@@ -78,6 +78,7 @@ function agujero(s, U, color) {
 /** Material de un edificio dañado: con `base`, el suyo; sin ella, el interior (`dentro`) o el de las sombras. */
 export function rotura(base, U, dentro) {
   if (!base && !dentro) { const m = new THREE.MeshDepthMaterial({ side: THREE.DoubleSide }); m.onBeforeCompile = (s) => agujero(s, U, 0); m.customProgramCacheKey = () => 'roto-sombra'; return m; }
+  if (!dentro && base.userData.urbe) { const m = new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide }); m.onBeforeCompile = (s) => { base.onBeforeCompile(s); agujero(s, U, 0.88); }; m.customProgramCacheKey = () => 'roto-urbe'; return m; }
   const m = new THREE.MeshLambertMaterial(dentro ? { vertexColors: true, side: THREE.DoubleSide } : { map: base.map, side: THREE.DoubleSide }); const old = !dentro && base.userData.viejo; m.onBeforeCompile = (s) => { relief(s, { ...P.build, mapa: dentro || !base.userData.grupo ? null : mapaFisico(base.userData.grupo) }); veil(s); agujero(s, U, dentro ? 0.55 : 0.88); if (old) vejez(s, old); if (!dentro) grano(s, GRANOS.build); }; m.customProgramCacheKey = () => (dentro ? 'roto-dentro' : 'roto-piel-' + (old || 0)); return m;
 }
 

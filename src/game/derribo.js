@@ -1,5 +1,5 @@
 // Derribo: cada edificio se rompe donde recibe el golpe. Lo que pierde apoyo se desprende en trozos con su propia caída y deja escombros donde aterriza.
-import { rnd } from './azar.js'; import * as THREE from 'three'; import { molde, Mascara, casco, recorte } from '../engine/roto.js'; import { EST } from './ciudad.js';
+import { rnd } from './azar.js'; import * as THREE from 'three'; import { molde, Mascara, casco, recorte } from '../engine/roto.js'; import { EST } from './ciudad.js'; import { pielDe, hueco } from './urbano.js';
 const hyp = Math.hypot, FH = 3.3, BH = 4, G = 12.5, V3 = THREE.Vector3;
 /** Alturas de los forjados, azotea y uso de los edificios de una pieza; `v`: metros que aguanta un trozo en voladizo. */
 const PISOS = (n, a = 0.5, h = 3) => Array.from({ length: n }, (_, i) => (i ? a + i * h : 0));
@@ -14,12 +14,13 @@ export const Derribo = {
   /** Pasa un edificio intacto a su versión por celdas. Es la misma malla, pero a partir de aquí tiene su propio estado. */
   /** Molde de un edificio (piezas, plano interior y huecos) y su resistencia, sin tocar lo que se ve. */
   moldeDe(b) {
+    if (b.urb) { const k = `u${b.id}:`, e = b.urb.est, uso = e === 6 ? 'cristal' : e === 7 || e === 8 ? 'oficina' : e === 9 ? 'nave' : 'vivienda'; return [molde(k, null, b.lw, b.ld, b.niv, b.h, uso, hueco(b), () => pielDe(b, this.map.urbe.mat)), 4.4]; }
     if (b.tower) { const [w, d] = EST[b.type], n = b.fl.length, t = BH + n * FH, niv = [0]; for (let i = 0; i < n; i++) niv.push(BH + i * FH); return [molde(`${b.type}:${n}:${b.roof[0]}`, [[`${b.type}_bajo`, 0], ...b.fl.map(([k], i) => [k, BH + i * FH]), [b.roof[0], t]], w, d, niv, t, USO[b.type]), 4.8]; }
     const c = TIPO[b.type], t = Math.abs(Math.round(b.ry / (Math.PI / 2))) % 2; return [molde(b.type + ':', [[b.type, 0]], b.lw || (t ? b.d : b.w), b.ld || (t ? b.w : b.d), c?.niv || [0], c?.t || 0, c?.uso, c?.in), c?.v || 2.2];
   },
   ruina(b) {
     if (b.R) return b.R; const P = this.map.pool, [M, v] = this.moldeDe(b);
-    if (b.tower) { P[`${b.type}_bajo`].hide(b.base); for (const [k, i] of b.fl) P[k].hide(i); P[b.roof[0]].hide(b.roof[1]); }
+    if (b.urb) this.map.urbe.saca(b.urb); else if (b.tower) { P[`${b.type}_bajo`].hide(b.base); for (const [k, i] of b.fl) P[k].hide(i); P[b.roof[0]].hide(b.roof[1]); }
     const viva = new Uint8Array(M.T); for (const o of M.occ) viva[o] = 1; const mk = this.masc(M), R = b.R = { b, M, v, viva, cae: new Uint8Array(M.T), tiz: new Uint8Array(M.T), n: M.N, mk, seed: (b.x * 7.31 + b.z * 3.17) % 90, cos: Math.cos(b.ry), sin: Math.sin(b.ry), carry: 0, cola: [], monte: [], sucio: true, nav: 0, rev: 0, h0: b.h };
     mk.pinta(viva, R.tiz); R.sucio = false; if (b.mesh) this.scene.remove(b.mesh); R.obj = casco(M, mk, R.seed); R.obj.position.set(b.x, 0, b.z); R.obj.rotation.y = b.ry; R.obj.updateMatrixWorld(true); this.scene.add(R.obj); b.mesh = R.obj; this.rotos.push(R); return R;
   },
@@ -54,7 +55,7 @@ export const Derribo = {
   /** Deja un montón de escombros; los que coinciden se apilan. */
   cascote(R, x, z, vol, y0) {
     const P = this.map.pool, k = Math.floor(x / 2), q = Math.floor(z / 2), h = y0 ?? this.altura(x, z), s = Math.max(0.42, Math.min(2.1, Math.cbrt(vol / 6) * (1 + h * 0.22))); if (h > 3.6) return; const cerca = R.monte.length > 26 && R.monte[rnd() * R.monte.length | 0]; if (cerca) { cerca[3] = Math.min(2, cerca[3] + s * 0.12); P[cerca[0]].set(cerca[6], cerca[1], cerca[4], cerca[2], cerca[5], cerca[3]); }
-    else { const kind = ADOBE.includes(R.b.type) ? (rnd() < 0.7 ? 'adobe' : 'cascote_2') : rnd() < 0.18 && s < 1.15 && h > 0.2 ? 'placa' : R.b.type === 'res' ? (rnd() < 0.7 ? 'cascote_2' : 'cascote_3') : ['cascote_1', 'cascote_3', 'cascote_1'][rnd() * 3 | 0], ry = rnd() * 6.28, y = Math.min(0.55, h * 0.2); R.monte.push([kind, x, z, s, y, ry, P[kind].add(x, z, ry, s, y)]); }
+    else { const kind = ADOBE.includes(R.b.type) ? (rnd() < 0.7 ? 'adobe' : 'cascote_2') : rnd() < 0.18 && s < 1.15 && h > 0.2 ? 'placa' : (R.b.type === 'res' || R.b.urb?.est < 3) ? (rnd() < 0.7 ? 'cascote_2' : 'cascote_3') : ['cascote_1', 'cascote_3', 'cascote_1'][rnd() * 3 | 0], ry = rnd() * 6.28, y = Math.min(0.55, h * 0.2); R.monte.push([kind, x, z, s, y, ry, P[kind].add(x, z, ry, s, y)]); }
     for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const i = (k + a) * 8192 + q + b, f = a || b ? 0.35 : 0.8; this.montes.set(i, Math.min(3.8, (this.montes.get(i) || 0) + s * f * 0.9)); } R.nav = Math.max(R.nav, 0.3);
   },
   /** Reparte el apoyo desde el suelo: hacia arriba no cuesta, en voladizo se agota. Lo que queda sin apoyo se desprende. */
@@ -102,7 +103,7 @@ export const Derribo = {
   salud(R) {
     const M = R.M, b = R.b, { nx, ny, nz, c } = M, L = nx * nz; if (!b.alive) return; const f = R.n / M.N; if (b.maxHp < 1e8 && b !== this.hq && !b.ind) { b.hp = Math.min(b.hp, b.maxHp * Math.max(0, (f - 0.3) / 0.7)); if (b.hp <= 0) { this.derrumbe(b); return; } }
     const S = new Float32Array(ny); for (const v of M.occ) if (R.viva[v] && !R.cae[v]) S[v / L | 0]++; let j = ny - 1; while (j > 0 && S[j] < 0.42 * M.cap[Math.min(j, Math.floor((M.H - 0.6) / c))]) j--; const h = Math.min(R.h0 || 0, (j + 1) * c + 0.1); if (!R.h0) return;
-    if (h < b.h - 0.9) { b.h = Math.max(0.2, h); if (b.tower) { const n = Math.max(0, Math.round((b.h - BH) / FH)); if (n < b.floors) { const q = b.floors - n; b.floors = n; this.map.onFloor?.(b, q); } } else for (const s of [...b.squads]) for (const m of [...s.members]) if (rnd() < 0.3) this.hurtSquad(s, m, 60); if (b.h < 2.4) for (const s of [...b.squads]) this.leave(s); } this.pie(b);
+    if (h < b.h - 0.9) { b.h = Math.max(0.2, h); if (b.tower) { const n = b.niv ? b.niv.filter((y, i) => i && y < b.h - 1.5).length : Math.max(0, Math.round((b.h - BH) / FH)); if (n < b.floors) { const q = b.floors - n; b.floors = n; this.map.onFloor?.(b, q); } } else for (const s of [...b.squads]) for (const m of [...s.members]) if (rnd() < 0.3) this.hurtSquad(s, m, 60); if (b.h < 2.4) for (const s of [...b.squads]) this.leave(s); } this.pie(b);
   },
   /** Recoloca a la tropa de una azotea dañada sobre lo que sigue en pie. */
   pie(b) { const R = b.R; if (!R) return; for (const s of b.squads) for (const m of s.members) { let y = this.cota(b, m.x, m.z); if (y < b.h - 1.6) { let bd = 1e9, B = null; for (let i = 0; i < 40; i++) { const [x, z] = this.deEd(b, (rnd() - 0.5) * ((b.lw || b.w) - 1.4), (rnd() - 0.5) * ((b.ld || b.d) - 1.4)), h = this.cota(b, x, z), d = hyp(x - m.x, z - m.z) + (h < b.h - 1.6 ? 50 : 0); if (h > 1 && d < bd) { bd = d; B = [x, z, h]; } } if (B) { [m.x, m.z, y] = B; } } m.y = Math.min(y || b.h, b.h + 0.2); } },

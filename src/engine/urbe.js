@@ -33,7 +33,7 @@ export async function abre(n, calidad = 'high', base = 'assets/mvd/') {
 }
 
 // ---------- montaje ----------
-class Malla {
+export class Malla {
   constructor() { this.n = 0; this.cap = 4096; this.p = new Float32Array(this.cap * 3); this.u = new Float32Array(this.cap * 2); this.no = new Int8Array(this.cap * 4); this.c = new Uint8Array(this.cap * 4); this.t = new Uint8Array(this.cap * 4); this.i = []; this.a = []; }
   mas(k) { if (this.n + k <= this.cap) return; const c0 = this.cap; this.cap = Math.max(c0 * 2, this.n + k); for (const q of ['p', 'u', 'no', 'c', 't']) { const v = new this[q].constructor(this[q].length / c0 * this.cap); v.set(this[q]); this[q] = v; } }
   v(x, y, z, nx, ny, nz, u, v, C, T, corte) { const n = this.n++; this.p[n * 3] = x; this.p[n * 3 + 1] = y; this.p[n * 3 + 2] = z; this.no[n * 4] = nx * 127; this.no[n * 4 + 1] = ny * 127; this.no[n * 4 + 2] = nz * 127; this.u[n * 2] = u; this.u[n * 2 + 1] = v; this.c.set(C, n * 4); this.t[n * 4] = T[0]; this.t[n * 4 + 1] = T[1]; this.t[n * 4 + 2] = T[2]; this.t[n * 4 + 3] = corte ? 255 : T[3] >> 1; return n; }
@@ -60,6 +60,8 @@ function traje(b, R) {
   if (e === 9) return { fh: 4.5, g: 4.5, ba: 4.6, pp: 0.6, cap: ['g_ventanal', 'g_ventanal', 'g_chapa', 'h_bloque'], bajo: ['g_porton', 'g_ventanal', 'h_lisa', 'h_bloque', 'g_porton'], pta: 'g_porton', t: el(TONO.nave), atras: ['h_bloque', 'g_chapa', 'g_ventanal', 'h_bloque'], ciega: el(['h_bloque', 'g_chapa', 'h_ladrillo']) };
   return { fh: 2.6, g: 2.6, ba: 3, pp: 0.1, cap: ['b_reja', 'h_bloque', 'b_reja', 'h_bloque'], bajo: ['b_reja', 'h_bloque', 'h_ladrillo'], pta: 'b_puerta', t: el(TONO.casa), atras: ['h_bloque', 'h_ladrillo', 'i_ladrillo', 'h_bloque'], ciega: el(['h_bloque', 'h_ladrillo', 'z_chapa']) };
 }
+/** Altura del suelo de cada planta de un cuerpo de `h` metros, contando la calle. */
+export function plantas(b, h) { const S = traje(b, azar(b.sem + 1)), g = Math.min(h, S.g), n = Math.max(0, Math.round((h - g) / S.fh)), f = n ? (h - g) / n : 0; return Array.from({ length: n + 1 }, (_, i) => (i ? g + (i - 1) * f : 0)); }
 const LOCAL = ['e_escaparate', 'e_persiana', 'e_persianab', 'e_medio', 'e_bar', 'e_saqueado', 'e_persiana', 'e_escaparate', 'e_medio'];
 const azar = (s) => { let a = (s * 2654435761) >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 const dentro = (P, x, y) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > y) !== (P[j][1] > y) && x < (P[j][0] - P[i][0]) * (y - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; return c; };
@@ -143,12 +145,12 @@ export function materialUrbe(LA, foto, x0, z0, L) {
   }; m.customProgramCacheKey = () => 'urbe'; return m;
 }
 /** El suelo del barrio: calzada y acera según la distancia al bordillo, y foto aérea en lo demás. */
-export function materialSuelo(ground, foto, sdf, x0, z0, L) {
+export function materialSuelo(ground, foto, sdf, x0, z0, L, base) {
   const m = new THREE.MeshLambertMaterial({ color: 0xffffff });
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { tS: { value: A.tex.g_sand }, tM: { value: A.tex.g_macro }, tFo: { value: foto }, tSd: { value: sdf }, uFo: { value: new THREE.Vector4(x0, z0, 1 / L, sdf.image.width) } }, ground.huellas.u, VE);
+    Object.assign(s.uniforms, { tS: { value: A.tex.g_sand }, tM: { value: A.tex.g_macro }, tFo: { value: foto }, tSd: { value: sdf }, uFo: { value: new THREE.Vector4(x0, z0, 1 / L, sdf.image.width) }, uBa: { value: new THREE.Vector3(...base) } }, ground.huellas.u, VE);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 wp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nwp = (modelMatrix*vec4(position,1.)).xz;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 wp; uniform sampler2D tS,tM,tFo,tSd; uniform vec4 uFo; uniform float uVe; float kAs, kFo, vHo;\n' + HUE + RUIDO).replace('#include <map_fragment>', `
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 wp; uniform sampler2D tS,tM,tFo,tSd; uniform vec4 uFo; uniform vec3 uBa; uniform float uVe; float kAs, kFo, vHo;\n' + HUE + RUIDO).replace('#include <map_fragment>', `
       hoyo(wp); vec2 uv = (wp-uFo.xy)*uFo.z+.5; vec3 sd = texture2D(tSd, uv).rgb; vec2 q = (sd.rg*255.-128.)/12.*${ESC.toFixed(3)}; vec3 A1 = texture2D(tM, wp/61.).rgb, A2 = texture2D(tM, wp.yx/19.+.3).rgb; float d = dot(texture2D(tS, wp/4.3).rgb, vec3(.33)), px = fwidth(wp.x)+fwidth(wp.y);
       hC = hue(wp); float ve = uVe*(.55+.9*A1.r), n0 = vn3(vec3(wp*.36,9.)), n1 = vn3(vec3(wp*1.4,2.)), n2 = vn3(vec3(wp*.21,3.));
       // asfalto: parches, grietas, manchas de aceite por donde se rueda
@@ -159,6 +161,8 @@ export function materialSuelo(ground, foto, sdf, x0, z0, L) {
       float cor = smoothstep(.34+px*.5,.28-px*.2,-q.x)*step(q.x,0.); ac = mix(ac, vec3(.40,.39,.365)*(.72+d*.8)*(1.-.35*smoothstep(.46,.5,abs(fract((wp.x+wp.y)/1.6)-.5))), cor);
       vec3 ft = texture2D(tFo, uv).rgb; float lu = dot(ft,vec3(.33)); ft = mix(vec3(lu), ft, 1.10)*mix(1.,.80,smoothstep(.35,.85,lu)); ft *= mix(1., .55+d*1.4, smoothstep(.5,.1,px));
       kAs = smoothstep(-.02-px*.4,.02+px*.4,q.x); kFo = 1.-smoothstep(-.45,.12,q.y+(A2.r-.5)*.5); kFo *= 1.-kAs; vec3 c = mix(ac, as, kAs); c *= 1.-smoothstep(.30,0.,abs(q.x-.12))*kAs*.45; c = mix(c, ft, kFo);
+      // explanada de la base: tierra apisonada y grava donde trabaja la tropa
+      { float r = length(wp-uBa.xy)/uBa.z+(n0-.5)*.22+(A2.g-.5)*.30, k = smoothstep(1.02,.80,r); vec3 ti = mix(vec3(.200,.168,.122), vec3(.262,.232,.182), smoothstep(.3,.7,A1.g*.5+n1*.5))*(.50+d*1.15); ti *= 1.-smoothstep(.55,.8,n2*.5+A2.r*.5)*.25; c = mix(c, ti, k*(1.-kAs*.75)); kFo = mix(kFo, 1., k); }
       float hi = smoothstep(.62,.84, vn3(vec3(wp*2.1,6.))*.34+A2.g*.34+min(.36,ve*.27)+(jn*.5+cor)*.22+cr*.2)*smoothstep(.18,.55,ve)*(1.-kFo); c = mix(c, mix(vec3(.075,.10,.035), vec3(.23,.21,.085), vn3(vec3(wp*3.7,1.)))*(.6+d*1.1), hi*.9);
       c = mix(c, vec3(.17,.135,.095)*(.5+d), min(.62,hC.b*.75)*(1.-kFo*.4)); c = mix(c, vec3(.17,.010,.008), min(1.,hC.a)*.7); float fue = max(abs(uv.x-.5),abs(uv.y-.5)); c *= mix(1.,.25,smoothstep(.488,.5,fue)); diffuseColor.rgb = c*1.12;`);
     relief(s, { bump: 0.05, spec: 0.05, gloss: 16, rim: 0.04, mat: 'gS += smoothstep(.9,1.,vHo)*kAs*.4; gB += min(.05,uVe*.05); { vec2 e = vec2(1./uFo.w,0.), u2 = (wp-uFo.xy)*uFo.z+.5; float k = exp(-pow((texture2D(tSd,u2).r*255.-128.)/12./.16,2.)); vec2 g = vec2(texture2D(tSd,u2+e).r-texture2D(tSd,u2-e).r, texture2D(tSd,u2+e.yx).r-texture2D(tSd,u2-e.yx).r); normal = normalize(normal+(viewMatrix*vec4(g.x,0.,g.y,0.)).xyz/(length(g)+.001)*k*.9); }',
@@ -168,10 +172,10 @@ export function materialSuelo(ground, foto, sdf, x0, z0, L) {
 
 /** La ciudad puesta en la escena. (cx, cz): dónde cae el centro del barrio en el mundo del juego. */
 export class Urbe {
-  constructor(stage, ground, D, LA, cx, cz) {
+  constructor(stage, ground, D, LA, cx, cz, base = [1e5, 1e5, 1]) {
     this.stage = stage; this.D = D; this.cx = cx; this.cz = cz; this.L = D.L; const T = (im, srgb) => { const t = new THREE.Texture(im); t.flipY = false; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = srgb ? 8 : 1; t.generateMipmaps = !!srgb; if (!srgb) t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t; };
     this.foto = T(D.foto, true); const S = this.sdf = new THREE.DataTexture(new Uint8Array(D.sdf.data.buffer), D.ns, D.ns); S.minFilter = S.magFilter = THREE.LinearFilter; S.needsUpdate = true; this.mat = materialUrbe(LA, this.foto, cx, cz, D.L); this.par = new Map(); this.g = new THREE.Group(); this.g.matrixAutoUpdate = false; stage.scene.add(this.g);
-    const gs = new THREE.PlaneGeometry(D.L, D.L, 40, 40).rotateX(-Math.PI / 2); this.pl = new THREE.Mesh(gs, materialSuelo(ground, this.foto, S, cx, cz, D.L)); this.pl.position.set(cx, 0.004, cz); this.pl.updateMatrix(); this.pl.matrixAutoUpdate = false; this.pl.receiveShadow = true; this.g.add(this.pl);
+    const gs = new THREE.PlaneGeometry(D.L, D.L, 40, 40).rotateX(-Math.PI / 2); this.pl = new THREE.Mesh(gs, materialSuelo(ground, this.foto, S, cx, cz, D.L, base)); this.pl.position.set(cx, 0.004, cz); this.pl.updateMatrix(); this.pl.matrixAutoUpdate = false; this.pl.receiveShadow = true; this.g.add(this.pl);
     const Q = new Map(); D.e.forEach((b, i) => { let x = 0, z = 0, n = 0; for (const [a, c] of b.P[0].R[0]) { x += a; z += c; n++; } b.i = i; b.x = x / n * ESC; b.z = z / n * ESC; const k = Math.floor(b.x / PAR) * 512 + Math.floor(b.z / PAR); let L = Q.get(k); if (!L) Q.set(k, L = []); L.push(b); });
     for (const [k, L] of Q) { const M = new Malla(); for (const b of L) { b.r = [M.i.length, 0, M.a.length, 0, M.n]; alza(M, b); b.r[1] = M.i.length; b.r[3] = M.a.length; b.r[5] = M.n; b.k = k; } this.monta(k, M); }
   }
