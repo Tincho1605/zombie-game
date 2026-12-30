@@ -3,7 +3,7 @@ Uso: python tools/video/monta_funciones.py escenas voces salida.mp4      RAPIDEZ
 import json, os, shutil, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 R = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../..'); E, V, sal = sys.argv[1:4]; W = int(os.environ.get('ANCHO', 1920)); H, F, Z = W * 9 // 16, 30, W / 1920
-# funciones.json: e escena, de segundo de entrada, s segundos, c capítulo, r rótulo, v frases [nombre, segundo], m capas de música desde aquí, arriba rótulo arriba, lista tarjeta de texto
+# funciones.json: e escena, de segundo de entrada, s segundos, c capítulo, r rótulo, v frases [nombre, segundo], m capas de música desde aquí, arriba rótulo arriba, lista tarjeta de texto, banda hasta qué segundo lleva fondo oscuro el rótulo (menús)
 GUION = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'funciones.json')))
 def largo(f): return float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f], capture_output=True, text=True, check=True).stdout)
 FINAL = 5.0; fuente = os.path.join(os.path.dirname(os.path.abspath(sal)), 'barlow.ttf')
@@ -18,6 +18,7 @@ for i, g in enumerate(GUION):
     ap = lambda x, y: f"if(lt(t\\,{x})\\,0\\,if(lt(t\\,{x + .22})\\,(t-{x})/0.22\\,if(gt(t\\,{y})\\,max(0\\,({y + .22}-t)/0.22)\\,1)))"
     caja = lambda s, tam, x, y, col, alfa: f",drawtext=fontfile={fuente}:text='{txt(s)}':fontsize={tam * Z:.0f}:fontcolor={col}:shadowcolor=black@0.7:shadowx=0:shadowy={max(1, 4 * Z):.0f}:borderw={max(1, 3 * Z):.0f}:bordercolor=black@0.45:x={x}:y={y}:alpha='{alfa}'"
     if g.get('lista'): q += f',boxblur={max(1, 12 * Z):.0f}:2,eq=brightness=-0.22:saturation=0.7'
+    if g.get('banda'): q += f",drawbox=x=0:y={850 * Z:.0f}:w=iw:h=ih:color=0x120c08@0.88:t=fill:enable='lt(t,{g['banda']})'"
     y = 60 if g.get('arriba') else 880; q += caja(g['c'], 40, f'{92 * Z:.0f}', f'{y * Z:.0f}', '0xff9a2e', ap(0.12, d - 0.25)) if g.get('c') else ''
     if r: q += caja(r, 74, f'{90 * Z:.0f}', f'{(y + 46) * Z:.0f}', '0xf7efdd', ap(0.12, d - 0.25))
     for k, s in enumerate(g.get('lista', [])): q += caja(s, 56, f'{(110 + k % 3 * 600) * Z:.0f}', f'{(330 + k // 3 * 105) * Z:.0f}', '0xf7efdd', ap(0.3 + k * 0.12, d - 0.25))
