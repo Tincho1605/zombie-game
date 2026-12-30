@@ -118,6 +118,7 @@ En `docs/steam/imagenes/`, con el nombre del hueco de Steam:
 | `biblioteca_logo.png` | 1280 de ancho | Library logo, fondo transparente |
 | `fondo_pagina.jpg` | 1438 × 810 | Page background |
 | `captura_01.jpg`… | 1920 × 1080 | Capturas del juego. Las que acaban en `_en` son la misma escena con la interfaz en inglés, para la página en ese idioma |
+| `trailer_miniatura.jpg` | 1920 × 1080 | Miniatura del tráiler |
 
 ## Precio
 

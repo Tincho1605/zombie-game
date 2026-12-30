@@ -29,6 +29,7 @@ Fuentes: [publicar en Steam](https://partner.steamgames.com/doc/store/releasing)
 | Textos de la tienda en español e inglés, etiquetas y requisitos | [`docs/steam/tienda.md`](steam/tienda.md) |
 | Respuestas para el cuestionario de contenido y la declaración de IA | [`docs/steam/contenido.md`](steam/contenido.md) |
 | Imágenes de la tienda y de la biblioteca | `docs/steam/imagenes/` |
+| Tráiler de 45 s en español e inglés (vídeo entregado aparte, por su peso) y su miniatura | `tools/steam/trailer.cjs`, `tools/steam/monta.py` y `docs/steam/imagenes/trailer_miniatura.jpg` |
 | Logros: nombres, descripciones e iconos en los dos idiomas | [`docs/steam/logros.md`](steam/logros.md) y `docs/steam/logros/` |
 | Conexión con Steam (logros, invitaciones, nombre, idioma) | `desktop/steam.cjs` |
 
