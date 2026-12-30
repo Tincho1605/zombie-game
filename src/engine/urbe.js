@@ -4,7 +4,9 @@ import * as THREE from 'three'; import { A, bytes } from './assets.js'; import {
 /** Unidades del juego por metro real. */
 export const ESC = 1.25; const U = ESC / 10, F = FA.n, NF = Object.keys(F).length, PX = FA.px, FOTO = 255;
 /** Lado de las parcelas en que se agrupan los edificios: lo que se dibuja o no de una vez. */
-const PAR = 96;
+const PAR = 96, ALR = 210;
+// fuera del barrio la ciudad sigue, reflejada y en penumbra: ahí no se juega
+const FUERA = (p) => `float fue = max(abs(${p}.x-uFo.x),abs(${p}.y-uFo.y))*uFo.z; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb,vec3(.33)))*vec3(.92,1.,1.08), smoothstep(.499,.512,fue)*.45)*mix(1.,mix(.50,.16,smoothstep(.50,.60,fue)),smoothstep(.499,.503,fue));`;
 
 // ---------- láminas ----------
 /** Descodifica un plano gris o de color sin pasar por el alfa, que el navegador estropea. */
@@ -140,7 +142,7 @@ export function materialUrbe(LA, foto, x0, z0, L) {
       else { vec2 dX = dFdx(vU), dY = dFdy(vU), ce = floor(vU); float h = hc(ce, vTin.a*91.+vCap.w); fH = fract(h*57.3); float la = h < .40 ? vCap.x : h < .66 ? vCap.y : h < .84 ? vCap.z : vCap.w; vec4 t = textureGrad(tFa, vec3(vU, la), dX, dY); fP = textureGrad(tFp, vec3(vU, la), dX, dY); if (vTin.a > .9 && fP.z < .22) discard;
         c = t.rgb*mix(vec3(.80+.35*vTin.g), vTin.rgb*1.22, t.a); if (fP.z < .03) fP.z = .95;
         float n1 = vn3(vW*.31), n2 = vn3(vec3((vW.x+vW.z)*1.3, vW.y*.14, 3.)); c *= mix(1., .70+.5*n1, .55*t.a); c *= 1.-smoothstep(.50,.92,n2)*.24*t.a; c = mix(c, c*vec3(.66,.60,.53), smoothstep(1.5+n1,.05,vW.y)*.6); }
-      diffuseColor.rgb = c;`);
+      diffuseColor.rgb = c; ${FUERA('vW.xz')}`);
     relief(s, { bump: 0, spec: 0.035, gloss: 12, rim: 0.08, mat: `gR = fP.z; gM = clamp(fP.w*2.-1.04,0.,1.); float gl = fZ*clamp(1.05-fP.w*2.2,0.,1.); gV = gl; gS += gl*.45; gG = mix(gG,400.,gl); gR = mix(gR, .05+fH*.05, gl);
       if (fZ > .5) { vec3 wn = inverseTransformDirection(normal, viewMatrix); if (abs(wn.y) < .8) { vec3 T0 = normalize(cross(vec3(0.,1.,0.), wn)); vec2 e = (fP.xy*2.-1.)*1.25; e.x += gl*(fH-.5)*.05; e /= max(1.,length(e)*1.08); normal = normalize((viewMatrix*vec4(T0*e.x+vec3(0.,1.,0.)*e.y,0.)).xyz+normal*sqrt(max(.05,1.-dot(e,e)))); } }
       if (eNoc > .02 && gl > .4 && fH > .885) { float t = fract(fH*91.7); gU = (t < .72 ? vec3(1.,.62,.26) : t < .88 ? vec3(1.,.45,.12)*(.75+.25*sin(eT*9.+fH*500.)*sin(eT*5.3)) : vec3(.42,.62,1.)*(.7+.3*step(.4,fract(eT*.7+fH*90.))))*(.35+3.*dot(diffuseColor.rgb,vec3(.33)))*eNoc*gl*(.55+t); }` });
@@ -167,7 +169,7 @@ export function materialSuelo(ground, foto, sdf, x0, z0, L, base) {
       // explanada de la base: tierra apisonada y grava donde trabaja la tropa
       { float r = length(wp-uBa.xy)/uBa.z+(n0-.5)*.22+(A2.g-.5)*.30, k = smoothstep(1.02,.80,r); vec3 ti = mix(vec3(.200,.168,.122), vec3(.262,.232,.182), smoothstep(.3,.7,A1.g*.5+n1*.5))*(.50+d*1.15); ti *= 1.-smoothstep(.55,.8,n2*.5+A2.r*.5)*.25; c = mix(c, ti, k*(1.-kAs*.75)); kFo = mix(kFo, 1., k); }
       float hi = smoothstep(.62,.84, vn3(vec3(wp*2.1,6.))*.34+A2.g*.34+min(.36,ve*.27)+(jn*.5+cor)*.22+cr*.2)*smoothstep(.18,.55,ve)*(1.-kFo); c = mix(c, mix(vec3(.075,.10,.035), vec3(.23,.21,.085), vn3(vec3(wp*3.7,1.)))*(.6+d*1.1), hi*.9);
-      c = mix(c, vec3(.17,.135,.095)*(.5+d), min(.62,hC.b*.75)*(1.-kFo*.4)); c = mix(c, vec3(.17,.010,.008), min(1.,hC.a)*.7); c = mix(c, vec3(.13,.125,.115)*(.5+d*1.1)*(.7+.6*hh3(vec3(floor(wp/1.3+n1*.6),7.))), smoothstep(.02,.30,sd.b)); float fue = max(abs(uv.x-.5),abs(uv.y-.5)); c *= mix(1.,.25,smoothstep(.488,.5,fue)); diffuseColor.rgb = c*1.12;`);
+      c = mix(c, vec3(.17,.135,.095)*(.5+d), min(.62,hC.b*.75)*(1.-kFo*.4)); c = mix(c, vec3(.17,.010,.008), min(1.,hC.a)*.7); c = mix(c, vec3(.13,.125,.115)*(.5+d*1.1)*(.7+.6*hh3(vec3(floor(wp/1.3+n1*.6),7.))), smoothstep(.02,.30,sd.b)); diffuseColor.rgb = c*1.12; ${FUERA('wp')}`);
     relief(s, { bump: 0.05, spec: 0.05, gloss: 16, rim: 0.04, mat: 'gS += smoothstep(.9,1.,vHo)*kAs*.4; gB += min(.05,uVe*.05); { vec2 e = vec2(1./uFo.w,0.), u2 = (wp-uFo.xy)*uFo.z+.5; float k = exp(-pow((texture2D(tSd,u2).r*255.-128.)/12./.16,2.)); vec2 g = vec2(texture2D(tSd,u2+e).r-texture2D(tSd,u2-e).r, texture2D(tSd,u2+e.yx).r-texture2D(tSd,u2-e.yx).r); normal = normalize(normal+(viewMatrix*vec4(g.x,0.,g.y,0.)).xyz/(length(g)+.001)*k*.9); }',
       fin: 'if (eMoj > .03) { float ch = charco(wp)*(1.-kFo*.7); diffuseColor.rgb *= 1.-ch*.55; gR = mix(gR, .04, ch); gF = mix(max(gF, vec3(.05*eMoj)), vec3(.34), ch); if (ch > 0.) { vec2 g = gotas(wp); normal = normalize(mix(normal, (viewMatrix*vec4(g.x*.5,1.,g.y*.5,0.)).xyz, ch)); } }' }); granoSuelo(s, 'wp', 'vec4(kFo*.6+.2*(1.-kAs), 0., 0., max(kAs, .35*(1.-kFo)))', '.8');
   }; m.customProgramCacheKey = () => 'suelo-urbe'; return m;
@@ -176,11 +178,16 @@ export function materialSuelo(ground, foto, sdf, x0, z0, L, base) {
 /** La ciudad puesta en la escena. (cx, cz): dónde cae el centro del barrio en el mundo del juego. */
 export class Urbe {
   constructor(stage, ground, D, LA, cx, cz, base = [1e5, 1e5, 1]) {
-    this.stage = stage; this.D = D; this.cx = cx; this.cz = cz; this.L = D.L; const T = (im, srgb) => { const t = new THREE.Texture(im); t.flipY = false; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = srgb ? 8 : 1; t.generateMipmaps = !!srgb; if (!srgb) t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t; };
-    this.foto = T(D.foto, true); const S = this.sdf = new THREE.DataTexture(new Uint8Array(D.sdf.data.buffer), D.ns, D.ns); S.minFilter = S.magFilter = THREE.LinearFilter; S.needsUpdate = true; this.mat = materialUrbe(LA, this.foto, cx, cz, D.L); this.par = new Map(); this.g = new THREE.Group(); this.g.matrixAutoUpdate = false; stage.scene.add(this.g);
-    const gs = new THREE.PlaneGeometry(D.L, D.L, 40, 40).rotateX(-Math.PI / 2); this.pl = new THREE.Mesh(gs, materialSuelo(ground, this.foto, S, cx, cz, D.L, base)); this.pl.position.set(cx, 0.004, cz); this.pl.updateMatrix(); this.pl.matrixAutoUpdate = false; this.pl.receiveShadow = true; this.g.add(this.pl);
-    const Q = new Map(); D.e.forEach((b, i) => { let x = 0, z = 0, n = 0; for (const [a, c] of b.P[0].R[0]) { x += a; z += c; n++; } b.i = i; b.x = x / n * ESC; b.z = z / n * ESC; const k = Math.floor(b.x / PAR) * 512 + Math.floor(b.z / PAR); let L = Q.get(k); if (!L) Q.set(k, L = []); L.push(b); });
+    this.stage = stage; this.D = D; this.cx = cx; this.cz = cz; this.L = D.L; const T = (im, srgb) => { const t = new THREE.Texture(im); t.flipY = false; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = srgb ? 8 : 1; t.generateMipmaps = !!srgb; if (!srgb) t.minFilter = THREE.LinearFilter; t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; t.needsUpdate = true; return t; };
+    this.foto = T(D.foto, true); const S = this.sdf = new THREE.DataTexture(new Uint8Array(D.sdf.data.buffer), D.ns, D.ns); S.minFilter = S.magFilter = THREE.LinearFilter; S.wrapS = S.wrapT = THREE.MirroredRepeatWrapping; S.needsUpdate = true; this.mat = materialUrbe(LA, this.foto, cx, cz, D.L); this.par = new Map(); this.g = new THREE.Group(); this.g.matrixAutoUpdate = false; stage.scene.add(this.g);
+    const gs = new THREE.PlaneGeometry(D.L + ALR * 2.4, D.L + ALR * 2.4, 48, 48).rotateX(-Math.PI / 2); this.pl = new THREE.Mesh(gs, materialSuelo(ground, this.foto, S, cx, cz, D.L, base)); this.pl.position.set(cx, 0.004, cz); this.pl.updateMatrix(); this.pl.matrixAutoUpdate = false; this.pl.receiveShadow = true; this.g.add(this.pl);
+    const Q = new Map(); D.e.forEach((b, i) => { let x = 0, z = 0, n = 0; for (const [a, c] of b.P[0].R[0]) { x += a; z += c; n++; } b.i = i; b.x = x / n * ESC; b.z = z / n * ESC; const k = b.emb ? 1e6 + i : Math.floor(b.x / PAR) * 512 + Math.floor(b.z / PAR); /* los emblemas van aparte: no se reflejan */ let L = Q.get(k); if (!L) Q.set(k, L = []); L.push(b); });
     for (const [k, L] of Q) { const M = new Malla(); for (const b of L) { b.r = [M.i.length, 0, M.a.length, 0, M.n]; alza(M, b); b.r[1] = M.i.length; b.r[3] = M.a.length; b.r[5] = M.n; b.k = k; } this.monta(k, M); }
+    this.alrededores();
+  }
+  /** Las parcelas del borde, reflejadas al otro lado: comparten geometría y no dan sombra. */
+  alrededores() {
+    const H = this.L / 2; for (const [k, o] of [...this.par]) { if (k >= 1e6) continue; const s = o.geometry.boundingSphere, { x, z } = s.center, X = H - Math.abs(x) - s.radius < ALR ? Math.sign(x) || 1 : 0, Z = H - Math.abs(z) - s.radius < ALR ? Math.sign(z) || 1 : 0; for (const [a, b] of [[X, 0], [0, Z], X && Z ? [X, Z] : [0, 0]]) { if (!a && !b) continue; const e = new THREE.Mesh(o.geometry, this.mat); e.position.set(this.cx + a * this.L, 0, this.cz + b * this.L); e.scale.set(a ? -1 : 1, 1, b ? -1 : 1); e.updateMatrix(); e.matrixAutoUpdate = false; e.receiveShadow = true; this.g.add(e); } }
   }
   monta(k, M) {
     const g = new THREE.BufferGeometry(), n = M.n, ni = M.i.length, I = new Uint32Array(ni + M.a.length); I.set(M.i); I.set(M.a, ni); g.setAttribute('position', new THREE.BufferAttribute(M.p.slice(0, n * 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(M.no.slice(0, n * 4), 4, true)); g.setAttribute('aUV', new THREE.BufferAttribute(M.u.slice(0, n * 2), 2)); g.setAttribute('aCap', new THREE.BufferAttribute(M.c.slice(0, n * 4), 4)); g.setAttribute('aTin', new THREE.BufferAttribute(M.t.slice(0, n * 4), 4, true)); g.setIndex(new THREE.BufferAttribute(I, 1)); g.computeBoundingSphere(); g.computeBoundingBox();

@@ -17,10 +17,11 @@ export const Focos = {
     if (this.con.defensa) return TuCiudad.sitios.call(this); const out = [], C = []; for (const v of this.map.calles) for (const [x, z] of v.P) { const d = hyp(x - HQ.x, z - HQ.z); if (d < 112 || d > 460) continue; const [a, b, c, e] = this.map.lim; if (x < a + 30 || z < b + 30 || x > c - 30 || z > e - 30) continue; let k = 0; for (const r of [3, 6]) for (let i = 0; i < 8; i++) if (!this.nav.isBlocked(x + Math.cos(i * TAU / 8) * r, z + Math.sin(i * TAU / 8) * r)) k++; if (k < 13) continue; for (let i = 0; i < 8; i++) if (!this.nav.isBlocked(x + Math.cos(i * TAU / 8) * 11, z + Math.sin(i * TAU / 8) * 11)) k += 1.5; /* hacia la cámara, despejado: que se vea */ for (const r of [5, 9, 13, 17, 22]) if (!this.nav.isBlocked(x + r * 0.707, z + r * 0.707)) k += 3; C.push({ x, z, d, a: Math.atan2(x - HQ.x, z - HQ.z), k: k + rnd() * 4 }); }
     if (this.con.sv?.nidos) { this.con.sv.nidos.forEach(([x, z], i) => { const d = hyp(x - HQ.x, z - HQ.z), c = this.camino(...this.nav.free(x + (HQ.x - x) / d * 6, z + (HQ.z - z) / d * 6, 6)), f = this.planta({ x, z, a: Math.atan2(x - HQ.x, z - HQ.z) }, i); if (c) out.push(this.ruta(c, f)); }); return out; }
     const sep = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
-    for (let i = 0; i < this.con.focos; i++) {
-      const [d0, d1] = ANILLO[i], L = C.filter((q) => q.d >= d0 && q.d <= d1 && out.every((s) => hyp(s.f.x - q.x, s.f.z - q.z) > 90)).map((q) => [q.k + Math.min(1.6, ...out.map((s) => sep(s.f.a0, q.a)), 1.6) * 14, q]).sort((a, b) => b[0] - a[0]);
-      for (const [, q] of L.slice(0, 9)) { const c = this.camino(...this.nav.free(q.x + (HQ.x - q.x) / q.d * 6, q.z + (HQ.z - q.z) / q.d * 6, 6)); if (!c || c.length * 4 > q.d * 2.4 + 60) continue; out.push(this.ruta(c, this.planta(q, i))); break; }
-    }
+    const pon = (i, d0, d1, lejos, vuelta, N) => {
+      const L = C.filter((q) => q.d >= d0 && q.d <= d1 && out.every((s) => hyp(s.f.x - q.x, s.f.z - q.z) > lejos)).map((q) => [q.k + Math.min(1.6, ...out.map((s) => sep(s.f.a0, q.a)), 1.6) * 14, q]).sort((a, b) => b[0] - a[0]), malo = [];
+      for (const [, q] of L) { if (malo.some((m) => hyp(m.x - q.x, m.z - q.z) < 14)) continue; const c = this.camino(...this.nav.free(q.x + (HQ.x - q.x) / q.d * 6, q.z + (HQ.z - q.z) / q.d * 6, 6)); if (!c || c.length * 4 > q.d * vuelta + 60) { malo.push(q); if (malo.length > N) return false; continue; } out.push(this.ruta(c, this.planta(q, i))); return true; } return false;
+    };
+    for (let i = 0; i < this.con.focos; i++) pon(i, ...ANILLO[i], 90, 2.4, 9) || pon(i, 112, 460, 70, 3.6, 24);
     if (!out.length) { this.con.defensa = true; return TuCiudad.sitios.call(this); } return out;
   },
   ruta(C, f) { const e = C[Math.min(C.length - 1, 37)], p = C[Math.min(C.length - 1, 10)]; return { x: e[0], z: e[1], a: Math.atan2(p[0] - HQ.x, p[1] - HQ.z), C, f }; },
