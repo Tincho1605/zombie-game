@@ -127,7 +127,7 @@ export const mesh = (name) => {
 export class Pool {
   constructor(scene, name, max, cast = true) {
     this.m = new THREE.InstancedMesh(A.geo[name], A.geo[name].userData.mat, max);
-    this.m.castShadow = cast; this.m.receiveShadow = true; this.m.frustumCulled = false; this.m.count = 0;
+    this.m.castShadow = cast; this.m.receiveShadow = true; this.m.frustumCulled = false; this.m.count = 0; if (A.geo[name].userData.sombra) this.m.customDepthMaterial = A.geo[name].userData.sombra;
     this.max = max; this.o = new THREE.Object3D(); scene.add(this.m);
   }
   add(x, z, ry = 0, s = 1, y = 0) {
