@@ -1,0 +1,11 @@
+[
+{"k": "mo_banco1", "d": "114", "largo": 1.9, "tris": 300},
+{"k": "mo_banco2", "d": "117", "largo": 2.0, "tris": 420},
+{"k": "mo_conte", "d": "137", "alto": 1.5, "tris": 420, "solo": "cap_trash_can_mat_0.001|trash_can_finish.001|wheel_1.001|wheel_2.001|wheel_3.001|wheel_4.001"},
+{"k": "mo_semaforo", "d": "85", "pie": 1, "alto": 5.2, "tris": 620, "solo": "Light_", "sin": "Light_Pillow_G2_low|Light_Pillow_G1_low.002"},
+{"k": "mo_poste", "d": "49", "pie": 1, "alto": 8.5, "tris": 420},
+{"k": "mo_parada1", "d": "95", "gira": 270, "largo": 3.6, "tris": 900},
+{"k": "mo_parada2", "d": "96", "gira": 90, "largo": 3.6, "tris": 600},
+{"k": "mo_valla", "d": "293", "largo": 2.2, "tris": 320},
+{"k": "mo_cabina", "d": "163", "alto": 2.3, "tris": 500}
+]
