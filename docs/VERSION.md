@@ -6,6 +6,12 @@ Versión de escritorio de Horda Cero, con nueve formas de jugar y cooperativo. E
 - **Linux**: `HordaCero-Linux.AppImage`. Dale permiso de ejecución y ábrelo.
 - **Mac**: `HordaCero-Mac.dmg`. Puede tardar un poco más en aparecer aquí. Como no está firmado, la primera vez el Mac lo bloquea: intenta abrirlo, ve a **Ajustes del Sistema > Privacidad y seguridad** y pulsa **Abrir igualmente**. En versiones antiguas de macOS basta con clic derecho y **Abrir**.
 
+## Novedades de la 5.1.1
+
+- **Vuelve el sonido a quien se había quedado sin él**: un silencio guardado en una versión antigua dejaba el juego mudo y ya no había botón para quitarlo.
+- **Si Windows para el sonido** al cambiar de ventana o de auriculares, el juego lo recupera solo.
+- **Botón de sonido** en Ajustes, y en el menú principal cuando está apagado.
+
 ## Novedades de la 5.1
 
 **Bomba nuclear**
